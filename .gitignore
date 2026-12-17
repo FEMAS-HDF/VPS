@@ -1,0 +1,6 @@
+# Jamais de vraies données dans le dépôt
+fiches.json
+journaux.json
+*.csv
+*.xlsx
+.DS_Store
