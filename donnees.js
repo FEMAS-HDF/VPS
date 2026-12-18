@@ -75,8 +75,19 @@
       cache: { cacheLocation: 'localStorage' }
     });
     const retour = await app.handleRedirectPromise();
-    const compte = (retour && retour.account) || app.getAllAccounts()[0];
-    if (!compte) { await app.loginRedirect({ scopes: C.scopes }); return null }
+    // Seuls les comptes de la Fédération (@femas-hdf.fr) sont acceptés : un compte invité ou personnel est refusé
+    const ok = a => a && /@femas-hdf\.fr$/i.test(a.username || '');
+    const compte = [retour && retour.account, ...app.getAllAccounts()].find(ok);
+    if (!compte) {
+      const intrus = (retour && retour.account) || app.getAllAccounts()[0];
+      if (intrus && !sessionStorage.getItem('vps-relogin')) {
+        sessionStorage.setItem('vps-relogin', '1');
+        await app.loginRedirect({ scopes: C.scopes, prompt: 'select_account', domainHint: 'femas-hdf.fr' }); return null;
+      }
+      if (intrus) throw new Error('compte ' + intrus.username + ' refusé : connecte-toi avec ton adresse @femas-hdf.fr');
+      await app.loginRedirect({ scopes: C.scopes, prompt: 'select_account', domainHint: 'femas-hdf.fr' }); return null;
+    }
+    sessionStorage.removeItem('vps-relogin');
     let jeton;
     try { jeton = (await app.acquireTokenSilent({ scopes: C.scopes, account: compte })).accessToken }
     catch (e) { await app.acquireTokenRedirect({ scopes: C.scopes, account: compte }); return null }
