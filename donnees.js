@@ -71,7 +71,7 @@
 
   async function graph() {
     const app = new msal.PublicClientApplication({
-      auth: { clientId: C.clientId, authority: 'https://login.microsoftonline.com/' + C.tenantId, redirectUri: location.origin + (location.pathname === '/' ? '' : location.pathname) // doit figurer tel quel dans Entra ID },
+      auth: { clientId: C.clientId, authority: 'https://login.microsoftonline.com/' + C.tenantId, redirectUri: location.origin + (location.pathname === '/' ? '' : location.pathname) }, // l'adresse doit figurer telle quelle dans Entra ID
       cache: { cacheLocation: 'localStorage' }
     });
     const retour = await app.handleRedirectPromise();
