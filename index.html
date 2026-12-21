@@ -138,6 +138,10 @@ button{cursor:pointer}
 .jr tr{grid-template-columns:18px 58px minmax(0,1fr);column-gap:6px;align-items:baseline}
 .jr td.t{grid-column:auto;margin-top:0}
 #mleg,#lhint{display:none!important}
+.fiche .egrid{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content minmax(0,1fr);gap:7px 12px;align-items:center;font-size:13px}
+.fiche .egrid label{color:var(--mute,#667)}.fiche .egrid label.w{grid-column:1}.fiche .egrid label.w+textarea{grid-column:2/5}
+.fiche .egrid input,.fiche .egrid select,.fiche .egrid textarea{font:inherit;padding:5px 8px;border-radius:8px;border:1px solid var(--line2);background:var(--pan);color:var(--ink);min-width:0}
+.fiche .chk{font-size:13px;display:flex;gap:6px;align-items:center;margin-top:4px}
 </style>
 </head>
 <body>
@@ -509,7 +513,7 @@ tr.closed td{color:var(--mute)}
 
 <script src="lib/msal-browser.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="donnees.js?v=7"></script>
+<script src="donnees.js?v=8"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -769,7 +773,7 @@ const NEXT={'1- Projet':'2- Accompagnement','2- Accompagnement':'3- Avis techniq
 const NEXTI={'1- Projet':'2- Accompagnement','2- Accompagnement':'5- Mise en œuvre','5- Mise en œuvre':'6- Terminé'};
 const TYPES=[{k:'mail',l:'Mail',p:'✉ ',ic:'mail'},{k:'tel',l:'Appel',p:'☎ ',ic:'phone'},{k:'rdv',l:'Réunion / visio',p:'🤝 ',ic:'users'},{k:'vis',l:'Déplacement',p:'🚗 ',ic:'car'},{k:'note',l:'Note',p:'',ic:'pencil'}];
 const ICR=/^(✉|⚠|☎|🤝|🚗)\s*/u;
-let NT='note',NS=null,LOG={},DONE='',CE=false;
+let NT='note',NS=null,LOG={},DONE='',CE=false,ED=false;
 function situ(r){if(r.ps)return esc(r.ps);const p=[];
  p.push(r.act?'Étape '+short(r.s).toLowerCase():short(r.s));
  if(r.lj)p.push('dernier jalon : '+r.lj.n+' le '+fr(r.lj.d));
@@ -799,11 +803,11 @@ function drawFiche(){let r=D.find(x=>x.i===SEL);if(!r){r=D.filter(x=>x.act).sort
  const rail=[...STEPS,EXITS[0]];
  $('#fiche').style.setProperty('--c',col(r.s));
  $('#fiche').innerHTML=
- '<div class="pan fhead"><div class="fh"><div class="ft"><h2>'+esc(r.t)+'</h2><div class="m">'+[r.ty,r.c&&(r.c+(r.d?' ('+r.d+')':'')),r.p&&'Parcours '+r.p,r.id&&(r.it||'Identifiant')+' '+r.id].filter(Boolean).map(esc).join(' · ')+'</div></div><div class="nav"><button data-go="chg" class="chgb'+(CE?' on':'')+'">Changer d\'étape</button><button data-go="prev">← Précédente</button><button data-go="next">Suivante →</button><button data-go="back">Retour</button></div></div>'+
+ '<div class="pan fhead"><div class="fh"><div class="ft"><h2>'+esc(r.t)+'</h2><div class="m">'+[r.ty,r.c&&(r.c+(r.d?' ('+r.d+')':'')),r.p&&'Parcours '+r.p,r.id&&(r.it||'Identifiant')+' '+r.id].filter(Boolean).map(esc).join(' · ')+'</div></div><div class="nav"><button data-go="edt" class="chgb'+(ED?' on':'')+'">Modifier</button><button data-go="chg" class="chgb'+(CE?' on':'')+'">Changer d\'étape</button><button data-go="prev">← Précédente</button><button data-go="next">Suivante →</button><button data-go="back">Retour</button></div></div>'+
  '<div class="railw" style="--cn:'+col(r.s)+'"><div class="rail">'+rail.map((x,j)=>{const c=term?(j<5?'done':'now'):(i>=0&&j<i?'done':j===i?'now':'');return '<div class="'+c+'" style="--c:var('+x.v+')'+(/^4/.test(x.k)?';--on:#fff':'')+'">'+x.s+'</div>'}).join('')+'</div></div>'+
  '<div class="jrow"><div class="metro">'+metro(r)+'</div></div>'+
  (exit?'<div class="exitb">Fiche sortie du pipeline : <b>'+esc(short(r.s))+'</b></div>':'')+'</div>'+
- (CE?'<div class="pan blk chgp"><h3 class="pa">Changer d\'étape<span class="mute">'+(sugg?'proposition lumineuse':'')+'</span></h3><div class="c"><div class="stb" id="stb">'+choices.map(x=>'<button data-s="'+esc(x.k)+'" style="--c:var('+x.v+')" class="'+(x.k===sugg?'sug':'')+'" aria-pressed="'+(x.k===tgt)+'">'+x.s+'</button>').join('')+'</div>'+
+ (ED?editPanel(r):'')+(CE?'<div class="pan blk chgp"><h3 class="pa">Changer d\'étape<span class="mute">'+(sugg?'proposition lumineuse':'')+'</span></h3><div class="c"><div class="stb" id="stb">'+choices.map(x=>'<button data-s="'+esc(x.k)+'" style="--c:var('+x.v+')" class="'+(x.k===sugg?'sug':'')+'" aria-pressed="'+(x.k===tgt)+'">'+x.s+'</button>').join('')+'</div>'+
   (tgt?'<div class="frow"><label for="nq">Qui a la main</label><select id="nq">'+['',...QM].map(q=>'<option'+(q===(tgt==='6- Terminé'?'':r.q||'')?' selected':'')+' value="'+q+'">'+(q?QL(q):'Personne')+'</option>').join('')+'</select><label for="nr">Prochaine relance</label><input type="date" id="nr" value="'+(/^[1-5]/.test(tgt)&&r.rel?r.rel:'')+'"></div>'+
    (/Pépinière|Sans suite/.test(tgt)?'<div class="warn">Passage en '+esc(short(tgt))+' : à confirmer, comme dans tes consignes.</div>':'')+
    '<div class="recap" id="recap"></div><div class="go"><span class="sim">'+SIMT()+'</span><button class="btn neo" id="apply">Appliquer</button></div>':'')+
@@ -839,6 +843,19 @@ async function chargePJ(r){const el=()=>SEL===r.i?$('#pjl'):null;
 function preview(){const pv=$('#pv');if(!pv)return;const t=TYPES.find(x=>x.k===NT),d=$('#nd').value,x=$('#nx').value.trim();pv.innerHTML='<span>'+(d?fr(d):'')+'</span> '+TI(t.ic)+' '+esc(x||'…')}
 function recap(){const el=$('#recap');if(!el)return;const r=D.find(x=>x.i===SEL);const b=$('#stb [aria-pressed=true]');if(!b)return;const q=$('#nq').value,nr=$('#nr').value;
  el.innerHTML=['Statut : '+esc(short(r.s))+' → <b>'+esc(short(b.dataset.s))+'</b>','Qui a la main : '+esc(r.q?QL(r.q):'—')+' → <b>'+esc(q?QL(q):'—')+'</b>','Prochaine relance : '+(r.rel?fr(r.rel):'—')+' → <b>'+(nr?fr(nr):'—')+'</b>','Suivi : + <b>'+fr(TODAY)+' : Passage en '+esc(short(b.dataset.s))+'</b>'].map(l=>'<div>'+l+'</div>').join('')}
+const EF=[['QuiALaMain','q','Qui a la main','qm'],['ProchaineRelance','rel','Prochaine relance','date'],['ContactPrincipal','ct','Contact principal','txt'],['ChargeARS','ars','Chargé(e) ARS','txt'],['Prestataire','pr','Prestataire','txt'],['NbEcrans','ne','Nb écrans','num'],['MontantDevis','dv','Montant devis TTC (€)','num'],['ActionsOuvertes','ao','Actions ouvertes (une par ligne)','area'],['PointSituation','ps','Point de situation','area']];
+function inp(id,t,v){v=v==null?'':String(v);if(t==='qm')return '<select id="'+id+'">'+['',...QM].map(q=>'<option value="'+q+'"'+(q===v?' selected':'')+'>'+(q?QL(q):'Personne')+'</option>').join('')+'</select>';
+ if(t==='area')return '<textarea id="'+id+'" rows="3">'+esc(v)+'</textarea>';return '<input id="'+id+'" type="'+(t==='date'?'date':t==='num'?'number':'text')+'" value="'+esc(v)+'"'+(t==='num'?' step="any"':'')+'>'}
+function editPanel(r){return '<div class="pan blk chgp edp"><h3 class="pa">Modifier la fiche<span class="mute">seuls les champs changés sont écrits</span></h3><div class="c">'+
+ '<div class="egrid">'+EF.map(([k,f,l,t])=>'<label for="e_'+k+'"'+(t==='area'?' class="w"':'')+'>'+l+'</label>'+inp('e_'+k,t,r[f])).join('')+'</div>'+
+ '<h3 class="pa" style="margin-top:6px">Jalons<span class="mute">parcours '+esc(r.p||'Financé')+'</span></h3><div class="egrid j">'+jal(r).map(([k,l])=>'<label for="e_'+k+'">'+l+'</label>'+inp('e_'+k,'date',r.j&&r.j[k])).join('')+'</div>'+
+ '<label class="chk"><input type="checkbox" id="e_suivi" checked> Noter au Suivi les nouveaux jalons (« jj/mm/aa : Visite sur site »…)</label>'+
+ '<div class="go"><span class="sim">'+SIMT()+'</span><button class="btn neo" id="esave">Enregistrer</button></div>'+(DONE?'<div class="done-msg">'+DONE+'</div>':'')+'</div></div>'}
+function editDiff(r){const ch={},vis={},ent=[];const num=v=>v===''?null:Number(v);
+ EF.forEach(([k,f,l,t])=>{const el=$('#e_'+k);if(!el)return;let v=el.value;if(t!=='date'&&t!=='qm')v=v.trim();const old=r[f]==null?'':String(r[f]);if(v===old)return;
+  ch[k]=t==='num'?num(v):(v===''?null:v);vis[l]=[old,v]});
+ jal(r).forEach(([k,l])=>{const el=$('#e_'+k);const v=el?el.value:'';const old=(r.j&&r.j[k])||'';if(v===old)return;ch[k]=v?v+'T12:00:00Z':null;vis[l]=[old?fr(old):'',v?fr(v):''];if(v&&!old&&$('#e_suivi').checked)ent.push(fr(v)+' : '+l)});
+ return {ch,vis,ent}}
 const SIMT=()=>VPSDATA.demo?'Simulation : rien n\'est écrit dans la liste.':'Écrit directement dans la liste SharePoint.';
 async function ecrire(btn,r,champs,ent,msg,etape){btn.disabled=true;const t0=btn.textContent;btn.textContent='Écriture…';
  try{const {r:n,texte}=await VPSDATA.ecrire(r.i,champs,ent);const k=D.findIndex(x=>x.i===r.i);derive(n);D[k]=n;JR[n.i]=texte;delete n._q;
@@ -852,12 +869,16 @@ $('#fiche').addEventListener('click',e=>{const r=D.find(x=>x.i===SEL);
  if(e.target.id==='addl'){const x=$('#nx').value.trim();if(!x){$('#nx').focus();return}const ty=TYPES.find(k=>k.k===NT);const ent=fr($('#nd').value)+' : '+ty.p+x.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).join('\n    ');
   if(VPSDATA.demo){(LOG[r.i]=LOG[r.i]||[]).unshift(ent);DONE='';drawFiche();return}
   ecrire(e.target,r,{},ent,'Ligne ajoutée au Suivi.');return}
+ if(e.target.id==='esave'){const {ch,vis,ent}=editDiff(r);const n=Object.keys(ch).length;if(!n){DONE='Aucun changement.';drawFiche();return}
+  const msg=Object.entries(vis).map(([l,[a,b]])=>esc(l)+' : '+esc(a||'—')+' → <b>'+esc(b||'—')+'</b>').join('<br>');
+  if(VPSDATA.demo){DONE='Simulé :<br>'+msg;drawFiche();return}
+  ecrire(e.target,r,ch,ent,'Enregistré :<br>'+msg);return}
  if(e.target.id==='apply'){const b=$('#stb [aria-pressed=true]');const q=$('#nq').value,nr=$('#nr').value;const ns=b.dataset.s;
   if(!VPSDATA.demo){if(/Pépinière|Sans suite/.test(ns)&&!confirm('Passer '+r.t+' en '+short(ns)+' ?'))return;
    const av=short(r.s);ecrire(e.target,r,{Statut:ns,QuiALaMain:q||null,ProchaineRelance:nr||null},fr(TODAY)+' : Passage en '+short(ns),'Étape : '+esc(av)+' → '+esc(short(ns))+'.',true);return}
   DONE='Simulé : '+esc(short(r.s))+' → '+esc(short(ns))+'. Dans l\'appli, ce bouton écrirait ces champs et la ligne du Suivi en un seul geste.';
   (LOG[r.i]=LOG[r.i]||[]).unshift(fr(TODAY)+' : Passage en '+short(ns));r.s=ns;r.q=q||undefined;r.rel=nr||undefined;derive(r);NS=null;render();return}
- const g=e.target.closest('[data-go]');if(g){if(g.dataset.go==='chg'){CE=!CE;drawFiche();return}if(g.dataset.go==='back'){history.length>1?history.back():go('carte');return}const v=vis().sort(order);let k=v.findIndex(x=>x.i===SEL);if(k<0)k=0;const n=v[(k+(g.dataset.go==='next'?1:-1)+v.length)%v.length];if(n){SEL=n.i;NS=null;DONE='';CE=false;go('fiche-'+n.i)}}});
+ const g=e.target.closest('[data-go]');if(g){if(g.dataset.go==='chg'){CE=!CE;ED=false;DONE='';drawFiche();return}if(g.dataset.go==='edt'){ED=!ED;CE=false;DONE='';drawFiche();return}if(g.dataset.go==='back'){history.length>1?history.back():go('carte');return}const v=vis().sort(order);let k=v.findIndex(x=>x.i===SEL);if(k<0)k=0;const n=v[(k+(g.dataset.go==='next'?1:-1)+v.length)%v.length];if(n){SEL=n.i;NS=null;DONE='';CE=false;ED=false;go('fiche-'+n.i)}}});
 
 /* ---------- navigation ---------- */
 const VIEWS=['carte','tableau','kanban','fiche','indic'];let CUR='carte';

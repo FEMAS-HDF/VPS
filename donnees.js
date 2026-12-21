@@ -151,9 +151,10 @@
     // Écrit des champs ; si « entree » est donné, l'ajoute au Suivi relu juste avant (rien n'est écrasé)
     async ecrire(id, champs, entree) {
       const f = Object.assign({}, champs);
-      if (entree) {
+      const entrees = [].concat(entree || []).filter(Boolean);
+      if (entrees.length) {
         const avant = await appel(ITEMS() + id + '/fields?$select=HistoriquePlanner');
-        f.HistoriquePlanner = insererSuivi(avant.HistoriquePlanner, entree);
+        f.HistoriquePlanner = entrees.reduce((n, e) => insererSuivi(n, e), avant.HistoriquePlanner);
       }
       ['ProchaineRelance'].forEach(k => { if (k in f) f[k] = dateSP(f[k]) });
       ['QuiALaMain'].forEach(k => { if (k in f && !f[k]) f[k] = null });
