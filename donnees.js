@@ -69,9 +69,40 @@
     return { r, texte: s.texte };
   }
 
+  // Session Microsoft gardée pour les écritures
+  const S = { app: null, compte: null, ctx: null, demo: false };
+  const ITEMS = () => 'https://graph.microsoft.com/v1.0/sites/' + C.siteId + '/lists/' + C.listId + '/items/';
+  async function jetonFrais() {
+    try { return (await S.app.acquireTokenSilent({ scopes: C.scopes, account: S.compte })).accessToken }
+    catch (e) { await S.app.acquireTokenRedirect({ scopes: C.scopes, account: S.compte }); return null }
+  }
+  async function appel(url, opt) {
+    const jeton = await jetonFrais();
+    if (!jeton) throw new Error('reconnexion Microsoft nécessaire');
+    const rep = await fetch(url, Object.assign({}, opt, { headers: Object.assign({ Authorization: 'Bearer ' + jeton, 'Content-Type': 'application/json' }, (opt || {}).headers) }));
+    const j = rep.status === 204 ? {} : await rep.json();
+    if (!rep.ok || j.error) throw new Error((j.error && j.error.message) || ('Graph ' + rep.status));
+    return j;
+  }
+
+  // Date d'une ligne du Suivi « jj/mm/aa : … » → nombre AAAAMMJJ (0 si la ligne n'est pas datée)
+  const cle = l => { const m = /^(\d\d)\/(\d\d)\/(\d\d)\s*:/.exec(l || ''); return m ? +('20' + m[3] + m[2] + m[1]) : 0 };
+  // Insère une entrée dans le Suivi à sa date : en tête si elle est la plus récente, sans rien effacer
+  function insererSuivi(note, entree) {
+    const lignes = String(note || '').replace(/\r\n/g, '\n').split('\n');
+    if (lignes.length === 1 && !lignes[0].trim()) return entree;
+    const k = cle(entree);
+    let pos = lignes.findIndex(l => cle(l) && cle(l) <= k);
+    if (pos < 0) pos = lignes.length; // plus ancienne que tout : à la fin
+    lignes.splice(pos, 0, ...entree.split('\n'));
+    return lignes.join('\n');
+  }
+  // Date AAAA-MM-JJ → valeur de date SharePoint (midi UTC, pour ne jamais changer de jour)
+  const dateSP = d => d ? d + 'T12:00:00Z' : null;
+
   async function graph() {
     const app = new msal.PublicClientApplication({
-      auth: { clientId: C.clientId, authority: 'https://login.microsoftonline.com/' + C.tenantId, redirectUri: location.origin + location.pathname.replace(/\/$/, '') }, // sans barre finale, comme dans Entra ID (ex. https://apps.femas-hdf.fr/VPS) // l'adresse doit figurer telle quelle dans Entra ID
+      auth: { clientId: C.clientId, authority: 'https://login.microsoftonline.com/' + C.tenantId, redirectUri: location.origin + location.pathname.replace(/\/$/, '') }, // sans barre finale, comme dans Entra ID (ex. https://apps.femas-hdf.fr/VPS)
       cache: { cacheLocation: 'localStorage' }
     });
     const retour = await app.handleRedirectPromise();
@@ -88,9 +119,9 @@
       await app.loginRedirect({ scopes: C.scopes, prompt: 'select_account', domainHint: 'femas-hdf.fr' }); return null;
     }
     sessionStorage.removeItem('vps-relogin');
-    let jeton;
-    try { jeton = (await app.acquireTokenSilent({ scopes: C.scopes, account: compte })).accessToken }
-    catch (e) { await app.acquireTokenRedirect({ scopes: C.scopes, account: compte }); return null }
+    S.app = app; S.compte = compte;
+    const jeton = await jetonFrais();
+    if (!jeton) return null;
     let url = 'https://graph.microsoft.com/v1.0/sites/' + C.siteId + '/lists/' + C.listId + '/items?expand=fields&$top=999';
     const lignes = [];
     while (url) {
@@ -103,18 +134,37 @@
   }
 
   window.VPSDATA = {
-    versFiche, suivi, jour,
+    versFiche, suivi, jour, insererSuivi,
+    get demo() { return S.demo },
+    // Relit une fiche et la renvoie au format de l'appli
+    async relire(id) {
+      const j = await appel(ITEMS() + id + '?expand=fields');
+      return versFiche(j.id, j.fields || {}, S.ctx);
+    },
+    // Écrit des champs ; si « entree » est donné, l'ajoute au Suivi relu juste avant (rien n'est écrasé)
+    async ecrire(id, champs, entree) {
+      const f = Object.assign({}, champs);
+      if (entree) {
+        const avant = await appel(ITEMS() + id + '/fields?$select=HistoriquePlanner');
+        f.HistoriquePlanner = insererSuivi(avant.HistoriquePlanner, entree);
+      }
+      ['ProchaineRelance'].forEach(k => { if (k in f) f[k] = dateSP(f[k]) });
+      ['QuiALaMain'].forEach(k => { if (k in f && !f[k]) f[k] = null });
+      await appel(ITEMS() + id + '/fields', { method: 'PATCH', body: JSON.stringify(f) });
+      return this.relire(id);
+    },
     async load(geo) {
       const P = await fetch('proj.json').then(r => r.json()).catch(() => null);
       const idx = {};
       if (geo) Object.entries(geo.com).forEach(([c, a]) => { const k = norm(a[0]); (idx[k] = idx[k] || []).push(c) });
       if (/[?&]demo\b/.test(location.search)) {
         const d = await fetch('demo/fiches.json').then(r => r.json());
+        S.demo = true;
         return { fiches: d, journaux: {}, demo: true };
       }
       const g = await graph();
       if (!g) return null; // redirection vers la connexion Microsoft en cours
-      const ctx = { P, idx, geo }, fiches = [], journaux = {};
+      const ctx = S.ctx = { P, idx, geo }, fiches = [], journaux = {};
       g.lignes.forEach(l => { const { r, texte } = versFiche(l.id, l.fields || {}, ctx); fiches.push(r); journaux[r.i] = texte });
       return { fiches, journaux, user: g.user };
     }

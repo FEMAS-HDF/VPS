@@ -505,7 +505,7 @@ tr.closed td{color:var(--mute)}
 
 <script src="lib/msal-browser.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="donnees.js?v=5"></script>
+<script src="donnees.js?v=6"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -800,16 +800,16 @@ function drawFiche(){let r=D.find(x=>x.i===SEL);if(!r){r=D.filter(x=>x.act).sort
  '<div class="jrow"><div class="metro">'+metro(r)+'</div></div>'+
  (exit?'<div class="exitb">Fiche sortie du pipeline : <b>'+esc(short(r.s))+'</b></div>':'')+'</div>'+
  (CE?'<div class="pan blk chgp"><h3 class="pa">Changer d\'étape<span class="mute">'+(sugg?'proposition lumineuse':'')+'</span></h3><div class="c"><div class="stb" id="stb">'+choices.map(x=>'<button data-s="'+esc(x.k)+'" style="--c:var('+x.v+')" class="'+(x.k===sugg?'sug':'')+'" aria-pressed="'+(x.k===tgt)+'">'+x.s+'</button>').join('')+'</div>'+
-  (tgt?'<div class="frow"><label for="nq">Qui a la main</label><select id="nq">'+['',...QM].map(q=>'<option'+(q===(tgt==='6- Terminé'?'':r.q||'')?' selected':'')+' value="'+q+'">'+(q?QL(q):'Personne')+'</option>').join('')+'</select><label for="nr">Prochaine relance</label><input type="date" id="nr" value="'+(/^[1-5]/.test(tgt)?iso(rel):'')+'"></div>'+
+  (tgt?'<div class="frow"><label for="nq">Qui a la main</label><select id="nq">'+['',...QM].map(q=>'<option'+(q===(tgt==='6- Terminé'?'':r.q||'')?' selected':'')+' value="'+q+'">'+(q?QL(q):'Personne')+'</option>').join('')+'</select><label for="nr">Prochaine relance</label><input type="date" id="nr" value="'+(/^[1-5]/.test(tgt)&&r.rel?r.rel:'')+'"></div>'+
    (/Pépinière|Sans suite/.test(tgt)?'<div class="warn">Passage en '+esc(short(tgt))+' : à confirmer, comme dans tes consignes.</div>':'')+
-   '<div class="recap" id="recap"></div><div class="go"><span class="sim">Simulation : rien n\'est écrit dans la liste.</span><button class="btn neo" id="apply">Appliquer</button></div>':'')+
+   '<div class="recap" id="recap"></div><div class="go"><span class="sim">'+SIMT()+'</span><button class="btn neo" id="apply">Appliquer</button></div>':'')+
   (DONE?'<div class="done-msg">'+DONE+'</div>':'')+'</div></div>':'')+
  '<div class="pan blk avt" style="--c:'+col(r.s)+'"><h3 class="pa">Où en est-on'+(r.ps?'':'<span class="mute">phrase calculée, pas de point de situation écrit</span>')+'</h3><div class="c"><p class="situ">'+situ(r)+'</p></div></div>'+
  '<div class="duo fcols"><div class="col">'+
  '<div class="pan blk"><h3 class="pa">Suivi<span class="mute">'+TI('mail')+' mail · '+TI('phone')+' appel · '+TI('users')+' réunion · '+TI('car')+' déplacement · '+(r.ns?'les '+Math.min(5,r.sv.length)+' dernières lignes sur '+r.ns:'')+'</span></h3><table class="jr">'+(journal(r)||'<tr><td class="empty">Suivi vide</td></tr>')+'</table></div>'+
   '<div class="pan blk"><h3 class="pa">Nouvelle entrée<span class="mute">ajoutée en tête du Suivi</span></h3><div class="c"><div class="segb" id="types">'+TYPES.map(t=>'<button data-t="'+t.k+'" aria-pressed="'+(t.k===NT)+'">'+TI(t.ic)+' '+t.l+'</button>').join('')+'</div>'+
   '<div class="frow"><label for="nd">Date</label><input type="date" id="nd" value="'+iso(TODAY)+'"><label for="nx">Texte</label><textarea id="nx" placeholder="Ce qui s\'est passé, en une phrase"></textarea></div>'+
-  '<div class="prev" id="pv"></div><div class="go"><span class="sim">Simulation : rien n\'est écrit dans la liste.</span><button class="btn" id="addl">Ajouter au Suivi</button></div></div></div>'+
+  (DONE&&!CE?'<div class="done-msg">'+DONE+'</div>':'')+'<div class="prev" id="pv"></div><div class="go"><span class="sim">'+SIMT()+'</span><button class="btn" id="addl">Ajouter au Suivi</button></div></div></div>'+
  '</div><div class="col">'+
  '<div class="pan blk"><h3 class="pa">La structure</h3><div class="c"><div class="props">'+
   '<span>Contact principal</span><span>'+(r.ct?LN(r.ct):'<span class="mute">—</span>')+'</span>'+
@@ -830,13 +830,22 @@ preview();recap()}
 function preview(){const pv=$('#pv');if(!pv)return;const t=TYPES.find(x=>x.k===NT),d=$('#nd').value,x=$('#nx').value.trim();pv.innerHTML='<span>'+(d?fr(d):'')+'</span> '+TI(t.ic)+' '+esc(x||'…')}
 function recap(){const el=$('#recap');if(!el)return;const r=D.find(x=>x.i===SEL);const b=$('#stb [aria-pressed=true]');if(!b)return;const q=$('#nq').value,nr=$('#nr').value;
  el.innerHTML=['Statut : '+esc(short(r.s))+' → <b>'+esc(short(b.dataset.s))+'</b>','Qui a la main : '+esc(r.q?QL(r.q):'—')+' → <b>'+esc(q?QL(q):'—')+'</b>','Prochaine relance : '+(r.rel?fr(r.rel):'—')+' → <b>'+(nr?fr(nr):'—')+'</b>','Suivi : + <b>'+fr(TODAY)+' : Passage en '+esc(short(b.dataset.s))+'</b>'].map(l=>'<div>'+l+'</div>').join('')}
+const SIMT=()=>VPSDATA.demo?'Simulation : rien n\'est écrit dans la liste.':'Écrit directement dans la liste SharePoint.';
+async function ecrire(btn,r,champs,ent,msg,etape){btn.disabled=true;const t0=btn.textContent;btn.textContent='Écriture…';
+ try{const {r:n,texte}=await VPSDATA.ecrire(r.i,champs,ent);const k=D.findIndex(x=>x.i===r.i);derive(n);D[k]=n;JR[n.i]=texte;delete n._q;
+  DONE='✓ '+msg;if(etape){NS=null;CE=false}render();if(CUR==='fiche')drawFiche()}
+ catch(err){btn.disabled=false;btn.textContent=t0;DONE='<b>Écriture impossible</b> : '+esc(err.message)+'. Rien n\'a été modifié.';drawFiche()}}
 $('#fiche').addEventListener('input',e=>{if(e.target.id==='nx'||e.target.id==='nd')preview();if(e.target.id==='nq'||e.target.id==='nr')recap()});
 $('#fiche').addEventListener('change',e=>{if(e.target.id==='nq'||e.target.id==='nr')recap()});
 $('#fiche').addEventListener('click',e=>{const r=D.find(x=>x.i===SEL);
  const t=e.target.closest('#types button');if(t){NT=t.dataset.t;$$('#types button').forEach(b=>b.setAttribute('aria-pressed',b===t));preview();return}
  const s=e.target.closest('#stb button');if(s){NS=s.dataset.s;DONE='';drawFiche();return}
- if(e.target.id==='addl'){const x=$('#nx').value.trim();if(!x){$('#nx').focus();return}const ty=TYPES.find(k=>k.k===NT);(LOG[r.i]=LOG[r.i]||[]).unshift(fr($('#nd').value)+' : '+ty.p+x);DONE='';drawFiche();return}
+ if(e.target.id==='addl'){const x=$('#nx').value.trim();if(!x){$('#nx').focus();return}const ty=TYPES.find(k=>k.k===NT);const ent=fr($('#nd').value)+' : '+ty.p+x.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).join('\n    ');
+  if(VPSDATA.demo){(LOG[r.i]=LOG[r.i]||[]).unshift(ent);DONE='';drawFiche();return}
+  ecrire(e.target,r,{},ent,'Ligne ajoutée au Suivi.');return}
  if(e.target.id==='apply'){const b=$('#stb [aria-pressed=true]');const q=$('#nq').value,nr=$('#nr').value;const ns=b.dataset.s;
+  if(!VPSDATA.demo){if(/Pépinière|Sans suite/.test(ns)&&!confirm('Passer '+r.t+' en '+short(ns)+' ?'))return;
+   const av=short(r.s);ecrire(e.target,r,{Statut:ns,QuiALaMain:q||null,ProchaineRelance:nr||null},fr(TODAY)+' : Passage en '+short(ns),'Étape : '+esc(av)+' → '+esc(short(ns))+'.',true);return}
   DONE='Simulé : '+esc(short(r.s))+' → '+esc(short(ns))+'. Dans l\'appli, ce bouton écrirait ces champs et la ligne du Suivi en un seul geste.';
   (LOG[r.i]=LOG[r.i]||[]).unshift(fr(TODAY)+' : Passage en '+short(ns));r.s=ns;r.q=q||undefined;r.rel=nr||undefined;derive(r);NS=null;render();return}
  const g=e.target.closest('[data-go]');if(g){if(g.dataset.go==='chg'){CE=!CE;drawFiche();return}if(g.dataset.go==='back'){history.length>1?history.back():go('carte');return}const v=vis().sort(order);let k=v.findIndex(x=>x.i===SEL);if(k<0)k=0;const n=v[(k+(g.dataset.go==='next'?1:-1)+v.length)%v.length];if(n){SEL=n.i;NS=null;DONE='';CE=false;go('fiche-'+n.i)}}});

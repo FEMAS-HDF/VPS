@@ -3,8 +3,10 @@
 Appli web du suivi VidéoPrev Santé. Elle affiche les fiches de la liste SharePoint
 « Suivi accompagnements VPS » (site VPS-shp), avec la carte, le tableau et la fiche complète de la maquette.
 
-**Version 1 : lecture seule.** L'appli lit la liste avec le compte Microsoft 365 de la personne connectée.
-Elle n'écrit rien. Les boutons de saisie (nouvelle entrée, changement d'étape) sont encore des simulations.
+**Version 2 : lecture et saisie.** L'appli lit et écrit la liste avec le compte Microsoft 365 (@femas-hdf.fr) de la personne connectée :
+- « Ajouter au Suivi » insère une ligne datée à sa place dans le Suivi, relu juste avant, sans rien effacer ;
+- « Changer d'étape » écrit l'étape, qui a la main et la prochaine relance, et ajoute « Passage en … » au Suivi (confirmation pour Pépinière et Sans suite).
+En ligne : https://apps.femas-hdf.fr/VPS/ (GitHub Pages).
 
 ## Où sont les données
 - Les fiches restent dans la liste SharePoint : rien n'est copié ailleurs, rien n'est stocké dans ce dépôt.
