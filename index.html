@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com; frame-src https://login.microsoftonline.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Appli VPS Pipeline</title>
@@ -516,7 +517,7 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<script>window.BUILD='20261221110431';
+<script>window.BUILD='20261221111746';
 // Si une version plus récente est en ligne, on rafraîchit le cache du navigateur puis on recharge (une seule fois)
 fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(async j=>{if(j.v===window.BUILD||sessionStorage.getItem('vps-maj')===j.v)return;sessionStorage.setItem('vps-maj',j.v);
  await Promise.all(['./','index.html','donnees.js','config.js'].map(u=>fetch(u,{cache:'reload'}).catch(()=>0)));location.reload()}).catch(()=>{});
@@ -859,9 +860,9 @@ function drawFiche(){let r=D.find(x=>x.i===SEL);if(!r){r=D.filter(x=>x.act).sort
   '<span>Prochaine relance</span><span>'+relTxt(r)+'</span>'+
   '<span>Dernier échange</span><span>'+(r.last?fr(r.last)+' <span class="mute">('+days(r.last)+' j)</span>':'<span class="mute">—</span>')+'</span>'+
   '<span>Actions ouvertes</span><span class="ao">'+(r.ao?String(r.ao).split(/\r?\n/).filter(Boolean).map(a=>'<div>'+esc(a)+'</div>').join(''):'<span class="mute">Aucune</span>')+'</span></div></div></div>'+
- '<div class="pan blk"><h3 class="pa">Pièces jointes<span class="mute">dossier SharePoint de la structure</span>'+(r.dos?'<a class="fold" href="'+esc(r.dos)+'" target="_blank" rel="noopener" title="Ouvrir le dossier SharePoint de la structure">'+TI('folder')+'Dossier ↗</a>':'')+'</h3><div class="pjl" id="pjl">'+(VPSDATA.demo?(()=>{const F=pjs(r);return F.length?F.map(f=>'<a href="#" onclick="return false" class="pf"><b class="x '+f.x+'">'+f.x.toUpperCase()+'</b><span class="n">'+esc(f.n)+'</span><span class="d">'+fr(f.d)+'</span></a>').join(''):'<div class="mute" style="padding:8px 14px">Aucun fichier</div>'})():'<div class="mute" style="padding:8px 14px">'+(r.dos?'Chargement…':'Pas de dossier SharePoint renseigné')+'</div>')+'</div></div>'+
+ '<div class="pan blk"><h3 class="pa">Pièces jointes<span class="mute">dossier SharePoint de la structure</span>'+(/^https:\/\//i.test(r.dos||'')?'<a class="fold" href="'+esc(r.dos)+'" target="_blank" rel="noopener" title="Ouvrir le dossier SharePoint de la structure">'+TI('folder')+'Dossier ↗</a>':'')+'</h3><div class="pjl" id="pjl">'+(VPSDATA.demo?(()=>{const F=pjs(r);return F.length?F.map(f=>'<a href="#" onclick="return false" class="pf"><b class="x '+f.x+'">'+f.x.toUpperCase()+'</b><span class="n">'+esc(f.n)+'</span><span class="d">'+fr(f.d)+'</span></a>').join(''):'<div class="mute" style="padding:8px 14px">Aucun fichier</div>'})():'<div class="mute" style="padding:8px 14px">'+(r.dos?'Chargement…':'Pas de dossier SharePoint renseigné')+'</div>')+'</div></div>'+
  '</div></div>';
-preview();recap();if(!VPSDATA.demo&&r.dos)chargePJ(r)}
+preview();recap();if(!VPSDATA.demo&&/^https:\/\//i.test(r.dos||''))chargePJ(r)}
 const PJ={};
 async function chargePJ(r){const el=()=>SEL===r.i?$('#pjl'):null;
  try{const F=PJ[r.i]||(PJ[r.i]=await VPSDATA.fichiers(r.dos));const e=el();if(!e)return;

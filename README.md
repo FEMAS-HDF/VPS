@@ -31,3 +31,9 @@ Dans le dossier du dépôt : `python3 -m http.server 5173`, puis ouvrir http://l
 ## Mise en ligne prévue
 Azure Static Web Apps (subvention Azure associations), domaine envisagé vps.femas-hdf.fr.
 Il faudra ajouter l'adresse définitive comme URI de redirection « Application monopage » dans Entra ID.
+
+## Sécurité et exploitation
+- Connexion Microsoft Entra ID (appli « Suivi accompagnements VPS »), comptes @femas-hdf.fr seulement ; les droits sont ceux de la personne sur le site SharePoint.
+- Aucune donnée dans ce dépôt public : les fiches restent dans SharePoint (historique des versions activé sur la liste). `demo/fiches.json` = fiches fictives.
+- Politique de sécurité du contenu (CSP) : l'appli ne peut joindre que Microsoft Graph et la connexion Microsoft.
+- Publication : `./publier.sh "message"` (met à jour version.json : les navigateurs ouverts se rechargent tout seuls).
