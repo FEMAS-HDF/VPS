@@ -134,6 +134,7 @@ button{cursor:pointer}
 .fiche .col .jr{max-height:340px;overflow-y:auto;scrollbar-width:thin}
 .jr tr{grid-template-columns:18px 58px minmax(0,1fr);column-gap:6px;align-items:baseline}
 .jr td.t{grid-column:auto;margin-top:0}
+#mleg,#lhint{display:none!important}
 </style>
 </head>
 <body>
@@ -505,7 +506,7 @@ tr.closed td{color:var(--mute)}
 
 <script src="lib/msal-browser.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="donnees.js?v=6"></script>
+<script src="donnees.js?v=7"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -824,9 +825,14 @@ function drawFiche(){let r=D.find(x=>x.i===SEL);if(!r){r=D.filter(x=>x.act).sort
   '<span>Prochaine relance</span><span>'+relTxt(r)+'</span>'+
   '<span>Dernier échange</span><span>'+(r.last?fr(r.last)+' <span class="mute">('+days(r.last)+' j)</span>':'<span class="mute">—</span>')+'</span>'+
   '<span>Actions ouvertes</span><span class="ao">'+(r.ao?String(r.ao).split(/\r?\n/).filter(Boolean).map(a=>'<div>'+esc(a)+'</div>').join(''):'<span class="mute">Aucune</span>')+'</span></div></div></div>'+
- '<div class="pan blk"><h3 class="pa">Pièces jointes<span class="mute">exemple de rendu, fichiers déduits des jalons</span><a class="fold" href="#" title="Ouvrir le dossier SharePoint de la structure" onclick="return false">'+TI('folder')+'Dossier ↗</a></h3><div class="pjl">'+(()=>{const F=pjs(r);return F.length?F.map(f=>'<a href="#" onclick="return false" class="pf" title="Ouvrir '+esc(f.n)+'"><b class="x '+f.x+'">'+f.x.toUpperCase()+'</b><span class="n">'+esc(f.n)+'</span><span class="d">'+fr(f.d)+'</span></a>').join(''):'<div class="mute" style="padding:8px 14px">Aucun fichier dans le dossier</div>'})()+'</div></div>'+
+ '<div class="pan blk"><h3 class="pa">Pièces jointes<span class="mute">dossier SharePoint de la structure</span>'+(r.dos?'<a class="fold" href="'+esc(r.dos)+'" target="_blank" rel="noopener" title="Ouvrir le dossier SharePoint de la structure">'+TI('folder')+'Dossier ↗</a>':'')+'</h3><div class="pjl" id="pjl">'+(VPSDATA.demo?(()=>{const F=pjs(r);return F.length?F.map(f=>'<a href="#" onclick="return false" class="pf"><b class="x '+f.x+'">'+f.x.toUpperCase()+'</b><span class="n">'+esc(f.n)+'</span><span class="d">'+fr(f.d)+'</span></a>').join(''):'<div class="mute" style="padding:8px 14px">Aucun fichier</div>'})():'<div class="mute" style="padding:8px 14px">'+(r.dos?'Chargement…':'Pas de dossier SharePoint renseigné')+'</div>')+'</div></div>'+
  '</div></div>';
-preview();recap()}
+preview();recap();if(!VPSDATA.demo&&r.dos)chargePJ(r)}
+const PJ={};
+async function chargePJ(r){const el=()=>SEL===r.i?$('#pjl'):null;
+ try{const F=PJ[r.i]||(PJ[r.i]=await VPSDATA.fichiers(r.dos));const e=el();if(!e)return;
+  e.innerHTML=F.length?F.map(f=>{const x=f.dossier?'dossier':(f.n.split('.').pop()||'').toLowerCase().slice(0,4);return '<a href="'+esc(f.url)+'" target="_blank" rel="noopener" class="pf" title="Ouvrir '+esc(f.n)+'"><b class="x '+esc(x)+'">'+(f.dossier?TI('folder'):esc(x.toUpperCase()))+'</b><span class="n">'+esc(f.n)+'</span><span class="d">'+fr(f.d)+'</span></a>'}).join(''):'<div class="mute" style="padding:8px 14px">Dossier vide</div>'}
+ catch(err){delete PJ[r.i];const e=el();if(e)e.innerHTML='<div class="mute" style="padding:8px 14px">Dossier inaccessible ('+esc(err.message)+'). Le bouton « Dossier ↗ » l\'ouvre dans SharePoint.</div>'}}
 function preview(){const pv=$('#pv');if(!pv)return;const t=TYPES.find(x=>x.k===NT),d=$('#nd').value,x=$('#nx').value.trim();pv.innerHTML='<span>'+(d?fr(d):'')+'</span> '+TI(t.ic)+' '+esc(x||'…')}
 function recap(){const el=$('#recap');if(!el)return;const r=D.find(x=>x.i===SEL);const b=$('#stb [aria-pressed=true]');if(!b)return;const q=$('#nq').value,nr=$('#nr').value;
  el.innerHTML=['Statut : '+esc(short(r.s))+' → <b>'+esc(short(b.dataset.s))+'</b>','Qui a la main : '+esc(r.q?QL(r.q):'—')+' → <b>'+esc(q?QL(q):'—')+'</b>','Prochaine relance : '+(r.rel?fr(r.rel):'—')+' → <b>'+(nr?fr(nr):'—')+'</b>','Suivi : + <b>'+fr(TODAY)+' : Passage en '+esc(short(b.dataset.s))+'</b>'].map(l=>'<div>'+l+'</div>').join('')}

@@ -136,6 +136,13 @@
   window.VPSDATA = {
     versFiche, suivi, jour, insererSuivi,
     get demo() { return S.demo },
+    // Fichiers du dossier SharePoint d'une structure (lien partagé → contenu du dossier)
+    async fichiers(url) {
+      const b64 = btoa(unescape(encodeURIComponent(url))).replace(/=+$/, '').replace(/\//g, '_').replace(/\+/g, '-');
+      const j = await appel('https://graph.microsoft.com/v1.0/shares/u!' + b64 + '/driveItem/children?$select=name,webUrl,lastModifiedDateTime,folder&$top=200');
+      return (j.value || []).map(f => ({ n: f.name, url: f.webUrl, d: jour(f.lastModifiedDateTime), dossier: !!f.folder }))
+        .sort((a, b) => (b.dossier - a.dossier) || String(b.d).localeCompare(String(a.d)));
+    },
     // Relit une fiche et la renvoie au format de l'appli
     async relire(id) {
       const j = await appel(ITEMS() + id + '?expand=fields');
