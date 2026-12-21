@@ -517,7 +517,7 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<script>window.BUILD='20261221111746';
+<script>window.BUILD='20261221140205';
 // Si une version plus récente est en ligne, on rafraîchit le cache du navigateur puis on recharge (une seule fois)
 fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(async j=>{if(j.v===window.BUILD||sessionStorage.getItem('vps-maj')===j.v)return;sessionStorage.setItem('vps-maj',j.v);
  await Promise.all(['./','index.html','donnees.js','config.js'].map(u=>fetch(u,{cache:'reload'}).catch(()=>0)));location.reload()}).catch(()=>{});
@@ -731,9 +731,15 @@ function setGeo(g){if(g===GEO&&VB)return;GEO=g;closeBub();if(g==='fr'){buildFr()
 let HAS='';function paintCom(){if(GEO==='fr')return;const h=[...new Set(visMap().map(r=>r.cc).filter(Boolean))].sort();const k=h.join();if(k===HAS)return;HAS=k;const S=new Set(h);$$('#gcom path').forEach(p=>p.classList.toggle('has',S.has(p.dataset.c)))}
 function buildBase(){$('#gcom').innerHTML=Object.entries(G.com).map(([c,a])=>'<path class="com" data-c="'+c+'" d="'+a[1]+'"/>').join('');$('#gdep').innerHTML=Object.values(G.deps).map(p=>'<path class="dep" d="'+p+'"/>').join('')}
 function scale(){const b=svg.getBoundingClientRect();return Math.max(VB[2]/b.width,VB[3]/b.height)}
+/* lieux de diffusion de la fiche sélectionnée : un point par adresse (= un canal de diffusion), relié à l'épingle de la fiche */
+const LX=l=>GEO==='fr'?l.fx:l.x,LY=l=>GEO==='fr'?l.fy:l.yy;
+function lieuxSvg(s){const r=SEL!=null&&D.find(x=>x.i===SEL);if(!r||!r.lieux||!r.lieux.length)return '';const L=r.lieux.filter(l=>LX(l)!=null);if(!L.length)return '';const ox=PX(r),oy=PY(r);
+ return '<g class="lieux">'+(ox!=null?L.map(l=>'<line x1="'+ox+'" y1="'+oy+'" x2="'+LX(l)+'" y2="'+LY(l)+'" stroke="var(--neon)" stroke-width="'+(s*1.2).toFixed(3)+'" stroke-dasharray="'+(s*4).toFixed(2)+' '+(s*3).toFixed(2)+'" opacity=".55"/>').join(''):'')+
+ L.map((l,k)=>'<g class="lieu" data-k="'+k+'" transform="translate('+LX(l)+' '+LY(l)+') scale('+(s*.75).toFixed(3)+')" style="filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.35))"><circle r="11" fill="'+(l.actif?'var(--neon)':'var(--mute)')+'" stroke="#fff" stroke-width="1.6"/><text y="4.5" text-anchor="middle" font-size="13" font-weight="600" font-family="Source Sans 3,sans-serif" fill="#fff">'+(l.ne||'')+'</text></g>').join('')+'</g>'}
+const lieuTxt=l=>l.n+' · '+[l.a,l.cp,l.c].filter(Boolean).join(' ')+(l.ne?' · '+l.ne+' écran'+(l.ne>1?'s':''):'')+(l.rm&&!/^géoloc/.test(l.rm)?' · '+l.rm.replace(/\s*;?\s*géoloc BAN.*$/,''):'');
 function drawPins(){if(!G||!VB)return;const s=scale();if(!isFinite(s)||!s)return;const v=visMap().filter(r=>PX(r)!=null).sort((a,b)=>PY(a)-PY(b));const big=VB[2]<VB0[2]*.35;
  const top=v.filter(r=>r.i===SEL||r.i===HOV);const list=[...v.filter(r=>!top.includes(r)),...top];
- $('#gpin').innerHTML=list.map(r=>{const ins=MM==='ins',hi=r.i===SEL||r.i===HOV,z=hi?1.5:1,late=!ins&&r.rs==='late',pc=ins?(r.p==='Inscription'?'var(--s2)':'var(--s4)'):col(r.s);
+ $('#gpin').innerHTML=lieuxSvg(s)+list.map(r=>{const ins=MM==='ins',hi=r.i===SEL||r.i===HOV,z=hi?1.5:1,late=!ins&&r.rs==='late',pc=ins?(r.p==='Inscription'?'var(--s2)':'var(--s4)'):col(r.s);
   return '<g class="pin" data-i="'+r.i+'" transform="translate('+PX(r)+' '+PY(r)+') scale('+(s*z*.75).toFixed(3)+')" style="filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.35))'+(hi?' drop-shadow(0 0 5px '+pc+')':'')+'"><path d="'+PIN+'" fill="'+pc+'" stroke="'+(hi?'var(--ink)':'rgba(255,255,255,.9)')+'" stroke-width="'+(hi?1.8:1.1)+'"/><path d="'+PIN+'" fill="url(#pg)"/>'+(late?'<circle cx="5" cy="-19" r="3.2" fill="var(--red)" stroke="#fff" stroke-width="1"/>':'')+((big||hi)?'<text x="9" y="-11" font-size="13" font-family="Source Sans 3,sans-serif" font-weight="400" fill="var(--ink)" style="paint-order:stroke;stroke:var(--pan);stroke-width:3.5px">'+esc(r.t.split(/ [–-] /)[0])+'</text>':'')+'</g>'}).join('');
  const off=visMap().filter(r=>PX(r)==null).length;$('#mleg').textContent=(MM==='ins'?'Installations effectives · bleu : parcours Financé · vert : Inscription · nombre d\'écrans dans la liste et au survol':(GEO==='fr'?'France entière, affichée car « Hors Région » est sélectionné · Hauts-de-France en surbrillance':'Épingle colorée par étape · pastille rouge : relance en retard · survol d\'une commune : nom et fiches'))+(off?' · '+off+' fiche'+(off>1?'s':'')+(GEO==='fr'?' sans localisation':' hors carte (hors région ou sans commune)'):'')}
 function setVB(){svg.setAttribute('viewBox',VB.map(x=>x.toFixed(1)).join(' '));drawPins()}
@@ -747,12 +753,14 @@ svg.addEventListener('pointerdown',e=>{cancelAnimationFrame(ANIM);drag={x:e.clie
 svg.addEventListener('pointermove',e=>{const b=box.getBoundingClientRect();
  if(drag&&(drag.moved||Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>4)){if(!drag.moved){try{svg.setPointerCapture(drag.id)}catch(_){}}drag.moved=true;svg.classList.add('drag');const s=scale();VB=[drag.v[0]-(e.clientX-drag.x)*s,drag.v[1]-(e.clientY-drag.y)*s,VB[2],VB[3]];svg.setAttribute('viewBox',VB.join(' '));tip.hidden=true;return}
  const pin=e.target.closest('.pin'),com=e.target.closest('.com');let t='';
- if(pin){const r=D.find(x=>x.i==pin.dataset.i);t=r.t+' · '+(MM==='ins'?(r.ne||'?')+' écran(s)':short(r.s))}
+ const lieu=e.target.closest('.lieu');if(lieu){const r=D.find(x=>x.i===SEL),l=r&&r.lieux&&r.lieux.filter(l=>LX(l)!=null)[+lieu.dataset.k];if(l)t=lieuTxt(l)}
+ else if(pin){const r=D.find(x=>x.i==pin.dataset.i);t=r.t+' · '+(MM==='ins'?(r.ne||'?')+' écran(s)':short(r.s))}
  else if(com&&com.dataset.d){const c=com.dataset.d,v=visMap().filter(r=>PX(r)!=null&&(r.d===c||(r.cp||'').startsWith(c)));t=GF.names[c]+' ('+c+')'+(v.length?' · '+(v.length===1?v[0].t:v.length+' fiches'):'')}
  else if(com){const c=com.dataset.c,a=G.com[c],v=visMap().filter(r=>r.cc===c);t=a[0]+' ('+c.slice(0,2)+')'+(v.length?' · '+(v.length===1?v[0].t:v.length+' fiches : '+v.slice(0,3).map(r=>r.t).join(', ')+(v.length>3?'…':'')):'')}
  if(t){tip.hidden=false;tip.textContent=t;tip.style.left=(e.clientX-b.left)+'px';tip.style.top=(e.clientY-b.top)+'px'}else tip.hidden=true});
 svg.addEventListener('pointerup',e=>{const d=drag;drag=null;svg.classList.remove('drag');if(d&&d.moved){drawPins();return}
  const tg=(d&&d.t)||e.target,pin=tg.closest('.pin'),com=tg.closest('.com');
+ if(tg.closest('.lieu'))return;
  if(pin){SEL=+pin.dataset.i;markSel();openBub()}
  else if(com&&com.dataset.d){closeBub()}
  else if(com){$$('.com.sel').forEach(p=>p.classList.remove('sel'));com.classList.add('sel');const v=visMap().filter(r=>r.cc===com.dataset.c);if(v.length){SEL=v[0].i;markSel();openBub()}else closeBub()}
@@ -760,15 +768,17 @@ svg.addEventListener('pointerup',e=>{const d=drag;drag=null;svg.classList.remove
 svg.addEventListener('dblclick',e=>{const pin=e.target.closest('.pin');if(pin)openFiche(pin.dataset.i)});
 svg.addEventListener('pointerleave',()=>tip.hidden=true);
 $('#zin').onclick=()=>zoom(1/1.5);$('#zout').onclick=()=>zoom(1.5);$('#zfit').onclick=()=>{closeBub();animTo([...VB0])};
+const lieuxSec=r=>r.lieux&&r.lieux.length?'<div class="sec"><h4>Lieux de diffusion <span class="mute" style="font-size:13px">'+r.lieux.length+' lieu'+(r.lieux.length>1?'x':'')+' · '+r.lieux.reduce((a,l)=>a+(+l.ne||0),0)+' écrans</span></h4><div style="font-size:13px;display:grid;gap:3px">'+r.lieux.map(l=>'<div'+(l.actif?'':' class="mute"')+'><b style="font-weight:600">'+esc(l.c)+'</b> · '+esc(l.n)+' <span class="mute">'+esc(l.a)+(l.ne?' · '+l.ne:'')+'</span></div>').join('')+'</div></div>':'';
 function openBub(){const r=D.find(x=>x.i===SEL);if(!r){closeBub();return}
  bub.style.setProperty('--c',MM==='ins'?(r.p==='Inscription'?'var(--s2)':'var(--s4)'):col(r.s));
- if(MM==='ins'){bub.innerHTML='<div class="hd"><div class="ht"><h3>'+esc(r.t)+'</h3><div class="m">'+sub(r)+'</div></div><div class="hr"><button class="open" data-i="'+r.i+'">Fiche <span aria-hidden="true">→</span></button></div><button class="x" aria-label="Fermer">×</button></div><dl><dt>Écrans</dt><dd>'+(r.ne||'—')+'</dd><dt>Parcours</dt><dd>'+esc(r.p)+'</dd><dt>Installation</dt><dd>'+(r.j&&r.j.Installation?fr(r.j.Installation):'—')+'</dd><dt>Prise en main</dt><dd>'+(r.j&&r.j.PriseEnMain?fr(r.j.PriseEnMain):'—')+'</dd><dt>Prestataire</dt><dd>'+esc(r.pr||'—')+'</dd><dt>Années</dt><dd>'+esc((r.y||[]).join(', ')||'—')+'</dd></dl>';showBub();return}
+ if(MM==='ins'){bub.innerHTML='<div class="hd"><div class="ht"><h3>'+esc(r.t)+'</h3><div class="m">'+sub(r)+'</div></div><div class="hr"><button class="open" data-i="'+r.i+'">Fiche <span aria-hidden="true">→</span></button></div><button class="x" aria-label="Fermer">×</button></div><dl><dt>Écrans</dt><dd>'+(r.ne||'—')+'</dd><dt>Parcours</dt><dd>'+esc(r.p)+'</dd><dt>Installation</dt><dd>'+(r.j&&r.j.Installation?fr(r.j.Installation):'—')+'</dd><dt>Prise en main</dt><dd>'+(r.j&&r.j.PriseEnMain?fr(r.j.PriseEnMain):'—')+'</dd><dt>Prestataire</dt><dd>'+esc(r.pr||'—')+'</dd><dt>Années</dt><dd>'+esc((r.y||[]).join(', ')||'—')+'</dd></dl>'+lieuxSec(r);showBub();return}
  const jl=r.sv.slice(0,4).map(l=>{const m=l.match(/^(\d\d\/\d\d\/\d\d)\s*:\s*(.*)$/);const t=m?m[2]:l;const ic=(t.match(ICR)||[])[1];return '<div class="e"><div class="h"><span class="i">'+(ic?TI(ICO[ic]):TI('pencil'))+'</span><span class="d">'+esc(m?m[1]:'')+'</span></div><div class="t">'+esc(ic?t.replace(ICR,''):t)+'</div></div>'}).join('');
  bub.innerHTML='<div class="hd"><div class="ht"><h3>'+esc(r.t)+'</h3><div class="m">'+sub(r)+'</div></div><div class="hr"><button class="open" data-i="'+r.i+'">Fiche <span aria-hidden="true">→</span></button><div class="tg"><span class="tag" style="--c:'+col(r.s)+'"><i></i>'+esc(short(r.s))+'</span>'+'</div></div><button class="x" aria-label="Fermer">×</button></div>'+
  '<dl><dt>Qui a la main</dt><dd>'+(whoTxt(r)||'—')+'</dd><dt>Relance</dt><dd>'+relS(r)+'</dd><dt>Contact</dt><dd>'+NM(r.ct)+'</dd>'+'<dt>Chargé ARS</dt><dd>'+(r.ars?NM(r.ars):'<span class="vide">À renseigner</span>')+'</dd>'+'</dl>'+
  (r.ps?'<div class="sec"><h4>Point de situation</h4><div style="font-size:13.5px">'+esc(r.ps)+'</div></div>':'')+
  (r.ao?'<div class="sec"><h4>Actions ouvertes</h4><div class="ao" style="font-size:13.5px">'+String(r.ao).split(/\r?\n/).filter(Boolean).map(a=>'<div>'+esc(a)+'</div>').join('')+'</div></div>':'')+
  (()=>{const J=jal(r),k=J.filter(([k])=>r.j&&r.j[k]).length;return '<div class="sec"><h4 class="jh">Jalons <span class="mute" style="font-size:13px">'+k+' sur '+J.length+'</span>'+(r.p?'<span class="tag"><i style="--c:'+(r.p==='Financé'?'var(--s4)':'var(--s2)')+'"></i>'+esc(r.p)+'</span>':'')+'</h4><div class="bmetro">'+metro(r)+'</div></div>'})()+
+ lieuxSec(r)+
  '<div class="sec"><h4>Derniers échanges</h4><div class="jl">'+(jl||'<span class="mute">Aucun échange</span>')+'</div></div>'+
  '';showBub();const bm=bub.querySelector('.bmetro'),t=bm&&(bm.querySelector('.stn.last')||bm.querySelector('.stn.nx'));if(t)bm.scrollLeft=Math.max(0,t.offsetLeft-bm.clientWidth*0.3)}
 const NM=t=>{if(!t)return '—';const f=String(t).split(/\s+[–-]\s+|\s*;\s*/).filter(Boolean)[0]||'';const n=f.replace(/\s*\(.*$/,'').trim()||f;return '<span title="'+esc(f)+'">'+esc(n)+'</span>'};
@@ -776,7 +786,7 @@ const LN=t=>t?String(t).split(/\s+[–-]\s+|\s*;\s*/).filter(Boolean).map(x=>'<s
 function showBub(){const was=bub.hidden;bub.hidden=false;$('#mapgrid').classList.add('open');if(was&&VB)requestAnimationFrame(()=>{setVB();if(SEL)focusPin(SEL,1)})}
 function closeBub(){if(bub.hidden)return;bub.hidden=true;$('#mapgrid').classList.remove('open');if(VB)requestAnimationFrame(()=>setVB())}
 bub.addEventListener('click',e=>{if(e.target.closest('.x')){closeBub();return}const b=e.target.closest('.open');if(b)openFiche(b.dataset.i)});
-function focusPin(i,noOpen){const r=D.find(x=>x.i===i);if(!noOpen)openBub();if(!r||PX(r)==null||!VB0)return;const b=svg.getBoundingClientRect();const w=VB0[2]*.5,h=w*b.height/Math.max(1,b.width);animTo([PX(r)-w/2,PY(r)-h/2,w,h])}
+function focusPin(i,noOpen){const r=D.find(x=>x.i===i);if(!noOpen)openBub();if(!r||PX(r)==null||!VB0)return;const b=svg.getBoundingClientRect();const L=(r.lieux||[]).filter(l=>LX(l)!=null);if(L.length){const xs=[PX(r),...L.map(LX)],ys=[PY(r),...L.map(LY)],x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),ar=b.height/Math.max(1,b.width);let w=Math.max((x1-x0)*1.5,(y1-y0)*1.5/ar,VB0[2]*.06),h=w*ar;animTo([(x0+x1)/2-w/2,(y0+y1)/2-h/2,w,h]);return}const w=VB0[2]*.5,h=w*b.height/Math.max(1,b.width);animTo([PX(r)-w/2,PY(r)-h/2,w,h])}
 new ResizeObserver(()=>{if(VB)setVB()}).observe(box);
 
 /* ---------- fiche ---------- */
@@ -886,7 +896,7 @@ function editDiff(r){const ch={},vis={},ent=[];const num=v=>v===''?null:Number(v
  return {ch,vis,ent}}
 const SIMT=()=>VPSDATA.demo?'Simulation : rien n\'est écrit dans la liste.':'Écrit directement dans la liste SharePoint.';
 async function ecrire(btn,r,champs,ent,msg,etape){btn.disabled=true;const t0=btn.textContent;btn.textContent='Écriture…';
- try{const {r:n,texte}=await VPSDATA.ecrire(r.i,champs,ent);const k=D.findIndex(x=>x.i===r.i);derive(n);D[k]=n;JR[n.i]=texte;delete n._q;
+ try{const {r:n,texte}=await VPSDATA.ecrire(r.i,champs,ent);const k=D.findIndex(x=>x.i===r.i);if(D[k]&&D[k].lieux)n.lieux=D[k].lieux;derive(n);D[k]=n;JR[n.i]=texte;delete n._q;
   DONE='✓ '+msg;if(etape){NS=null;CE=false}render();if(CUR==='fiche')drawFiche()}
  catch(err){btn.disabled=false;btn.textContent=t0;DONE='<b>Écriture impossible</b> : '+esc(err.message)+'. Rien n\'a été modifié.';drawFiche()}}
 $('#fiche').addEventListener('input',e=>{if(e.target.id==='nx'||e.target.id==='nd')preview();if(e.target.id==='nq'||e.target.id==='nr')recap()});
@@ -905,7 +915,7 @@ $('#fiche').addEventListener('click',e=>{const r=D.find(x=>x.i===SEL);
   if(e.target.id==='edel'){if(!confirm('Supprimer cette ligne du Suivi ?\n\n'+E[k]))return;E.splice(k,1);nouveau=E.join('\n');msg='Ligne supprimée du Suivi.'}
   else{const x=$('#ex').value.trim(),d=$('#ed').value;if(!x||!d){$('#ex').focus();return}const ty=TYPES.find(t=>t.k===ET);
    const ent=fr(d)+' : '+ty.p+x.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).join('\n    ');E.splice(k,1);nouveau=VPSDATA.insererSuivi(E.join('\n'),ent);msg='Ligne du Suivi modifiée.'}
-  e.target.disabled=true;VPSDATA.remplacerSuivi(r.i,ancien,nouveau).then(({r:n,texte})=>{const i=D.findIndex(x=>x.i===r.i);derive(n);D[i]=n;JR[n.i]=texte;EK=null;DONE='✓ '+msg;render();if(CUR==='fiche')drawFiche()})
+  e.target.disabled=true;VPSDATA.remplacerSuivi(r.i,ancien,nouveau).then(({r:n,texte})=>{const i=D.findIndex(x=>x.i===r.i);if(D[i]&&D[i].lieux)n.lieux=D[i].lieux;derive(n);D[i]=n;JR[n.i]=texte;EK=null;DONE='✓ '+msg;render();if(CUR==='fiche')drawFiche()})
    .catch(err=>{e.target.disabled=false;DONE='<b>Écriture impossible</b> : '+esc(err.message)+'. Rien n\'a été modifié.';EK=null;drawFiche()});return}
  if(e.target.id==='esave'){const {ch,vis,ent}=editDiff(r);const n=Object.keys(ch).length;if(!n){DONE='Aucun changement.';drawFiche();return}
   const msg=Object.entries(vis).map(([l,[a,b]])=>esc(l)+' : '+esc(a||'—')+' → <b>'+esc(b||'—')+'</b>').join('<br>');

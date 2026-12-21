@@ -130,7 +130,32 @@
       if (!rep.ok || j.error) throw new Error((j.error && j.error.message) || ('Graph ' + rep.status));
       lignes.push(...j.value); url = j['@odata.nextLink'];
     }
-    return { lignes, user: compte.username };
+    // Lieux de diffusion (une adresse = un canal de diffusion), rattachés aux fiches par FicheID. Facultatif : une erreur ici ne bloque pas l'appli.
+    let lieux = [];
+    if (C.lieuxListId) {
+      try {
+        let u = 'https://graph.microsoft.com/v1.0/sites/' + C.siteId + '/lists/' + C.lieuxListId + '/items?expand=fields&$top=999';
+        while (u) {
+          const rep = await fetch(u, { headers: { Authorization: 'Bearer ' + jeton } });
+          const j = await rep.json();
+          if (!rep.ok || j.error) break;
+          lieux.push(...j.value); u = j['@odata.nextLink'];
+        }
+      } catch (e) { lieux = [] }
+    }
+    return { lignes, lieux, user: compte.username };
+  }
+
+  // Lieu de diffusion → { n, a, cp, c, ne, rm, x, yy, fx, fy }
+  function versLieu(f, ctx) {
+    const l = { n: f.Title || '', a: f.Adresse || '', cp: f.CodePostal || '', c: f.Commune || '', ne: f.NbEcrans != null ? +f.NbEcrans : '',
+      rm: f.Remarque || '', actif: f.Actif !== false };
+    const la = +f.Latitude, lo = +f.Longitude;
+    if (la && lo && ctx.P) {
+      if (ctx.P.hdf) { const [x, y] = projeter(ctx.P.hdf, la, lo); l.x = Math.round(x * 10) / 10; l.yy = Math.round(y * 10) / 10 }
+      if (ctx.P.fr) { const [x, y] = projeter(ctx.P.fr, la, lo); l.fx = Math.round(x * 10) / 10; l.fy = Math.round(y * 10) / 10 }
+    }
+    return l;
   }
 
   window.VPSDATA = {
@@ -182,6 +207,9 @@
       if (!g) return null; // redirection vers la connexion Microsoft en cours
       const ctx = S.ctx = { P, idx, geo }, fiches = [], journaux = {};
       g.lignes.forEach(l => { const { r, texte } = versFiche(l.id, l.fields || {}, ctx); fiches.push(r); journaux[r.i] = texte });
+      const parFiche = {};
+      (g.lieux || []).forEach(it => { const f = it.fields || {}; const k = +f.FicheID; if (!k) return; (parFiche[k] = parFiche[k] || []).push(versLieu(f, ctx)) });
+      fiches.forEach(r => { if (parFiche[r.i]) r.lieux = parFiche[r.i].sort((a, b) => (a.c + a.n).localeCompare(b.c + b.n)) });
       return { fiches, journaux, user: g.user };
     }
   };

@@ -6,5 +6,6 @@ window.VPSCONFIG = {
   tenantId: '2fd5f607-3a7c-4f83-bcf4-f93150a483d3',          // annuaire Femas hauts de France
   siteId: 'femashdf.sharepoint.com,9dabe75c-44d0-4659-844b-4a8ee147bae3,f44c56ed-0ade-452f-9692-3d9216aa2204', // site VPS-shp
   listId: '162e71b8-87e2-4e01-86f0-7cea9da57925',            // liste « Suivi accompagnements VPS »
+  lieuxListId: '7e6f482c-7693-40db-bb10-30c93541333d',       // liste « Lieux de diffusion VPS » (adresses rattachées aux fiches)
   scopes: ['User.Read', 'Sites.ReadWrite.All']
 };
