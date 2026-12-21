@@ -138,10 +138,11 @@
         while (u) {
           const rep = await fetch(u, { headers: { Authorization: 'Bearer ' + jeton } });
           const j = await rep.json();
-          if (!rep.ok || j.error) break;
+          if (!rep.ok || j.error) { console.warn('VPS lieux de diffusion : lecture impossible', rep.status, j.error && j.error.message); break; }
           lieux.push(...j.value); u = j['@odata.nextLink'];
         }
-      } catch (e) { lieux = [] }
+      } catch (e) { console.warn('VPS lieux de diffusion : erreur', e); lieux = [] }
+      console.info('VPS lieux de diffusion chargés :', lieux.length);
     }
     return { lignes, lieux, user: compte.username };
   }
