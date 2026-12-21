@@ -42,7 +42,7 @@
   function versFiche(id, f, ctx) {
     const s = suivi(f.HistoriquePlanner);
     const r = {
-      i: String(id), t: f.Title || '', s: f.Statut || '', p: f.Parcours || '', ty: f.TypeStructure || '',
+      i: +id, t: f.Title || '', s: f.Statut || '', p: f.Parcours || '', ty: f.TypeStructure || '',
       c: f.Commune || '', d: f.Departement || '', cp: f.CodePostal || '', q: f.QuiALaMain || '',
       rel: jour(f.ProchaineRelance), ct: f.ContactPrincipal || '', ars: f.ChargeARS || '', pr: f.Prestataire || '',
       ne: f.NbEcrans != null ? f.NbEcrans : '', dv: f.MontantDevis != null ? f.MontantDevis : '',
