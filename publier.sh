@@ -1,0 +1,6 @@
+#!/bin/sh
+# Met à jour le numéro de version (pour que les navigateurs rechargent l'appli) puis publie.
+v=$(date -u +%Y%m%d%H%M%S)
+printf '{"v":"%s"}\n' "$v" > version.json
+sed -i "s/window.BUILD='[0-9]*'/window.BUILD='$v'/" index.html
+git add -A && git -c user.name="Claude (FEMAS HDF)" -c user.email="sebastien.prevost@femas-hdf.fr" commit -qm "${1:-Mise à jour}" && git -c push.negotiate=true push
