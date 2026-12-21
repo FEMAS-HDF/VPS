@@ -143,6 +143,14 @@
       return (j.value || []).map(f => ({ n: f.name, url: f.webUrl, d: jour(f.lastModifiedDateTime), dossier: !!f.folder }))
         .sort((a, b) => (b.dossier - a.dossier) || String(b.d).localeCompare(String(a.d)));
     },
+    // Remplace tout le Suivi, seulement s'il n'a pas changé depuis son chargement dans l'appli
+    async remplacerSuivi(id, ancien, nouveau) {
+      const avant = await appel(ITEMS() + id + '/fields?$select=HistoriquePlanner');
+      const n = t => String(t || '').replace(/\r\n/g, '\n').trim();
+      if (n(avant.HistoriquePlanner) !== n(ancien)) throw new Error('le Suivi a été modifié ailleurs entre-temps : recharge la page (F5) et recommence');
+      await appel(ITEMS() + id + '/fields', { method: 'PATCH', body: JSON.stringify({ HistoriquePlanner: nouveau }) });
+      return this.relire(id);
+    },
     // Relit une fiche et la renvoie au format de l'appli
     async relire(id) {
       const j = await appel(ITEMS() + id + '?expand=fields');

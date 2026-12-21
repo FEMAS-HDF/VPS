@@ -141,6 +141,11 @@ button{cursor:pointer}
 .fiche .egrid{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content minmax(0,1fr);gap:7px 12px;align-items:center;font-size:13px}
 .fiche .egrid label{color:var(--mute,#667)}.fiche .egrid label.w{grid-column:1}.fiche .egrid label.w+textarea{grid-column:2/5}
 .fiche .egrid input,.fiche .egrid select,.fiche .egrid textarea{font:inherit;padding:5px 8px;border-radius:8px;border:1px solid var(--line2);background:var(--pan);color:var(--ink);min-width:0}
+.fiche .propo{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 14px;border-left:4px solid var(--c);font-size:14px}
+.fiche .jr tr:has(td.e){grid-template-columns:18px 58px minmax(0,1fr) auto}.fiche .jr td.e{order:4;grid-column:auto!important;text-align:right}.fiche .jr td.t{order:3}.fiche .jr tr:has(td.e) td.t{grid-column:3!important;margin-top:0}
+.fiche .jr tr.edrow,.fiche .jr tr:has(td.more){display:block}.fiche .jr td.e .lk{opacity:0;transition:opacity .15s}.fiche .jr tr:hover td.e .lk,.fiche .jr td.e .lk:focus{opacity:1}
+.fiche .lk{background:none;border:0;color:var(--mute,#667);font:400 12px 'Source Sans 3',sans-serif;cursor:pointer;text-decoration:underline;padding:2px 4px}
+.fiche .jr td.more{text-align:center;padding:6px}.fiche .edrow td{padding:10px 12px;background:color-mix(in srgb,var(--c) 8%,transparent)}.fiche .edrow .frow{margin:8px 0}.fiche .edrow .go{display:flex;gap:8px;align-items:center}
 .fiche .chk{font-size:13px;display:flex;gap:6px;align-items:center;margin-top:4px}
 </style>
 </head>
@@ -511,14 +516,14 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<script>window.BUILD='20261221105925';
+<script>window.BUILD='20261221110431';
 // Si une version plus récente est en ligne, on rafraîchit le cache du navigateur puis on recharge (une seule fois)
 fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(async j=>{if(j.v===window.BUILD||sessionStorage.getItem('vps-maj')===j.v)return;sessionStorage.setItem('vps-maj',j.v);
  await Promise.all(['./','index.html','donnees.js','config.js'].map(u=>fetch(u,{cache:'reload'}).catch(()=>0)));location.reload()}).catch(()=>{});
 </script>
 <script src="lib/msal-browser.min.js"></script>
 <script src="config.js?v=2"></script>
-<script src="donnees.js?v=8"></script>
+<script src="donnees.js?v=9"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -776,14 +781,31 @@ new ResizeObserver(()=>{if(VB)setVB()}).observe(box);
 /* ---------- fiche ---------- */
 const NEXT={'1- Projet':'2- Accompagnement','2- Accompagnement':'3- Avis technique / Prestataires','3- Avis technique / Prestataires':'4- Financement','4- Financement':'5- Mise en œuvre','5- Mise en œuvre':'6- Terminé'};
 const NEXTI={'1- Projet':'2- Accompagnement','2- Accompagnement':'5- Mise en œuvre','5- Mise en œuvre':'6- Terminé'};
+// Étape correspondant au jalon le plus avancé (consignes : statut cohérent avec le jalon le plus avancé)
+const JST={PrimoContact:1,VisioPresentation:1,VisiteSite:2,CREnvoye:2,DevisRecu:3,AttestationEnvoyee:4,DepotDS:4,CPOMSigne:4,Installation:5,PriseEnMain:5,WhatsApp:6};
+const JSTI={PrimoContact:1,ProcessEnvoye:2,VisioPresentation:2,OuvertureDroits:5,PriseEnMain:5};
+function etapeJalons(r){const T=r.p==='Inscription'?JSTI:JST;let n=0;for(const k in (r.j||{}))if(T[k]>n)n=T[k];if(!n)return null;
+ const cur=parseInt(r.s,10);if(!(cur>=1&&cur<=5)||n<=cur)return null;return [...STEPS,EXITS[0]].find(x=>x.k.startsWith(n+'-')).k}
 const TYPES=[{k:'mail',l:'Mail',p:'✉ ',ic:'mail'},{k:'tel',l:'Appel',p:'☎ ',ic:'phone'},{k:'rdv',l:'Réunion / visio',p:'🤝 ',ic:'users'},{k:'vis',l:'Déplacement',p:'🚗 ',ic:'car'},{k:'note',l:'Note',p:'',ic:'pencil'}];
 const ICR=/^(✉|⚠|☎|🤝|🚗)\s*/u;
-let NT='note',NS=null,LOG={},DONE='',CE=false,ED=false;
+let NT='note',NS=null,LOG={},DONE='',CE=false,ED=false,EK=null,ET='note',SALL=false;
 function situ(r){if(r.ps)return esc(r.ps);const p=[];
  p.push(r.act?'Étape '+short(r.s).toLowerCase():short(r.s));
  if(r.lj)p.push('dernier jalon : '+r.lj.n+' le '+fr(r.lj.d));
  if(r.last){const n=days(r.last);p.push(n<1?'dernier échange aujourd\'hui':'dernier échange il y a '+n+' j')}
  return esc(p.join(', ')+'.')}
+// Entrées du Suivi complet : une ligne datée + ses lignes de suite
+function entrees(t){const out=[];String(t||'').replace(/\r\n/g,'\n').split('\n').forEach(l=>{if(!l.trim())return;if(/^\s*\d\d\/\d\d\/\d\d/.test(l)||!out.length)out.push(l.replace(/\s+$/,''));else out[out.length-1]+='\n'+l.replace(/\s+$/,'')});return out}
+const typeDe=t=>(TYPES.find(x=>x.p&&t.startsWith(x.p.trim()))||TYPES[4]);
+function ligneEdit(e,k){const m=e.match(/^(\d\d)\/(\d\d)\/(\d\d)\s*:\s*([\s\S]*)$/);let t=m?m[4]:e;const ty=typeDe(t);ET=ty.k;if(ty.p)t=t.slice(ty.p.trim().length).replace(/^\s+/,'');
+ const d=m?'20'+m[3]+'-'+m[2]+'-'+m[1]:iso(TODAY);t=t.split('\n').map(x=>x.trim()).join('\n');
+ return '<tr class="edrow"><td colspan="4"><div class="segb" id="etypes">'+TYPES.map(x=>'<button data-t="'+x.k+'" aria-pressed="'+(x.k===ET)+'">'+TI(x.ic)+' '+x.l+'</button>').join('')+'</div>'+
+ '<div class="frow"><label for="ed">Date</label><input type="date" id="ed" value="'+d+'"><label for="ex">Texte</label><textarea id="ex" rows="3">'+esc(t)+'</textarea></div>'+
+ '<div class="go"><button class="btn" data-k="'+k+'" id="edel">Supprimer</button><span style="flex:1"></span><button class="btn" id="ecan">Annuler</button> <button class="btn neo" data-k="'+k+'" id="eok">Enregistrer</button></div></td></tr>'}
+function journalReel(r){const E=entrees(JR[r.i]);const vis=SALL?E:E.slice(0,5);
+ return vis.map((e,k)=>{if(k===EK)return ligneEdit(e,k);const l=e.replace(/\n\s*/g,' ');const m=l.match(/^(\d\d\/\d\d\/\d\d)\s*:\s*(.*)$/);const t=m?m[2]:l;const ml=/^✉/.test(t),al=/^⚠/.test(t);const ic=(t.match(ICR)||[])[1]||'';
+  return '<tr class="'+(ml?'ml':al?'al':'')+'"><td class="d">'+esc(m?m[1]:'')+'</td><td class="i">'+(ic?TI(ICO[ic]):TI('pencil'))+'</td><td class="t">'+esc(ic?t.replace(ICR,''):t)+'</td><td class="e"><button class="lk" data-ek="'+k+'" title="Modifier cette ligne">Modifier</button></td></tr>'}).join('')+
+ (E.length>5?'<tr><td colspan="4" class="more"><button class="lk" id="sall">'+(SALL?'Afficher les 5 dernières lignes':'Afficher tout le Suivi ('+E.length+' lignes)')+'</button></td></tr>':'')}
 function journal(r){const add=LOG[r.i]||[];const rows=[...add.map(l=>({l,n:1})),...r.sv.map(l=>({l}))];
  return rows.map(({l,n})=>{const m=l.match(/^(\d\d\/\d\d\/\d\d)\s*:\s*(.*)$/);const t=m?m[2]:l;const ml=/^✉/.test(t),al=/^⚠/.test(t);const ic=(t.match(ICR)||[])[1]||'';
   return '<tr class="'+(ml?'ml':al?'al':'')+(n?' new':'')+'"><td class="d">'+esc(m?m[1]:'')+'</td><td class="i">'+(ic?TI(ICO[ic]):TI('pencil'))+'</td><td class="t">'+esc(ic?t.replace(ICR,''):t)+(n?' <span class="sim">(simulé)</span>':'')+'</td></tr>'}).join('')}
@@ -800,7 +822,7 @@ function pjs(r){const j=r.j||{},S=String(r.t||'').split(/\s+[–-]\s+/)[0].toUpp
 function drawFiche(){let r=D.find(x=>x.i===SEL);if(!r){r=D.filter(x=>x.act).sort(order)[0];if(!r)return;SEL=r.i}
  const i=STEPS.findIndex(x=>x.k===r.s),term=r.s==='6- Terminé',exit=!r.act&&!term;
  const J=jal(r),k=J.filter(([k])=>r.j&&r.j[k]).length;
- const sugg=r.p==='Inscription'?NEXTI[r.s]:NEXT[r.s];
+ const sugg=etapeJalons(r)||(r.p==='Inscription'?NEXTI[r.s]:NEXT[r.s]);
  const choices=[...STEPS,EXITS[0],EXITS[1],EXITS[2]].filter(x=>x.k!==r.s);
  if(NS&&!choices.some(x=>x.k===NS))NS=null;
  const tgt=NS||sugg||null;
@@ -812,14 +834,14 @@ function drawFiche(){let r=D.find(x=>x.i===SEL);if(!r){r=D.filter(x=>x.act).sort
  '<div class="railw" style="--cn:'+col(r.s)+'"><div class="rail">'+rail.map((x,j)=>{const c=term?(j<5?'done':'now'):(i>=0&&j<i?'done':j===i?'now':'');return '<div class="'+c+'" style="--c:var('+x.v+')'+(/^4/.test(x.k)?';--on:#fff':'')+'">'+x.s+'</div>'}).join('')+'</div></div>'+
  '<div class="jrow"><div class="metro">'+metro(r)+'</div></div>'+
  (exit?'<div class="exitb">Fiche sortie du pipeline : <b>'+esc(short(r.s))+'</b></div>':'')+'</div>'+
- (ED?editPanel(r):'')+(CE?'<div class="pan blk chgp"><h3 class="pa">Changer d\'étape<span class="mute">'+(sugg?'proposition lumineuse':'')+'</span></h3><div class="c"><div class="stb" id="stb">'+choices.map(x=>'<button data-s="'+esc(x.k)+'" style="--c:var('+x.v+')" class="'+(x.k===sugg?'sug':'')+'" aria-pressed="'+(x.k===tgt)+'">'+x.s+'</button>').join('')+'</div>'+
+ (!CE&&etapeJalons(r)?'<div class="pan blk propo" style="--c:'+col(etapeJalons(r))+'"><span>Les jalons renseignés correspondent à l\'étape <b>'+esc(short(etapeJalons(r)))+'</b> (actuellement '+esc(short(r.s))+').</span><button class="btn neo" data-go="prop" data-s="'+esc(etapeJalons(r))+'">Passer en '+esc(short(etapeJalons(r)))+'…</button></div>':'')+(ED?editPanel(r):'')+(CE?'<div class="pan blk chgp"><h3 class="pa">Changer d\'étape<span class="mute">'+(sugg?'proposition lumineuse':'')+'</span></h3><div class="c"><div class="stb" id="stb">'+choices.map(x=>'<button data-s="'+esc(x.k)+'" style="--c:var('+x.v+')" class="'+(x.k===sugg?'sug':'')+'" aria-pressed="'+(x.k===tgt)+'">'+x.s+'</button>').join('')+'</div>'+
   (tgt?'<div class="frow"><label for="nq">Qui a la main</label><select id="nq">'+['',...QM].map(q=>'<option'+(q===(tgt==='6- Terminé'?'':r.q||'')?' selected':'')+' value="'+q+'">'+(q?QL(q):'Personne')+'</option>').join('')+'</select><label for="nr">Prochaine relance</label><input type="date" id="nr" value="'+(/^[1-5]/.test(tgt)&&r.rel?r.rel:'')+'"></div>'+
    (/Pépinière|Sans suite/.test(tgt)?'<div class="warn">Passage en '+esc(short(tgt))+' : à confirmer, comme dans tes consignes.</div>':'')+
    '<div class="recap" id="recap"></div><div class="go"><span class="sim">'+SIMT()+'</span><button class="btn neo" id="apply">Appliquer</button></div>':'')+
   (DONE?'<div class="done-msg">'+DONE+'</div>':'')+'</div></div>':'')+
  '<div class="pan blk avt" style="--c:'+col(r.s)+'"><h3 class="pa">Où en est-on'+(r.ps?'':'<span class="mute">phrase calculée, pas de point de situation écrit</span>')+'</h3><div class="c"><p class="situ">'+situ(r)+'</p></div></div>'+
  '<div class="duo fcols"><div class="col">'+
- '<div class="pan blk"><h3 class="pa">Suivi<span class="mute">'+TI('mail')+' mail · '+TI('phone')+' appel · '+TI('users')+' réunion · '+TI('car')+' déplacement · '+(r.ns?'les '+Math.min(5,r.sv.length)+' dernières lignes sur '+r.ns:'')+'</span></h3><table class="jr">'+(journal(r)||'<tr><td class="empty">Suivi vide</td></tr>')+'</table></div>'+
+ '<div class="pan blk"><h3 class="pa">Suivi<span class="mute">'+TI('mail')+' mail · '+TI('phone')+' appel · '+TI('users')+' réunion · '+TI('car')+' déplacement · '+(r.ns?'les '+Math.min(5,r.sv.length)+' dernières lignes sur '+r.ns:'')+'</span></h3><table class="jr">'+((VPSDATA.demo?journal(r):journalReel(r))||'<tr><td class="empty">Suivi vide</td></tr>')+'</table></div>'+
   '<div class="pan blk"><h3 class="pa">Nouvelle entrée<span class="mute">ajoutée en tête du Suivi</span></h3><div class="c"><div class="segb" id="types">'+TYPES.map(t=>'<button data-t="'+t.k+'" aria-pressed="'+(t.k===NT)+'">'+TI(t.ic)+' '+t.l+'</button>').join('')+'</div>'+
   '<div class="frow"><label for="nd">Date</label><input type="date" id="nd" value="'+iso(TODAY)+'"><label for="nx">Texte</label><textarea id="nx" placeholder="Ce qui s\'est passé, en une phrase"></textarea></div>'+
   (DONE&&!CE?'<div class="done-msg">'+DONE+'</div>':'')+'<div class="prev" id="pv"></div><div class="go"><span class="sim">'+SIMT()+'</span><button class="btn" id="addl">Ajouter au Suivi</button></div></div></div>'+
@@ -874,6 +896,16 @@ $('#fiche').addEventListener('click',e=>{const r=D.find(x=>x.i===SEL);
  if(e.target.id==='addl'){const x=$('#nx').value.trim();if(!x){$('#nx').focus();return}const ty=TYPES.find(k=>k.k===NT);const ent=fr($('#nd').value)+' : '+ty.p+x.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).join('\n    ');
   if(VPSDATA.demo){(LOG[r.i]=LOG[r.i]||[]).unshift(ent);DONE='';drawFiche();return}
   ecrire(e.target,r,{},ent,'Ligne ajoutée au Suivi.');return}
+ const ek=e.target.closest('[data-ek]');if(ek){EK=+ek.dataset.ek;DONE='';drawFiche();const x=$('#ex');x&&x.focus();return}
+ if(e.target.id==='sall'){SALL=!SALL;EK=null;drawFiche();return}
+ if(e.target.id==='ecan'){EK=null;drawFiche();return}
+ const et=e.target.closest('#etypes button');if(et){ET=et.dataset.t;$$('#etypes button').forEach(b=>b.setAttribute('aria-pressed',b===et));return}
+ if(e.target.id==='eok'||e.target.id==='edel'){const k=+e.target.dataset.k,E=entrees(JR[r.i]),ancien=JR[r.i];let nouveau,msg;
+  if(e.target.id==='edel'){if(!confirm('Supprimer cette ligne du Suivi ?\n\n'+E[k]))return;E.splice(k,1);nouveau=E.join('\n');msg='Ligne supprimée du Suivi.'}
+  else{const x=$('#ex').value.trim(),d=$('#ed').value;if(!x||!d){$('#ex').focus();return}const ty=TYPES.find(t=>t.k===ET);
+   const ent=fr(d)+' : '+ty.p+x.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).join('\n    ');E.splice(k,1);nouveau=VPSDATA.insererSuivi(E.join('\n'),ent);msg='Ligne du Suivi modifiée.'}
+  e.target.disabled=true;VPSDATA.remplacerSuivi(r.i,ancien,nouveau).then(({r:n,texte})=>{const i=D.findIndex(x=>x.i===r.i);derive(n);D[i]=n;JR[n.i]=texte;EK=null;DONE='✓ '+msg;render();if(CUR==='fiche')drawFiche()})
+   .catch(err=>{e.target.disabled=false;DONE='<b>Écriture impossible</b> : '+esc(err.message)+'. Rien n\'a été modifié.';EK=null;drawFiche()});return}
  if(e.target.id==='esave'){const {ch,vis,ent}=editDiff(r);const n=Object.keys(ch).length;if(!n){DONE='Aucun changement.';drawFiche();return}
   const msg=Object.entries(vis).map(([l,[a,b]])=>esc(l)+' : '+esc(a||'—')+' → <b>'+esc(b||'—')+'</b>').join('<br>');
   if(VPSDATA.demo){DONE='Simulé :<br>'+msg;drawFiche();return}
@@ -883,7 +915,7 @@ $('#fiche').addEventListener('click',e=>{const r=D.find(x=>x.i===SEL);
    const av=short(r.s);ecrire(e.target,r,{Statut:ns,QuiALaMain:q||null,ProchaineRelance:nr||null},fr(TODAY)+' : Passage en '+short(ns),'Étape : '+esc(av)+' → '+esc(short(ns))+'.',true);return}
   DONE='Simulé : '+esc(short(r.s))+' → '+esc(short(ns))+'. Dans l\'appli, ce bouton écrirait ces champs et la ligne du Suivi en un seul geste.';
   (LOG[r.i]=LOG[r.i]||[]).unshift(fr(TODAY)+' : Passage en '+short(ns));r.s=ns;r.q=q||undefined;r.rel=nr||undefined;derive(r);NS=null;render();return}
- const g=e.target.closest('[data-go]');if(g){if(g.dataset.go==='chg'){CE=!CE;ED=false;DONE='';drawFiche();return}if(g.dataset.go==='edt'){ED=!ED;CE=false;DONE='';drawFiche();return}if(g.dataset.go==='back'){history.length>1?history.back():go('carte');return}const v=vis().sort(order);let k=v.findIndex(x=>x.i===SEL);if(k<0)k=0;const n=v[(k+(g.dataset.go==='next'?1:-1)+v.length)%v.length];if(n){SEL=n.i;NS=null;DONE='';CE=false;ED=false;go('fiche-'+n.i)}}});
+ const g=e.target.closest('[data-go]');if(g){if(g.dataset.go==='chg'){CE=!CE;ED=false;DONE='';drawFiche();return}if(g.dataset.go==='prop'){CE=true;ED=false;NS=g.dataset.s;DONE='';drawFiche();return}if(g.dataset.go==='edt'){ED=!ED;CE=false;DONE='';drawFiche();return}if(g.dataset.go==='back'){history.length>1?history.back():go('carte');return}const v=vis().sort(order);let k=v.findIndex(x=>x.i===SEL);if(k<0)k=0;const n=v[(k+(g.dataset.go==='next'?1:-1)+v.length)%v.length];if(n){SEL=n.i;NS=null;DONE='';CE=false;ED=false;EK=null;SALL=false;go('fiche-'+n.i)}}});
 
 /* ---------- navigation ---------- */
 const VIEWS=['carte','tableau','kanban','fiche','indic'];let CUR='carte';
