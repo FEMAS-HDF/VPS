@@ -510,7 +510,29 @@ tr.closed td{color:var(--mute)}
 .hb .tr i{display:block;height:100%;border-radius:6px;background:var(--c);box-shadow:0 0 8px var(--c)}
 .hb b{text-align:right;font:400 15px Outfit,sans-serif}
 </style>
-<section id="v-indic" hidden><div class="ind"><div class="kpis" id="kpis"></div><div class="igrid" id="igrid"></div></div></section>
+<style>
+/* rapport d'activité (onglet Indicateurs) */
+.rah{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 16px;margin:4px 0 2px}.rah h2{margin:0;font:400 26px Outfit,sans-serif}
+.rah .yrs{display:flex;gap:6px}.rah .yrs button{border:1px solid var(--line2);background:var(--pan);border-radius:999px;padding:3px 12px;font-size:14px}
+.rah .yrs button[aria-pressed=true]{background:var(--neon);border-color:var(--neon);color:#06120A;font-weight:600}
+.rah .lk2{margin-left:auto;font-size:13px;color:var(--mute)}
+.rag{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}@media (max-width:1100px){.rag{grid-template-columns:1fr}}
+.rab{padding:14px 16px}.rab h3{margin:0 0 2px;font-size:19px}.rab .sub{color:var(--mute);font-size:13px;margin:0 0 10px}
+.rk{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.rk div{background:var(--soft);border-radius:10px;padding:8px 10px}.rk b{display:block;font:400 26px Outfit,sans-serif;line-height:1.1}.rk span{font-size:13px;color:var(--mute)}
+.rk div.hl{background:color-mix(in srgb,var(--neon) 16%,var(--pan));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--neon) 45%,transparent)}
+.rt{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}.rt td,.rt th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.rt th{font-weight:500;color:var(--mute);font-size:12.5px}
+.rt td.n{text-align:right;font-family:Outfit,sans-serif;white-space:nowrap}.rt tr.weak td{color:var(--mute)}
+.fun{display:grid;grid-template-columns:minmax(120px,max-content) minmax(0,1fr) 46px 50px;gap:6px 10px;align-items:center;font-size:14px}
+.fun .tr{height:12px;border-radius:6px;background:var(--soft);overflow:hidden}.fun .tr i{display:block;height:100%;background:var(--c,var(--s2));border-radius:6px}
+.fun b{text-align:right;font:400 15px Outfit,sans-serif}.fun small{color:var(--mute);text-align:right}
+.qv{display:grid;gap:6px;max-height:300px;overflow:auto;margin-top:6px}.qv button{all:unset;cursor:pointer;display:block;padding:6px 8px;border-radius:8px;background:var(--soft);font-size:13.5px}
+.qv button:hover{outline:1px solid var(--line2)}.qv b{font-weight:500}.qv .tag2{font-size:12px;color:var(--mute);margin-left:6px}
+.dq{font-size:13.5px;margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--reds);color:var(--red)}.dq.ok{background:var(--soft);color:var(--mute)}
+.ih{margin:18px 0 0;font:400 22px Outfit,sans-serif}
+.rab .note{font-size:12.5px;color:var(--mute);margin-top:8px}
+</style>
+<section id="v-indic" hidden><div class="ind"><div id="ra"></div><h2 class="ih">Pilotage courant</h2><div class="kpis" id="kpis"></div><div class="igrid" id="igrid"></div></div></section>
 
 <style>
 .prc{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:5px;margin-left:7px;font:500 11.5px Outfit,sans-serif;color:#1A1200;background:var(--s3);vertical-align:1px}
@@ -553,15 +575,15 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<script>window.BUILD='20261222155016';
+<script>window.BUILD='20261222155917';
 // Si une version plus récente est en ligne, on rafraîchit le cache du navigateur puis on recharge (une seule fois)
 fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(async j=>{if(j.v===window.BUILD||sessionStorage.getItem('vps-maj')===j.v)return;sessionStorage.setItem('vps-maj',j.v);
  await Promise.all(['./','index.html','donnees.js','config.js','prestataires.js'].map(u=>fetch(u,{cache:'reload'}).catch(()=>0)));location.reload()}).catch(()=>{});
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261222155016"></script>
-<script src="donnees.js?v=20261222155016"></script>
-<script src="prestataires.js?v=20261222155016"></script>
+<script src="config.js?v=20261222155917"></script>
+<script src="donnees.js?v=20261222155917"></script>
+<script src="prestataires.js?v=20261222155917"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -682,6 +704,79 @@ function stepClick(e){const b=e.target.closest('[data-s]');if(!b)return;const s=
  render()}
 $('#pipe').addEventListener('click',stepClick);$('#exits').addEventListener('click',stepClick);
 
+
+/* ---------- rapport d'activité : indicateurs par année ---------- */
+let RAY=TODAY.getFullYear();
+const YR=d=>d?+d.slice(0,4):0, DJ=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const medn=a=>{if(!a.length)return null;a=a.slice().sort((x,y)=>x-y);const m=a.length>>1;return a.length%2?a[m]:Math.round((a[m-1]+a[m])/2)};
+const eur=n=>Math.round(n).toLocaleString('fr-FR')+' €';
+const moisJ=j=>j==null?'—':j<60?j+' j':(Math.round(j/30.4*10)/10).toString().replace('.',',')+' mois';
+const pc=(a,b)=>b?Math.round(a/b*100)+' %':'—';
+const HR=r=>r.s==='Hors Région';
+const accY=(r,y)=>!HR(r)&&((r.y||[]).includes(String(y))||Object.values(r.j||{}).some(d=>YR(d)===y));
+const jY=(r,k,y)=>YR(r.j&&r.j[k])===y;
+const miseServ=r=>(r.j&&(r.j.Installation||(r.p!=='Inscription'&&r.s==='6- Terminé'?r.j.PriseEnMain:'')))||'';
+function drawRA(){const y=RAY,cur=y===TODAY.getFullYear();
+ const ACC=D.filter(r=>accY(r,y)),FIN=ACC.filter(r=>r.p!=='Inscription'),INS=ACC.filter(r=>r.p==='Inscription');
+ const n=k=>D.filter(r=>!HR(r)&&jY(r,k,y)).length;
+ const nouv=D.filter(r=>!HR(r)&&jY(r,'PrimoContact',y)).length;
+ const ms=D.filter(r=>!HR(r)&&YR(miseServ(r))===y),ecrY=ms.reduce((a,r)=>a+(+r.ne||0),0);
+ const term=D.filter(isT),act=term.filter(r=>UK(r)==='Actif'),ctl=term.map(r=>r.uk).filter(Boolean).sort().pop();
+ const avecCpt=D.filter(r=>!HR(r)&&(+r.uc||0)>0).length;
+ const hr=D.filter(r=>HR(r)&&jY(r,'PrimoContact',y)).length;
+ const K=(v,l,hl)=>'<div'+(hl?' class="hl"':'')+'><b>'+v+'</b><span>'+l+'</span></div>';
+ // 1 accord-cadre
+ const b1='<div class="pan rab"><h3>1 · Accord-cadre ARS</h3><p class="sub">Indicateurs du tableau du rapport d\'activité '+y+(cur?' (à date)':'')+'</p><div class="rk">'+
+  K(ACC.length,'équipes accompagnées en '+y,1)+K(nouv,'nouvelles demandes (primo-contact)')+(cur?K(D.filter(r=>r.act).length,'en file active aujourd\'hui'):'')+
+  K(n('VisioPresentation'),'visios de présentation')+K(n('VisiteSite'),'visites sur site')+K(n('CREnvoye'),'comptes rendus / recommandations')+
+  K(n('AttestationEnvoyee'),'attestations de conformité')+K(n('DepotDS'),'dépôts de demande FIR')+
+  K(ms.length,'équipes mises en service',1)+K(ecrY,'écrans mis en service')+K(n('OuvertureDroits'),'ouvertures de droits (parcours Inscription)')+
+  K(avecCpt,'équipes avec un compte VidéoPrev (à date)')+K(act.length+' / '+term.length,'équipes Terminé réellement actives',1)+K(hr,'demandes hors région')+
+  '</div><p class="note">Accompagnée = année cochée sur la fiche ou un jalon daté de '+y+'. Hors région exclues sauf la dernière case. Comptes et usage : photo du dernier contrôle'+(ctl?' ('+fr(ctl)+')':'')+'.</p></div>';
+ // 2 coût
+ const dvd=r=>{const d=r.j&&(r.j.DevisRecu||r.j.AttestationEnvoyee||r.j.DepotDS);return YR(d)};
+ const DVall=D.filter(r=>+r.dv>0&&+r.ne>0),DV=DVall.filter(r=>dvd(r)===y);
+ const cst=L=>{const e=L.reduce((a,r)=>a+(+r.ne),0),m=L.reduce((a,r)=>a+(+r.dv),0),u=L.map(r=>r.dv/r.ne);return{n:L.length,e,m,moy:e?m/e:0,med:medn(u),min:u.length?Math.min(...u):0,max:u.length?Math.max(...u):0,sup:L.filter(r=>r.dv/r.ne>1500).length}};
+ const cy=cst(DV),ca=cst(DVall);
+ const row2=(l,c)=>'<tr><td>'+l+'</td><td class="n">'+c.n+'</td><td class="n">'+c.e+'</td><td class="n">'+(c.e?eur(c.moy):'—')+'</td><td class="n">'+(c.med?eur(c.med):'—')+'</td><td class="n">'+(c.n?eur(c.min)+' – '+eur(c.max):'—')+'</td><td class="n">'+(c.n?c.sup+' ('+pc(c.sup,c.n)+')':'—')+'</td></tr>';
+ const b2='<div class="pan rab"><h3>2 · Coût des installations</h3><p class="sub">Montant des devis ÷ nombre d\'écrans, comparé au forfait FIR de 1 500 € par écran</p><div class="rk">'+
+  K(cy.e?eur(cy.moy):'—','coût moyen par écran en '+y,1)+K(ca.e?eur(ca.moy):'—','coût moyen, toutes années')+K(cy.n?eur(cy.m):'—','montant des devis '+y)+K(cy.e||'—','écrans chiffrés en '+y)+'</div>'+
+  '<table class="rt"><tr><th></th><th>projets</th><th>écrans</th><th>moyenne / écran</th><th>médiane / écran</th><th>min – max</th><th>au-dessus de 1 500 €</th></tr>'+row2(String(y),cy)+row2('Toutes années',ca)+'</table>'+
+  '<p class="note">Année du devis = devis reçu, sinon attestation, sinon dépôt FIR. Fiches sans montant ou sans nombre d\'écrans non comptées.</p></div>';
+ // 3 délais
+ const PR=[['PrimoContact','VisioPresentation','Contact → visio'],['PrimoContact','VisiteSite','Contact → visite sur site'],['VisiteSite','DevisRecu','Visite → devis reçu'],['PrimoContact','DevisRecu','Contact → devis reçu'],['DevisRecu','DepotDS','Devis → dépôt FIR'],['PrimoContact','DepotDS','Contact → dépôt FIR'],['DepotDS','Installation','Dépôt FIR → installation'],['PrimoContact','Installation','Contact → installation'],['Installation','PriseEnMain','Installation → prise en main'],['PrimoContact','OuvertureDroits','Contact → ouverture des droits (Inscription)']];
+ const dl=(a,b,f)=>D.filter(r=>!HR(r)&&r.j&&r.j[a]&&r.j[b]&&f(r,b)).map(r=>DJ(r.j[a],r.j[b])).filter(x=>x>=0);
+ const b3='<div class="pan rab"><h3>3 · Délais du parcours</h3><p class="sub">Médiane entre deux jalons ; année = date du second jalon</p><table class="rt"><tr><th>Étape</th><th>'+y+'</th><th>n</th><th>toutes années</th><th>n</th></tr>'+
+  PR.map(([a,b,l])=>{const v=dl(a,b,(r,k)=>jY(r,k,y)),w=dl(a,b,()=>1);return '<tr'+(v.length<3?' class="weak"':'')+'><td>'+l+'</td><td class="n">'+moisJ(medn(v))+'</td><td class="n">'+v.length+'</td><td class="n">'+moisJ(medn(w))+'</td><td class="n">'+w.length+'</td></tr>'}).join('')+
+  '</table><p class="note">En gris : moins de 3 fiches, chiffre peu fiable.</p></div>';
+ // 4 parcours + quali
+ const FN=[['PrimoContact','Primo contact'],['VisioPresentation','Visio'],['VisiteSite','Visite sur site'],['DevisRecu','Devis reçu'],['AttestationEnvoyee','Attestation'],['DepotDS','Dépôt FIR'],['Installation','Installation'],['PriseEnMain','Prise en main']];
+ const fv=FN.map(([k,l])=>({l,n:FIN.filter(r=>r.j&&r.j[k]).length})),f0=Math.max(1,fv[0].n,FIN.length);
+ const out=ACC.filter(r=>r.s==='Pépinière'||r.s==='Sans suite');
+ const typ={};ACC.forEach(r=>{const t=r.ty||'—';typ[t]=(typ[t]||0)+1});
+ const b4='<div class="pan rab"><h3>4 · Parcours et sorties</h3><p class="sub">Équipes accompagnées en '+y+' : '+FIN.length+' en parcours Financé, '+INS.length+' en parcours Inscription</p>'+
+  '<div class="fun">'+fv.map(x=>'<span>'+x.l+'</span><span class="tr"><i style="width:'+(x.n/f0*100).toFixed(1)+'%"></i></span><b>'+x.n+'</b><small>'+pc(x.n,FIN.length)+'</small>').join('')+'</div>'+
+  '<div class="rk" style="margin-top:10px">'+K(ACC.filter(isT).length,'Terminé')+K(ACC.filter(r=>r.s==='Pépinière').length,'en Pépinière')+K(ACC.filter(r=>r.s==='Sans suite').length,'sans suite')+K(ACC.filter(r=>r.act).length,'encore en cours')+'</div>'+
+  '<table class="rt"><tr><th>Type de structure</th><th>équipes</th></tr>'+Object.entries(typ).sort((a,b)=>b[1]-a[1]).map(([t,v])=>'<tr><td>'+esc(t)+'</td><td class="n">'+v+'</td></tr>').join('')+'</table>'+
+  '<p class="note">Entonnoir du parcours Financé : part des équipes accompagnées en '+y+' ayant atteint chaque jalon, quelle que soit l\'année du jalon.</p></div>';
+ const b5q='<div class="pan rab"><h3>Qualitatif · pourquoi les équipes sortent</h3><p class="sub">'+out.length+' équipes accompagnées en '+y+' passées en Pépinière ou Sans suite. Motif = point de situation, sinon dernière ligne du Suivi. Clic : ouvrir la fiche.</p><div class="qv">'+
+  (out.length?out.sort((a,b)=>a.s.localeCompare(b.s)||a.t.localeCompare(b.t)).map(r=>'<button data-i="'+r.i+'"><b>'+esc(r.t)+'</b><span class="tag2">'+esc(r.s)+'</span><br>'+esc((r.ps||r.sv[0]||'aucun motif écrit').slice(0,220))+'</button>').join(''):'<span class="mute">Aucune sortie</span>')+'</div>'+
+  '<p class="note">Les motifs ne sont pas encore classés dans un champ : ils se lisent ici pour le rapport.</p></div>';
+ // 5 usage
+ const ug=UL.filter(x=>x.k!=='Non contrôlé'||term.some(r=>UK(r)===x.k)).map(x=>({l:x.k,n:term.filter(r=>UK(r)===x.k).length,c:x.c}));
+ const b5='<div class="pan rab"><h3>5 · Usage réel des équipes équipées</h3><p class="sub">'+term.length+' fiches Terminé · contrôle du '+(ctl?fr(ctl):'—')+' (connexions, playlists, médias sur VidéoPrev)</p>'+
+  '<div class="hb">'+ug.map(r=>'<span>'+esc(r.l)+'</span><span class="tr"><i style="width:'+(r.n/Math.max(1,term.length)*100).toFixed(1)+'%;--c:'+r.c+'"></i></span><b>'+r.n+'</b>').join('')+'</div>'+
+  '<div class="rk" style="margin-top:10px">'+K(pc(act.length,term.length),'des équipes équipées actives',1)+K(term.filter(r=>CAR.includes(UK(r))).length,'en carence d\'usage')+'</div>'+
+  '<p class="note">Le téléchargement de vidéos n\'est pas tracé par la plateforme : une équipe « Ralenti » peut télécharger sans se connecter souvent.</p></div>';
+ // complétude
+ const T=D.filter(isT),miss=[['Installation','date d\'installation'],['DepotDS','date de dépôt FIR'],['PrimoContact','date de primo contact']].map(([k,l])=>({l,n:T.filter(r=>r.p!=='Inscription'&&!(r.j&&r.j[k])).length,t:T.filter(r=>r.p!=='Inscription').length}));
+ const nE=T.filter(r=>!(+r.ne>0)).length,nD=T.filter(r=>r.p!=='Inscription'&&!(+r.dv>0)).length;
+ const dq='<div class="dq'+(miss[0].n?'':' ok')+'"><b>Fiabilité des données</b> — fiches Terminé (Financé) sans '+miss.map(m=>m.l+' : '+m.n+'/'+m.t).join(' · ')+' · sans montant de devis : '+nD+' · sans nombre d\'écrans : '+nE+'. Les délais et les mises en service par année sont sous-estimés tant que ces dates manquent.</div>';
+ const ys=[];for(let k=2023;k<=TODAY.getFullYear();k++)ys.push(k);
+ $('#ra').innerHTML='<div class="rah"><h2>Rapport d\'activité</h2><div class="yrs">'+ys.map(k=>'<button data-y="'+k+'" aria-pressed="'+(k===y)+'">'+k+'</button>').join('')+'</div><span class="lk2">calculé à partir des fiches, au '+fr(TODAY)+'</span></div>'+dq+
+  '<div class="rag" style="margin-top:12px">'+b1+b2+b3+b4+b5+b5q+'</div>'}
+$('#ra').addEventListener('click',e=>{const b=e.target.closest('[data-y]');if(b){RAY=+b.dataset.y;drawRA();return}const q=e.target.closest('.qv [data-i]');if(q)openFiche(+q.dataset.i)});
+
 /* ---------- indicateurs ---------- */
 const KP=[
  {k:'act',l:'Fiches en cours',c:'var(--s2)',s:'étapes Projet à Mise en œuvre',n:()=>D.filter(r=>r.act).length,go:()=>{F.st=new Set(STEPS.map(x=>x.k));F.rl=new Set();F.qm=new Set();go('carte')}},
@@ -692,7 +787,7 @@ function drawKpis(){const cur='';
  $('#kpis').innerHTML=KP.map(k=>'<button class="kpi'+(k.cl?' '+k.cl:'')+(cur===k.k?' on':'')+'" data-k="'+k.k+'" style="--c:'+k.c+'"><b>'+k.n()+'</b><span>'+k.l+'<small>'+(typeof k.s==='function'?k.s():k.s)+'</small></span></button>').join('')}
 $('#kpis').addEventListener('click',e=>{const b=e.target.closest('.kpi');if(!b)return;KP.find(k=>k.k===b.dataset.k).go()});
 function bars(t,rows){const mx=Math.max(1,...rows.map(r=>r.n));return '<div class="pan ip"><h3>'+t+'</h3><div class="hb">'+rows.map(r=>'<span>'+esc(r.l)+'</span><span class="tr"><i style="width:'+(r.n/mx*100).toFixed(1)+'%;--c:'+r.c+'"></i></span><b>'+r.n+'</b>').join('')+'</div></div>'}
-function drawIndic(){drawKpis();const A=D.filter(r=>r.act),I=D.filter(INST);const yr={};I.forEach(r=>{const y=inY(r)||'?';yr[y]=(yr[y]||0)+(+r.ne||0)});
+function drawIndic(){drawRA();drawKpis();const A=D.filter(r=>r.act),I=D.filter(INST);const yr={};I.forEach(r=>{const y=inY(r)||'?';yr[y]=(yr[y]||0)+(+r.ne||0)});
  $('#igrid').innerHTML=bars('Fiches en cours par étape',STEPS.map(x=>({l:x.s,n:A.filter(r=>r.s===x.k).length,c:'var('+x.v+')'})))+
  bars('Relances des fiches en cours',['late','soon','ok','none'].map(k=>({l:RL[k],n:A.filter(r=>r.rs===k).length,c:k==='late'?'var(--red)':k==='none'?'var(--sS)':'var(--s3)'})))+
  bars('Écrans installés par année',Object.keys(yr).sort().filter(y=>yr[y]>0).map(y=>({l:y==='?'?'Année inconnue':y,n:yr[y],c:'var(--neon)'})))+
