@@ -74,22 +74,42 @@
   const court = t => t.split(/ [–-] /)[0].replace(/^Maison de santé/, 'MSP');
   function site(s, q, sc, big, nom) {
     const Q = s.qui.slice().sort((a, b) => (b.i === SEL || b.i === HOV) - (a.i === SEL || a.i === HOV)), c1 = Q[0] ? teinte(Q[0]) : VERT, c2 = Q[1] && SEL == null && HOV == null ? teinte(Q[1]) : '#fff';
-    const hi = FOC === s.r.i, r = big === 2 ? 7.5 : big ? 9.5 : 4.2;
+    const hi = FOC === s.r.i, r = big === 2 ? 5.8 : big ? 9.5 : 4.2;
     return '<g class="psite" data-i="' + s.r.i + '" data-t="' + esc(q.t) + '" transform="translate(' + q.x + ' ' + q.y + ') scale(' + (sc * (hi ? 1.35 : 1)).toFixed(3) + ')"><circle r="' + r + '" fill="' + c1 + '" stroke="' + (hi ? 'var(--ink)' : c2) + '" stroke-width="' + (big ? 1.7 : 1.2) + '"/>' +
       (big && big !== 2 && q.n ? '<text y="3.8" text-anchor="middle" font-size="11" font-weight="600" font-family="Source Sans 3,sans-serif" fill="' + '#fff' + '">' + q.n + '</text>' : '') + (nom ? txt(nom === true ? 13 : nom[0], nom === true ? 4 : nom[1], court(s.r.t), 12.5) : '') + '</g>';
   }
-  /* ---------- repères des prestataires : un carré à la couleur du prestataire ; son logo et son nom sont à côté, dans la liste et la fiche, jamais sur la carte ---------- */
+  /* ---------- repères des prestataires : un carré à la couleur du prestataire ; une seule étiquette (logo + nom) à la fois, au survol ou à la sélection ---------- */
   const PAL = ['#1F5FE0', '#C2570C', '#0C8F8B', '#7650C8', '#B23A2B', '#3E8A10', '#2790C9', '#8A6A1F'];
   const cv = document.createElement('canvas').getContext('2d');
   const larg = (t, f) => { cv.font = f; return cv.measureText(t).width };
   const NOMF = "500 14px 'Source Sans 3',sans-serif";
   const teinte = p => p.col || JAUNE;
   const logo = p => /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(p.lg || '') ? p.lg : '';
-  const gabarit = p => ({ r: 7, w: larg(p.n, NOMF) + 8, h: 18 });
+  const RAT = {}; // proportions des logos, mesurées une fois chargés
+  function ratio(p) { const u = logo(p); if (!u) return 0; if (!(u in RAT)) { RAT[u] = 0; const im = new Image(); im.onload = () => { RAT[u] = Math.min(3.2, Math.max(.8, im.width / im.height)); dessiner() }; im.src = u } return RAT[u] }
+  const HP = 34;
+  // Une seule étiquette à la fois sur la carte : celle du prestataire survolé ou sélectionné (logo + nom)
+  function gabarit(p, hi) {
+    if (!hi) return { w: larg(p.n, NOMF) + 8, h: 18 };
+    const li = ratio(p) * (HP - 10); return { w: 10 + (li ? li + 9 : 0) + larg(p.n, NOMF) + 12, h: HP, li, plaq: true };
+  }
+  function etiquette(p, g, x, y) {
+    return '<g pointer-events="none"><rect x="' + x + '" y="' + y + '" width="' + g.w + '" height="' + HP + '" rx="' + HP / 2 + '" fill="' + (g.li ? '#fff' : 'var(--pan)') + '" stroke="' + teinte(p) + '" stroke-width="1.4" style="filter:drop-shadow(0 3px 7px rgba(0,0,0,.25))"/>' +
+      (g.li ? '<image href="' + logo(p) + '" x="' + (x + 12) + '" y="' + (y + 5) + '" width="' + g.li + '" height="' + (HP - 10) + '"/>' : '') +
+      '<text x="' + (x + 11 + (g.li ? g.li + 9 : 0)) + '" y="' + (y + 21.8) + '" font-size="14" font-weight="500" font-family="Source Sans 3,sans-serif" fill="' + (g.li ? '#16181C' : 'var(--ink)') + '">' + esc(p.n) + '</text></g>';
+  }
+  // Initiales du prestataire, gravées dans son épingle : IMR → IMR, L'Informatique de l'Artois → IA, Voltadom → Vo
+  function initiales(p) {
+    const m = p.n.replace(/\(.*?\)/g, ' ').replace(/\b[ld]['’]/gi, ' ').split(/[^\p{L}\p{N}]+/u).filter(w => w && !/^(de|du|des|la|le|les|et|ets)$/i.test(w));
+    if (!m.length) return ''; if (m[0].length <= 3 && m[0].length > 1 && m[0] === m[0].toUpperCase() && m.length === 1) return m[0];
+    return m.length > 1 ? (m[0][0] + m[1][0]).toUpperCase() : m[0].slice(0, 2);
+  }
   // Épingle = implantation du prestataire, la pointe sur l'adresse ; les ronds = les structures où il est allé
-  const EPG = 'M0 0C-2-6-11-11-11-21a11 11 0 1 1 22 0c0 10-9 15-11 21z';
-  const symbole = (p, g, hi) => { const n = p.L.length, k = (n ? .82 : .55) * (hi ? 1.45 : 1), c = n ? teinte(p) : 'var(--mute)';
-    return '<circle r="7" fill="transparent"/><g transform="scale(' + k.toFixed(2) + ')" style="filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.4))"><path d="' + EPG + '" fill="' + (n ? c : 'var(--pan)') + '" stroke="' + (hi ? 'var(--ink)' : n ? '#fff' : c) + '" stroke-width="' + (n ? 1.6 : 2.4) + '"/><circle cy="-21" r="4.6" fill="' + (n ? '#fff' : c) + '"/></g>' };
+  const EPG = 'M0 0C-1.6-6.6-13-12.4-13-23.5a13 13 0 1 1 26 0C13-12.4 1.6-6.6 0 0z';
+  const symbole = (p, g, hi) => { const n = p.L.length, k = (n ? .86 : .56) * (hi ? 1.25 : 1), c = n ? teinte(p) : 'var(--mute)', t = initiales(p);
+    return '<circle r="7" fill="transparent"/><g transform="scale(' + k.toFixed(2) + ')"><ellipse cx="1.5" cy=".6" rx="6.5" ry="2.2" fill="#000" opacity=".22"/><g style="filter:drop-shadow(0 1.5px 2px rgba(0,0,0,.35))' + (hi ? ' drop-shadow(0 0 6px ' + c + ')' : '') + '"><path d="' + EPG + '" fill="' + c + '"/><path d="' + EPG + '" fill="url(#pglos)" stroke="rgba(255,255,255,.9)" stroke-width="1.2"/></g>' +
+      '<circle cy="-23.5" r="9.3" fill="#fff"/><circle cy="-23.5" r="9.3" fill="none" stroke="#000" stroke-opacity=".14" stroke-width=".8"/>' +
+      (n && t ? '<text y="' + (t.length > 2 ? -20.7 : -19.9) + '" text-anchor="middle" font-size="' + (t.length > 2 ? 8 : 10.5) + '" font-weight="500" font-family="Outfit,sans-serif" fill="' + c + '">' + esc(t) + '</text>' : '<circle cy="-23.5" r="3.4" fill="' + c + '"/>') + '</g>' };
   // Place symboles et noms : les plus actifs d'abord, chacun essaie plusieurs positions, un trait relie le nom s'il est écarté
   const ecran = (o, sc) => [(o.x - VB[0] - VB[2] / 2) / sc, (o.y - VB[1] - VB[3] / 2) / sc];
   const pastille = (o, sc, r) => { const [x, y] = ecran(o, sc); return [x - r, y - r, x + r, y + r, null] };
@@ -98,18 +118,18 @@
     const O = L.filter(p => p.o).sort((a, b) => (b.i === SEL) - (a.i === SEL) || (b.i === HOV) - (a.i === HOV) || b.L.length - a.L.length);
     const B = (opt.evite || []).slice(), out = [];
     const bx = svg().getBoundingClientRect(), x0 = VB[0] + VB[2] / 2, y0 = VB[1] + VB[3] / 2, W = bx.width / 2, H = bx.height / 2;
-    O.forEach(p => { const g = p.g = gabarit(p), X1 = p.X = (p.o.x - x0) / sc, Y1 = p.Y = (p.o.y - y0) / sc; B.push([X1 - 9, Y1 - (p.L.length ? 27 : 18), X1 + 9, Y1 + 4, p]) });
+    O.forEach(p => { const g = p.g = gabarit(p, p.i === SEL || p.i === HOV), X1 = p.X = (p.o.x - x0) / sc, Y1 = p.Y = (p.o.y - y0) / sc; B.push([X1 - 12, Y1 - (p.L.length ? 33 : 21), X1 + 12, Y1 + 4, p]) });
     const nE = (opt.evite || []).length; // les nE premiers obstacles sont les points des structures : recouverts en dernier recours
     const libre = (b, p, tout) => !B.some((o, k) => o[4] !== p && (tout || k >= nE) && b[0] < o[2] + 2 && b[2] > o[0] - 2 && b[1] < o[3] + 2 && b[3] > o[1] - 2) && b[0] > -W + 4 && b[2] < W - 4 && b[1] > -H + 4 && b[3] < H - 4;
-    O.forEach(p => { const g = p.g, hi = p.i === SEL || p.i === HOV, veut = opt.noms(p); let pos = null;
+    O.forEach(p => { const g = p.g, hi = p.i === SEL || p.i === HOV, veut = hi || opt.noms(p); let pos = null;
       if (veut) { const cand = [];
-        for (const d of [4, 16, 32, 50, 72, 98]) { const r = g.r + d; cand.push([r, -g.h / 2 - 13], [-r - g.w, -g.h / 2 - 13], [-g.w / 2, r], [-g.w / 2, -r - g.h - 19], [r * .75, r * .75], [r * .75, -r * .75 - g.h], [-r * .75 - g.w, r * .75], [-r * .75 - g.w, -r * .75 - g.h]) }
+        for (const d of [4, 16, 32, 50, 72, 98]) { const r = 11 + d; cand.push([r, -g.h / 2 - 18], [-r - g.w, -g.h / 2 - 18], [-g.w / 2, r], [-g.w / 2, -r - g.h - 24], [r * .75, r * .75], [r * .75, -r * .75 - g.h], [-r * .75 - g.w, r * .75], [-r * .75 - g.w, -r * .75 - g.h]) }
         const va = tout => c => libre([p.X + c[0], p.Y + c[1], p.X + c[0] + g.w, p.Y + c[1] + g.h], p, tout);
-        pos = cand.slice(0, 32).find(va(true)) || cand.find(va(false)) || null;
+        pos = cand.slice(0, 32).find(va(true)) || cand.find(va(false)) || (hi ? cand[0] : null);
         if (pos) B.push([p.X + pos[0], p.Y + pos[1], p.X + pos[0] + g.w, p.Y + pos[1] + g.h, null]) }
       let t = '';
-      if (pos) { const cx = Math.max(pos[0], Math.min(0, pos[0] + g.w)), cy = Math.max(pos[1], Math.min(0, pos[1] + g.h)); if (Math.hypot(cx, cy) > g.r + 6) t += '<line x1="0" y1="0" x2="' + cx + '" y2="' + cy + '" stroke="' + (p.L.length ? teinte(p) : 'var(--mute)') + '" stroke-width="1.4"/>' }
-      out.push('<g class="ppin" data-p="' + p.i + '" transform="translate(' + p.o.x + ' ' + p.o.y + ') scale(' + sc.toFixed(3) + ')" style="cursor:pointer" opacity="' + (opt.pale && !hi ? opt.pale : 1) + '">' + t + symbole(p, g, hi) + (pos ? txt(pos[0] + 4, pos[1] + 14, p.n, 14, 500) : '') + '</g>') });
+      if (pos) { const cx = Math.max(pos[0], Math.min(0, pos[0] + g.w)), cy = Math.max(pos[1], Math.min(0, pos[1] + g.h)); if (!g.plaq && Math.hypot(cx, cy) > 32) t += '<line x1="0" y1="0" x2="' + cx + '" y2="' + cy + '" stroke="' + (p.L.length ? teinte(p) : 'var(--mute)') + '" stroke-width="1.4"/>' }
+      out.push('<g class="ppin" data-p="' + p.i + '" transform="translate(' + p.o.x + ' ' + p.o.y + ') scale(' + sc.toFixed(3) + ')" style="cursor:pointer" opacity="' + (opt.pale && !hi ? opt.pale : 1) + '">' + t + symbole(p, g, hi) + (pos ? (g.plaq ? etiquette(p, g, pos[0], pos[1]) : txt(pos[0] + 4, pos[1] + 14, p.n, 14, 500)) : '') + '</g>') });
     if (opt.boites) opt.boites.push(...B);
     return out.reverse().join('');
   }
@@ -125,7 +145,7 @@
       h += '<g transform="translate(' + T.x + ' ' + T.y + ') scale(' + sc.toFixed(3) + ')"><circle r="15" fill="' + TURQ + '" opacity=".25"/><circle r="8" fill="' + TURQ + '" stroke="#fff" stroke-width="2"/>' + txt(14, -8, T.n, 14, 600) + '</g>';
     } else if (sel) {
       if (sel.o && sel.k.max != null) h += cercles(sel.o, Math.max(4, sel.k.max), sc);
-      sel.L.forEach(s => s.pts.forEach(q => { if (sel.o) h += ligne(sel.o, q, teinte(sel), sc, FOC === s.r.i ? 2.4 : 1.3, FOC === s.r.i ? 1 : .6) }));
+      sel.L.forEach(s => s.pts.forEach(q => { if (sel.o) h += ligne(sel.o, q, teinte(sel), sc, FOC === s.r.i ? 1.8 : 1, FOC === s.r.i ? 1 : .6) }));
             const pts = sel.L.flatMap(s => s.pts), B = [], evite = pts.map(q => pastille(q, sc, 10));
       const plaque = sel.o ? poser([sel], sc, { noms: () => false, evite, boites: B }) : (B.push(...evite), '');
       sel.L.slice().sort((a, b) => (FOC === b.r.i) - (FOC === a.r.i)).map(s => s.pts.map((q, k) => { // nom de la structure seulement s'il a la place
@@ -136,12 +156,12 @@
     } else {
       const hov = P.find(p => p.i === HOV && ids.has(p.i));
       if (F.inst) S.filter(s => s.qui.some(p => ids.has(p.i)) && !(hov && s.qui.includes(hov))).forEach(s => {
-        if (F.lien) s.qui.filter(p => p.o && ids.has(p.i)).forEach(p => s.pts.forEach(q => h += ligne(p.o, q, teinte(p), sc, 1.1, hov ? .1 : .45)));
+        if (F.lien) s.qui.filter(p => p.o && ids.has(p.i)).forEach(p => s.pts.forEach(q => h += ligne(p.o, q, teinte(p), sc, .9, hov ? .1 : .45)));
         const t = s.pts.map(q => site(s, q, sc, false, false)).join(''); h += hov ? '<g opacity=".22">' + t + '</g>' : t });
       h += poser(v.filter(p => p !== hov), sc, { noms: () => false, pale: hov ? .3 : 0 });
       if (hov) { const pts = hov.L.flatMap(s => s.pts.map(q => ({ s, q }))).sort((a, b) => a.q.y - b.q.y); // tout ce qui est à lui passe devant, en plus gros
-        if (hov.o) pts.forEach(e => h += ligne(hov.o, e.q, teinte(hov), sc, 2.8, .95));
-        h += pts.map(e => site(e.s, e.q, sc, 2, false)).join('') + poser([hov], sc, { noms: () => false }) }
+        if (hov.o) pts.forEach(e => h += ligne(hov.o, e.q, teinte(hov), sc, 1.3, .9));
+        h += pts.map(e => site(e.s, e.q, sc, 2, false)).join('') + poser([hov], sc, { noms: () => true, evite: pts.map(e => pastille(e.q, sc, 7)) }) }
     }
     $("#pdess").innerHTML = h;
   }
@@ -250,7 +270,7 @@
     fiche(); liste(); allumer(); legende(); $('#plist').scrollTop = 0; vers([...VB0]);
   }
   function monter() {
-    $('#v-presta').innerHTML = '<div class="mapgrid" id="pgrid"><aside class="pan bub" id="pbub" hidden></aside><div class="mapbox" id="pbox"><svg id="psvg" aria-label="Carte des prestataires"><g id="pcom"></g><g id="pdep"></g><g id="pdess"></g></svg><div class="uchips" id="pcal"><button data-c="lien" aria-pressed="true" style="--u:var(--s3)"><i></i>Liens</button><button data-c="inst" aria-pressed="true" style="--u:var(--s6)"><i></i>Structures</button></div><button class="phome" id="praz" title="Revenir à l\'affichage de départ de cet onglet" aria-label="Affichage de départ de l\'onglet"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></button><div class="zoom"><button data-z="+" aria-label="Zoomer">+</button><button data-z="-" aria-label="Dézoomer">−</button><button data-z="0" aria-label="Recentrer">⤢</button></div><div class="mleg pleg" id="pleg"></div><div class="tip" id="ptip" hidden></div></div>' +
+    $('#v-presta').innerHTML = '<div class="mapgrid" id="pgrid"><aside class="pan bub" id="pbub" hidden></aside><div class="mapbox" id="pbox"><svg id="psvg" aria-label="Carte des prestataires"><defs><linearGradient id="pglos" x1=".15" y1="0" x2=".75" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".4" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#000" stop-opacity=".32"/></linearGradient></defs><g id="pcom"></g><g id="pdep"></g><g id="pdess"></g></svg><div class="uchips" id="pcal"><button data-c="lien" aria-pressed="true" style="--u:var(--s3)"><i></i>Liens</button><button data-c="inst" aria-pressed="true" style="--u:var(--s6)"><i></i>Structures</button></div><button class="phome" id="praz" title="Revenir à l\'affichage de départ de cet onglet" aria-label="Affichage de départ de l\'onglet"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></button><div class="zoom"><button data-z="+" aria-label="Zoomer">+</button><button data-z="-" aria-label="Dézoomer">−</button><button data-z="0" aria-label="Recentrer">⤢</button></div><div class="mleg pleg" id="pleg"></div><div class="tip" id="ptip" hidden></div></div>' +
       '<aside class="pan side pside"><div class="pnear"><label for="pnear">Trouver un prestataire près de…</label><div class="pin1"><input type="search" id="pnear" placeholder="une équipe ou une commune" autocomplete="off"><button id="pnx" hidden>Effacer</button></div><div class="psug" id="psug" hidden></div></div><div class="lhead"><h3 id="plt"></h3><span class="mute" id="plh"></span><button class="lk" id="padd">+ Ajouter</button></div><input type="search" id="pq" placeholder="Rechercher un nom, une structure…" aria-label="Rechercher un prestataire"><div class="pchips" id="pchips"></div><div class="list" id="plist"></div></aside></div>';
     const G = X.geo(); $('#pcom').innerHTML = Object.entries(G.com).map(([c, a]) => '<path class="com" data-c="' + c + '" d="' + a[1] + '"/>').join(''); $('#pdep').innerHTML = Object.values(G.deps).map(d => '<path class="dep" d="' + d + '"/>').join('');
     const W = G.w * G.k, H = G.h * G.k; VB0 = [-W * .03, -H * .03, W * 1.06, H * 1.06]; VB = [...VB0]; ready = true; legende();
