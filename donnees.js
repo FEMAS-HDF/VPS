@@ -145,7 +145,13 @@
       } catch (e) { console.warn('VPS lieux de diffusion : erreur', e); lieux = [] }
       console.info('VPS lieux de diffusion chargés :', lieux.length);
     }
-    return { lignes, lieux, user: compte.username };
+    // Prestataires : une erreur ici ne bloque pas l'appli
+    let prestas = [];
+    if (C.presta) {
+      try { prestas = (await lirePrestas()).L }
+      catch (e) { console.warn('VPS prestataires : lecture impossible', e); S.prestaErr = 'Base des prestataires illisible : ' + (e.message || e) }
+    }
+    return { lignes, lieux, prestas, user: compte.username };
   }
 
   // Lieu de diffusion → { n, a, cp, c, ne, rm, x, yy, fx, fy }
@@ -158,6 +164,28 @@
       if (ctx.P.fr) { const [x, y] = projeter(ctx.P.fr, la, lo); l.fx = Math.round(x * 10) / 10; l.fy = Math.round(y * 10) / 10 }
     }
     return l;
+  }
+
+  // Base des prestataires : un fichier JSON dans SharePoint (jamais dans ce dépôt public)
+  const PFILE = () => 'https://graph.microsoft.com/v1.0/drives/' + C.presta.driveId + '/items/' + C.presta.itemId;
+  async function lirePrestas() {
+    const m = await appel(PFILE());
+    const rep = await fetch(m['@microsoft.graph.downloadUrl'], { cache: 'no-store' }); // adresse temporaire, sans jeton
+    if (!rep.ok) throw new Error('fichier ' + rep.status);
+    return { L: JSON.parse((await rep.text()).replace(/^\uFEFF/, '')), etag: m.eTag };
+  }
+
+  // Prestataire (fichier « prestataires-vps.json ») → { i, n, pn, nm, tel, mail, web, a, cp, c, la, lo, rc, el, al, rm, x, yy }
+  function versPresta(id, f, ctx) {
+    const u = v => v && v.Url ? v.Url : (v || '');
+    const p = { i: +id, n: f.Title || '', pn: f.Prenom || '', nm: f.Nom || '', tel: f.Telephone || '', mail: f.Mail || '', web: u(f.SiteWeb), a: f.Adresse || '',
+      cp: f.CodePostal || '', c: f.Commune || '', la: f.Latitude ?? '', lo: f.Longitude ?? '', rc: f.Reco || '', el: f.Electricien || '', al: f.Alias || '', rm: f.Remarque || '' };
+    if (+p.la && +p.lo && ctx.P && ctx.P.hdf) { const [x, y] = projeter(ctx.P.hdf, +p.la, +p.lo); p.x = Math.round(x * 10) / 10; p.yy = Math.round(y * 10) / 10 }
+    else if (p.c && ctx.idx && ctx.geo) { // sans GPS : centre de la commune
+      const cand = ctx.idx[norm(p.c)] || [], cc = cand.find(c => c.startsWith(String(p.cp).slice(0, 2))) || (cand.length === 1 ? cand[0] : '');
+      if (cc) { p.x = ctx.geo.com[cc][2]; p.yy = ctx.geo.com[cc][3] }
+    }
+    return p;
   }
 
   window.VPSDATA = {
@@ -196,14 +224,33 @@
       await appel(ITEMS() + id + '/fields', { method: 'PATCH', body: JSON.stringify(f) });
       return this.relire(id);
     },
+    get prestaErreur() { return S.prestaErr || '' },
+    get prestaEcriture() { return S.demo || !!(C.presta && !S.prestaErr) },
+    // Crée (id vide) ou modifie un prestataire, puis le renvoie relu
+    async ecrirePresta(id, champs) {
+      if (S.demo) {
+        const n = id || Math.max(0, ...Object.keys(S.dp).map(Number)) + 1;
+        S.dp[n] = Object.assign({}, S.dp[n], champs); return versPresta(n, S.dp[n], S.ctx);
+      }
+      // Relu juste avant d'écrire ; If-Match refuse l'écriture si le fichier a changé entre-temps
+      const { L, etag } = await lirePrestas();
+      let f = id && L.find(x => +x.id === +id);
+      if (id && !f) throw new Error('ce prestataire n\'est plus dans la base : recharge la page (F5)');
+      if (!f) { f = { id: Math.max(0, ...L.map(x => +x.id || 0)) + 1 }; L.push(f) }
+      Object.assign(f, champs);
+      await appel(PFILE() + '/content', { method: 'PUT', headers: { 'If-Match': etag }, body: JSON.stringify(L, null, 1) });
+      return versPresta(f.id, f, S.ctx);
+    },
     async load(geo) {
       const P = await fetch('proj.json').then(r => r.json()).catch(() => null);
       const idx = {};
       if (geo) Object.entries(geo.com).forEach(([c, a]) => { const k = norm(a[0]); (idx[k] = idx[k] || []).push(c) });
-      if (/[?&]demo\b/.test(location.search)) {
+      if (C.apercu || /[?&]demo\b/.test(location.search)) {
         const d = await fetch('demo/fiches.json').then(r => r.json());
-        S.demo = true;
-        return { fiches: d, journaux: {}, demo: true };
+        S.demo = true; S.ctx = { P, idx, geo };
+        const pr = await fetch('demo/prestataires.json').then(r => r.json()).catch(() => []);
+        S.dp = Object.fromEntries(pr.map((f, k) => [k + 1, f]));
+        return { fiches: d, journaux: {}, prestas: pr.map((f, k) => versPresta(k + 1, f, S.ctx)), demo: true };
       }
       const g = await graph();
       if (!g) return null; // redirection vers la connexion Microsoft en cours
@@ -212,7 +259,7 @@
       const parFiche = {};
       (g.lieux || []).forEach(it => { const f = it.fields || {}; const k = +f.FicheID; if (!k) return; (parFiche[k] = parFiche[k] || []).push(versLieu(f, ctx)) });
       fiches.forEach(r => { if (parFiche[r.i]) r.lieux = parFiche[r.i].sort((a, b) => (a.c + a.n).localeCompare(b.c + b.n)) });
-      return { fiches, journaux, user: g.user };
+      return { fiches, journaux, prestas: g.prestas.map(f => versPresta(f.id, f, ctx)), user: g.user };
     }
   };
 })();

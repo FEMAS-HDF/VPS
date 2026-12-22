@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com; frame-src https://login.microsoftonline.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://femashdf.sharepoint.com; frame-src https://login.microsoftonline.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Appli VPS Pipeline</title>
@@ -180,7 +180,7 @@ button{cursor:pointer}
  <div><h1>Suivi des accompagnements</h1><div class="snap" id="snap"></div></div>
  <button class="home" id="home" title="Affichage par défaut : étapes en cours, toute la région" aria-label="Affichage par défaut"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></button>
  <nav class="navg" id="tabs" aria-label="Écrans">
-  <div class="tbtns" style="--mc:var(--neon)"><button data-v="carte">Carte</button><button data-v="tableau">Tableau</button><button data-v="kanban">Kanban</button><i class="sep"></i><button data-v="install" title="Pipeline 2 : installations effectives">Installations</button><i class="sep"></i><button data-v="indic">Indicateurs</button></div>
+  <div class="tbtns" style="--mc:var(--neon)"><button data-v="carte">Carte</button><button data-v="tableau">Tableau</button><button data-v="kanban">Kanban</button><i class="sep"></i><button data-v="install" title="Pipeline 2 : installations effectives">Installations</button><button data-v="presta" title="Prestataires : carte, contacts et installations">Prestataires</button><i class="sep"></i><button data-v="indic">Indicateurs</button></div>
  </nav>
  <div class="amb" id="mode" role="group" aria-label="Ambiance">Ambiance<button data-m="light" aria-label="Clair" title="Clair" aria-pressed="false"></button><button data-m="dark" aria-label="Sombre" title="Sombre" aria-pressed="false"></button></div>
  <button class="inst" id="inst" hidden>Installer sur le bureau</button>
@@ -512,6 +512,31 @@ tr.closed td{color:var(--mute)}
 </style>
 <section id="v-indic" hidden><div class="ind"><div class="kpis" id="kpis"></div><div class="igrid" id="igrid"></div></div></section>
 
+<style>
+.prc{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:5px;margin-left:7px;font:500 11.5px Outfit,sans-serif;color:#1A1200;background:var(--s3);vertical-align:1px}
+.prc.B{background:color-mix(in srgb,var(--s3) 45%,var(--pan));color:var(--ink)}.prc.C{background:var(--soft);color:var(--mute);box-shadow:inset 0 0 0 1px var(--line2)}
+.pel{margin-left:6px;font:400 11.5px 'Source Sans 3',sans-serif;color:var(--mute);border:1px solid var(--line2);border-radius:999px;padding:0 7px}
+.bub .m .prc,.bub .m .pel{margin-left:0;margin-right:5px}
+.pside{grid-template-rows:auto auto auto auto minmax(0,1fr)!important;gap:8px}.pside .lhead{margin:4px 0 0;align-items:baseline}.pside .lhead .lk{margin-left:auto}.pside input[type=search]{width:100%}
+.lk{background:none;border:0;color:var(--blue);font-size:13px;padding:2px 0}
+.pnear{position:relative;padding:10px 12px 12px;border-radius:10px;background:color-mix(in srgb,var(--s1) 12%,var(--pan));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--s1) 35%,transparent)}
+.pnear label{display:block;font:400 15px Outfit,sans-serif;margin-bottom:6px}.pin1{display:flex;gap:8px}.pin1 button{border:0;background:none;color:var(--blue);font-size:13px}
+.psug{position:absolute;left:12px;right:12px;top:78px;z-index:20;background:var(--pan);border:1px solid var(--line2);border-radius:10px;box-shadow:0 12px 30px rgba(0,0,0,.25);padding:4px;max-height:320px;overflow:auto}
+.psug button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;border:0;background:none;padding:7px 9px;border-radius:7px;font-weight:400;font-size:14px}.psug button:hover,.psug button:focus-visible{background:var(--soft)}.psug small{color:var(--mute);white-space:nowrap}
+.pchips{display:flex;flex-wrap:wrap;gap:5px}.pchips button{border:1px solid var(--line2);background:var(--pan);border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:400}.pchips button[aria-pressed=true]{background:var(--s3);border-color:var(--s3);color:#1A1200}
+.prow .st{max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.porph{margin-top:10px;padding:10px 4px 0;border-top:1px solid var(--line2);font-size:13px}.porph h4{margin:0;font:400 15px Outfit,sans-serif}.porph p{margin:2px 0 6px;color:var(--mute)}.porph div{padding:5px 0;border-top:1px solid var(--line);line-height:1.3}.porph b{display:block;font-weight:400}
+.pleg{border-radius:10px}.pleg .q{display:inline-block;width:11px;height:11px;margin:0 6px 0 14px;vertical-align:-1px;border-radius:50%}.pleg .q:first-child{margin-left:0}.pleg .j{border-radius:3px;background:var(--s3)}.pleg .o{border-radius:3px;box-shadow:inset 0 0 0 2px var(--s3)}.pleg .v{background:var(--s6)}.pleg .c{box-shadow:inset 0 0 0 2px var(--s6)}.pleg .t{background:var(--s1)}
+.pct{font:400 18px Outfit,sans-serif;margin-bottom:6px}.pco{display:grid;gap:4px;font-size:14.5px}.pco a{color:var(--ink);text-decoration:none;overflow-wrap:anywhere;display:flex;gap:8px;align-items:center}.pco a:hover{text-decoration:underline}.pco .ti{color:var(--s3)}.prm{font-size:13px;padding:6px 10px;border-radius:8px;background:var(--soft);margin-top:4px}
+.pk{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:8px;margin-top:14px;padding:12px 0;border-block:1px solid var(--line);font-size:12.5px;color:var(--mute)}.pk b{display:block;font:300 24px/1.15 Outfit,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+.py{display:flex;justify-content:space-between;align-items:baseline;margin:12px 0 4px;font:400 16px Outfit,sans-serif}.py span{font:400 12.5px 'Source Sans 3',sans-serif;color:var(--mute)}
+.ph{padding:8px 10px;margin:0 -10px;border-radius:9px;cursor:pointer;border-top:1px solid var(--line);font-size:13px;line-height:1.4}.ph:hover{background:var(--soft)}.ph.on{background:color-mix(in srgb,var(--s6) 16%,var(--pan));box-shadow:inset 0 0 0 1px var(--s6)}.pt{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.pt b{font-weight:400;font-size:14.5px;line-height:1.3}.pt .tag{font-size:11.5px;padding:0 8px;flex:none}.pi{font-variant-numeric:tabular-nums}
+.pform{display:grid;grid-template-columns:110px minmax(0,1fr);gap:7px 10px;align-items:center;font-size:13px}.pform label{color:var(--mute)}.pform input,.pform select{height:30px;border:1px solid var(--line2);border-radius:8px;background:var(--pan);padding:0 9px;width:100%}
+#pbox .uchips button[aria-pressed=false]{opacity:.65}
+@media (max-width:1100px){#v-presta .side{order:-1}.pleg{display:none}}
+</style>
+<section id="v-presta" hidden></section>
+
 <section id="v-fiche" hidden><div class="fiche" id="fiche"></div></section>
 
 </main>
@@ -528,14 +553,15 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<script>window.BUILD='20261222133046';
+<script>window.BUILD='20261222140422';
 // Si une version plus récente est en ligne, on rafraîchit le cache du navigateur puis on recharge (une seule fois)
 fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(async j=>{if(j.v===window.BUILD||sessionStorage.getItem('vps-maj')===j.v)return;sessionStorage.setItem('vps-maj',j.v);
- await Promise.all(['./','index.html','donnees.js','config.js'].map(u=>fetch(u,{cache:'reload'}).catch(()=>0)));location.reload()}).catch(()=>{});
+ await Promise.all(['./','index.html','donnees.js','config.js','prestataires.js'].map(u=>fetch(u,{cache:'reload'}).catch(()=>0)));location.reload()}).catch(()=>{});
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261222133046"></script>
-<script src="donnees.js?v=20261222133046"></script>
+<script src="config.js?v=20261222140422"></script>
+<script src="donnees.js?v=20261222140422"></script>
+<script src="prestataires.js?v=20261222140422"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -894,7 +920,7 @@ function drawFiche(){let r=D.find(x=>x.i===SEL);if(!r){r=D.filter(x=>x.act).sort
   '<span>Années</span><span>'+esc((r.y||[]).join(', ')||'—')+'</span></div></div></div>'+
  '<div class="pan blk"><h3 class="pa">Partenaires</h3><div class="c"><div class="props">'+
   '<span>Chargé(e) ARS</span><span>'+(r.ars?LN(r.ars):'<span class="vide">À renseigner</span>')+'</span>'+
-  '<span>Prestataire</span><span>'+(r.pr?esc(r.pr):'<span class="mute">—</span>')+'</span>'+
+  '<span>Prestataire</span><span>'+(r.pr?esc(r.pr)+(PRESTA.trouver(r.pr)||[]).map(p=>' <button class="lk" data-presta="'+p.i+'">'+esc(p.n)+' →</button>').join(''):'<span class="mute">—</span>')+'</span>'+
   '<span>Qui a la main</span><span>'+(whoTxt(r)||'<span class="mute">Non renseigné</span>')+'</span>'+
   '<span>Prochaine relance</span><span>'+relTxt(r)+'</span>'+
   '<span>Dernier échange</span><span>'+(r.last?fr(r.last)+' <span class="mute">('+days(r.last)+' j)</span>':'<span class="mute">—</span>')+'</span>'+
@@ -930,7 +956,7 @@ async function ecrire(btn,r,champs,ent,msg,etape){btn.disabled=true;const t0=btn
  catch(err){btn.disabled=false;btn.textContent=t0;DONE='<b>Écriture impossible</b> : '+esc(err.message)+'. Rien n\'a été modifié.';drawFiche()}}
 $('#fiche').addEventListener('input',e=>{if(e.target.id==='nx'||e.target.id==='nd')preview();if(e.target.id==='nq'||e.target.id==='nr')recap()});
 $('#fiche').addEventListener('change',e=>{if(e.target.id==='nq'||e.target.id==='nr')recap()});
-$('#fiche').addEventListener('click',e=>{const r=D.find(x=>x.i===SEL);
+$('#fiche').addEventListener('click',e=>{const pz=e.target.closest('[data-presta]');if(pz){PRESTA.choisir(+pz.dataset.presta);go('presta');return}const r=D.find(x=>x.i===SEL);
  const t=e.target.closest('#types button');if(t){NT=t.dataset.t;$$('#types button').forEach(b=>b.setAttribute('aria-pressed',b===t));preview();return}
  const s=e.target.closest('#stb button');if(s){NS=s.dataset.s;DONE='';drawFiche();return}
  if(e.target.id==='addl'){const x=$('#nx').value.trim();if(!x){$('#nx').focus();return}const ty=TYPES.find(k=>k.k===NT);const ent=fr($('#nd').value)+' : '+ty.p+x.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).join('\n    ');
@@ -958,14 +984,14 @@ $('#fiche').addEventListener('click',e=>{const r=D.find(x=>x.i===SEL);
  const g=e.target.closest('[data-go]');if(g){if(g.dataset.go==='chg'){CE=!CE;ED=false;DONE='';drawFiche();return}if(g.dataset.go==='prop'){CE=true;ED=false;NS=g.dataset.s;DONE='';drawFiche();return}if(g.dataset.go==='edt'){ED=!ED;CE=false;DONE='';drawFiche();return}if(g.dataset.go==='back'){history.length>1?history.back():go('carte');return}const v=vis().sort(order);let k=v.findIndex(x=>x.i===SEL);if(k<0)k=0;const n=v[(k+(g.dataset.go==='next'?1:-1)+v.length)%v.length];if(n){SEL=n.i;NS=null;DONE='';CE=false;ED=false;EK=null;SALL=false;go('fiche-'+n.i)}}});
 
 /* ---------- navigation ---------- */
-const VIEWS=['carte','tableau','kanban','fiche','indic'];let CUR='carte';
+const VIEWS=['carte','tableau','kanban','fiche','indic','presta'];let CUR='carte';
 function go(h){if(location.hash.slice(1)!==h)location.hash=h;else route()}
-function route(){let h=location.hash.slice(1)||'carte';const m=h.match(/^fiche-(\d+)$/);if(m){SEL=+m[1];h='fiche'}
+function route(){let h=location.hash.slice(1)||(window.VPSCONFIG.apercu?'presta':'carte');const m=h.match(/^fiche-(\d+)$/);if(m){SEL=+m[1];h='fiche'}
  const nm=h==='install'?'ins':'acc';if(h==='install')h='carte';if(!VIEWS.includes(h))h='carte';
  if(nm!==MM){MM=nm;HOV=null;closeBub();if(MM==='ins')SEL=null}
  const tab=h==='carte'&&MM==='ins'?'install':h;
  VIEWS.forEach(v=>$('#v-'+v).hidden=v!==h);$$('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===tab));CUR=h;
- $('#strip').hidden=h==='indic'||h==='fiche';const pp=(h==='carte'&&MM==='acc')||h==='tableau';$('#pipe').hidden=!pp;$('#exits').hidden=!pp;render();
+ $('#strip').hidden=h==='indic'||h==='fiche'||h==='presta';const pp=(h==='carte'&&MM==='acc')||h==='tableau';$('#pipe').hidden=!pp;$('#exits').hidden=!pp;render();
  if(h==='carte'&&SEL&&VB0){markSel();focusPin(SEL)}}
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;go(b.dataset.v)});
 addEventListener('hashchange',route);
@@ -974,9 +1000,10 @@ function render(){if(!D.length)return;const v=vis();drawPipe();drawFilters();if(
  if(CUR==='carte'){drawUchips();drawList(visMap());if(VB)paintCom();box.classList.toggle('ins',MM==='ins');const want=MM==='acc'&&F.st.has('Hors Région')?'fr':'hdf';
  if(want==='fr'&&!GF){fetch('france.json').then(r=>r.json()).then(j=>{GF=j;render()}).catch(()=>{});if(!VB&&G)setGeo('hdf');else drawPins()}
  else if(G&&(!VB||want!==GEO))setGeo(want);else drawPins()}
- if(CUR==='tableau')drawTable(v);if(CUR==='kanban')drawKanban(v);if(CUR==='fiche')drawFiche()}
+ if(CUR==='tableau')drawTable(v);if(CUR==='kanban')drawKanban(v);if(CUR==='fiche')drawFiche();if(CUR==='presta')PRESTA.afficher()}
 
 fetch('geo.json').then(r=>r.json()).catch(()=>null).then(g=>{G=g;return VPSDATA.load(g)}).then(res=>{if(!res)return;D=res.fiches;JR=res.journaux||{};D.forEach(derive);
+ PRESTA.init({fiches:()=>D,geo:()=>G,esc,fr,ti:TI,inst:INST,ouvrir:openFiche,demo:()=>VPSDATA.demo,apercu:()=>!!window.VPSCONFIG.apercu,erreur:()=>VPSDATA.prestaErreur,peutEcrire:()=>VPSDATA.prestaEcriture,ecrire:(i,c)=>VPSDATA.ecrirePresta(i,c)},res.prestas);
  $('#snap').textContent=D.length+' fiches'+(res.user?' · '+res.user:'')+(res.demo?' · démo':'');
  if(!G)$('#mleg').textContent='Fond de carte indisponible';route()}).catch(e=>{console.error(e&&e.stack);$('#snap').textContent='Impossible de charger les fiches'+(e&&e.message?' : '+e.message:'')});
 }
