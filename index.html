@@ -527,6 +527,9 @@ tr.closed td{color:var(--mute)}
 .rt1 span{font-size:13px;color:var(--ink);opacity:.85}.rt1 small{display:block;font-size:11.5px;color:var(--mute);margin-top:2px}
 .rt1.big{background:color-mix(in srgb,var(--c) 12%,var(--soft));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 40%,transparent)}.rt1.big b{font-size:34px}
 .rt1 .nat{position:absolute;top:7px;right:8px;font:normal 10.5px 'Source Sans 3',sans-serif;letter-spacing:.02em;padding:0 6px;border-radius:999px;border:1px solid var(--line2);color:var(--mute)}.rt1 .nat.nc{border-color:var(--s4);color:var(--s4)}.rt1 .nat.np{border-color:var(--s3);color:var(--s3)}
+.rk1 .rt1{cursor:pointer}.rk1 .rt1:hover{outline:1px solid color-mix(in srgb,var(--c) 55%,transparent)}.rt1.sel{outline:2px solid var(--c);box-shadow:0 0 14px color-mix(in srgb,var(--c) 40%,transparent)}
+.rad{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--soft);border-left:4px solid var(--c)}.rad-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.rad-h b{font:400 17px Outfit,sans-serif;color:var(--c)}.rad-d{font-size:13px;color:var(--mute);margin:4px 0 8px}
+.rad-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 10px;max-height:260px;overflow:auto}.rad-l button{all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:8px;padding:4px 6px;border-radius:6px;font-size:13.5px}.rad-l button:hover{background:var(--pan)}.rad-l small{color:var(--mute);white-space:nowrap}
 .rt1.off{opacity:.38;filter:saturate(.2)}.rt1.off b{color:var(--mute);text-shadow:none}.rt1.off::before{box-shadow:none}
 .rab.off{opacity:.55}
 .gsv{width:100%;height:auto;display:block}.gsv .gl{stroke:var(--line);stroke-width:1}.gsv .ga{fill:var(--mute);font:12px 'Source Sans 3',sans-serif}.gsv .gc{fill:var(--neon);font-weight:600}.gsv .gv{fill:var(--ink);font:12.5px Outfit,sans-serif}
@@ -583,15 +586,15 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<script>window.BUILD='20261222160715';
+<script>window.BUILD='20261222160829';
 // Si une version plus récente est en ligne, on rafraîchit le cache du navigateur puis on recharge (une seule fois)
 fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(async j=>{if(j.v===window.BUILD||sessionStorage.getItem('vps-maj')===j.v)return;sessionStorage.setItem('vps-maj',j.v);
  await Promise.all(['./','index.html','donnees.js','config.js','prestataires.js'].map(u=>fetch(u,{cache:'reload'}).catch(()=>0)));location.reload()}).catch(()=>{});
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261222160715"></script>
-<script src="donnees.js?v=20261222160715"></script>
-<script src="prestataires.js?v=20261222160715"></script>
+<script src="config.js?v=20261222160829"></script>
+<script src="donnees.js?v=20261222160829"></script>
+<script src="prestataires.js?v=20261222160829"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -714,7 +717,10 @@ $('#pipe').addEventListener('click',stepClick);$('#exits').addEventListener('cli
 
 
 /* ---------- rapport d'activité : indicateurs par année ---------- */
-let RAY=TODAY.getFullYear();
+let RAY=TODAY.getFullYear(),RAS=null;
+function radet(T,y){const t=T.find(t=>t.l===RAS);if(!t)return '<p class="note">Clic sur une brique : sa règle de calcul et la liste des fiches comptées.</p>';const on=t.on!==false,L=on?t.ls():[];
+ return '<div class="rad" style="--c:'+t.c+'"><div class="rad-h"><b>'+esc(t.l)+' · '+(on?t.v:'—')+'</b><button class="lk" data-x="1">fermer</button></div><div class="rad-d">'+esc(t.def||'')+'</div>'+(on?'<div class="rad-l">'+(L.length?L.slice().sort((a,b)=>String(b.d||'').localeCompare(String(a.d||''))||a.r.t.localeCompare(b.r.t)).map(x=>'<button data-i="'+x.r.i+'"><span>'+esc(x.r.t)+'</span><small>'+esc(/^\d{4}-\d\d-\d\d/.test(x.d||'')?fr(x.d):(x.d||''))+' · '+esc(short(x.r.s))+'</small></button>').join(''):'<span class="mute">Aucune fiche</span>')+'</div>':'<div class="rad-d">'+esc(t.off)+'</div>')+'</div>'}
+
 const YR=d=>d?+d.slice(0,4):0, DJ=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
 const medn=a=>{if(!a.length)return null;a=a.slice().sort((x,y)=>x-y);const m=a.length>>1;return a.length%2?a[m]:Math.round((a[m-1]+a[m])/2)};
 const eur=n=>Math.round(n).toLocaleString('fr-FR')+' €';
@@ -763,25 +769,27 @@ function drawRA(){const y=RAY,cur=y===TODAY.getFullYear(),y0=2023;
  const ms=msY(y),ecrY=ms.reduce((a,r)=>a+(+r.ne||0),0);
  const term=D.filter(isT),act=term.filter(r=>UK(r)==='Actif'),ctl=term.map(r=>r.uk).filter(Boolean).sort().pop();
  // 1 accord-cadre : mêmes briques chaque année, éteintes quand elles ne sont pas attendues
+ const nf=(k,yy)=>D.filter(r=>!HR(r)&&jY(r,k,yy==null?y:yy));
+ const L1=(L,k)=>L.map(r=>({r,d:k?(typeof k==='function'?k(r):r.j&&r.j[k]):''}));
  const T=[
-  {l:'équipes accompagnées',v:ACC.length,c:RC.a,big:1},
-  {l:'nouvelles demandes (primo-contact)',v:n('PrimoContact'),c:RC.b},
-  {k:'p',l:'en file active aujourd\'hui',v:D.filter(r=>r.act).length,c:RC.b,on:cur,off:'année en cours seulement'},
-  {l:'visios de présentation',v:n('VisioPresentation'),c:RC.b},
-  {l:'visites sur site',v:n('VisiteSite'),c:RC.c},
-  {l:'comptes rendus / recommandations',v:n('CREnvoye'),c:RC.c},
-  {l:'attestations de conformité',v:n('AttestationEnvoyee'),c:RC.d},
-  {l:'dépôts de demande FIR',v:n('DepotDS'),c:RC.d},
-  {l:'équipes mises en service',v:ms.length,c:RC.a,big:1},
-  {l:'écrans mis en service',v:ecrY,c:RC.a},
-  {l:'comptes VidéoPrev ouverts',v:D.filter(r=>!HR(r)&&YR(cpt(r))===y).length,c:RC.d,on:y>=2024,off:'plateforme ouverte en mai 2024'},
-  {k:'c',l:'équipes avec un compte au 31/12',v:D.filter(r=>!HR(r)&&cpt(r)&&YR(cpt(r))<=y).length,c:RC.d,on:y>=2024,off:'plateforme ouverte en mai 2024'},
-  {l:'ouvertures de droits (Inscription)',v:n('OuvertureDroits'),c:RC.b,on:y>=2026,off:'parcours Inscription depuis 2026'},
-  {k:'p',l:'équipes Terminé actives',v:act.length+' / '+term.length,c:RC.a,on:cur,off:'photo du jour : année en cours seulement'},
-  {l:'demandes hors région',v:D.filter(r=>HR(r)&&jY(r,'PrimoContact',y)).length,c:'var(--sH)',on:y>=2026,off:'aucune demande avant 2026'}];
+  {l:'équipes accompagnées',v:ACC.length,c:RC.a,big:1,def:'Fiches hors région dont l\'année '+y+' est cochée (Années d\'accompagnement) ou dont au moins un jalon est daté de '+y+'.',ls:()=>L1(ACC)},
+  {l:'nouvelles demandes (primo-contact)',v:n('PrimoContact'),c:RC.b,def:'Fiches hors région avec un jalon « Primo contact » daté de '+y+'.',ls:()=>L1(nf('PrimoContact'),'PrimoContact')},
+  {k:'p',l:'en file active aujourd\'hui',v:D.filter(r=>r.act).length,c:RC.b,on:cur,off:'année en cours seulement',def:'Fiches aux étapes Projet à Mise en œuvre, aujourd\'hui.',ls:()=>L1(D.filter(r=>r.act))},
+  {l:'visios de présentation',v:n('VisioPresentation'),c:RC.b,def:'Jalon « Visio de présentation » daté de '+y+'.',ls:()=>L1(nf('VisioPresentation'),'VisioPresentation')},
+  {l:'visites sur site',v:n('VisiteSite'),c:RC.c,def:'Jalon « Visite sur site » daté de '+y+'.',ls:()=>L1(nf('VisiteSite'),'VisiteSite')},
+  {l:'comptes rendus / recommandations',v:n('CREnvoye'),c:RC.c,def:'Jalon « CR envoyé » daté de '+y+'.',ls:()=>L1(nf('CREnvoye'),'CREnvoye')},
+  {l:'attestations de conformité',v:n('AttestationEnvoyee'),c:RC.d,def:'Jalon « Attestation envoyée » daté de '+y+'.',ls:()=>L1(nf('AttestationEnvoyee'),'AttestationEnvoyee')},
+  {l:'dépôts de demande FIR',v:n('DepotDS'),c:RC.d,def:'Jalon « Dépôt DS » (Démarches simplifiées) daté de '+y+'.',ls:()=>L1(nf('DepotDS'),'DepotDS')},
+  {l:'équipes mises en service',v:ms.length,c:RC.a,big:1,def:'Date d\'installation en '+y+' ; à défaut, pour une fiche Terminé du parcours Financé, date de prise en main.',ls:()=>L1(ms,miseServ)},
+  {l:'écrans mis en service',v:ecrY,c:RC.a,def:'Somme du nombre d\'écrans des équipes mises en service en '+y+' (fiche sans nombre d\'écrans comptée 0).',ls:()=>L1(ms,r=>(+r.ne||0)+' écran(s)')},
+  {l:'comptes VidéoPrev ouverts',v:D.filter(r=>!HR(r)&&YR(cpt(r))===y).length,c:RC.d,on:y>=2024,off:'plateforme ouverte en mai 2024',def:'Première date entre « Prise en main » et « Ouverture des droits » en '+y+'.',ls:()=>L1(D.filter(r=>!HR(r)&&YR(cpt(r))===y),cpt)},
+  {k:'c',l:'équipes avec un compte au 31/12',v:D.filter(r=>!HR(r)&&cpt(r)&&YR(cpt(r))<=y).length,c:RC.d,on:y>=2024,off:'plateforme ouverte en mai 2024',def:'Fiches dont le compte a été ouvert (prise en main ou ouverture des droits) au plus tard le 31/12/'+y+'.',ls:()=>L1(D.filter(r=>!HR(r)&&cpt(r)&&YR(cpt(r))<=y),cpt)},
+  {l:'ouvertures de droits (Inscription)',v:n('OuvertureDroits'),c:RC.b,on:y>=2026,off:'parcours Inscription depuis 2026',def:'Jalon « Ouverture des droits » daté de '+y+'.',ls:()=>L1(nf('OuvertureDroits'),'OuvertureDroits')},
+  {k:'p',l:'équipes Terminé actives',v:act.length+' / '+term.length,c:RC.a,on:cur,off:'photo du jour : année en cours seulement',def:'Fiches Terminé au niveau d\'usage « Actif » (activité de moins de 90 jours sur VidéoPrev), contrôle du '+(ctl?fr(ctl):'—')+'.',ls:()=>L1(act,r=>r.ud)},
+  {l:'demandes hors région',v:D.filter(r=>HR(r)&&jY(r,'PrimoContact',y)).length,c:'var(--sH)',on:y>=2026,off:'aucune demande avant 2026',def:'Fiches Hors Région avec un primo contact daté de '+y+'.',ls:()=>L1(D.filter(r=>HR(r)&&jY(r,'PrimoContact',y)),'PrimoContact')}];
  const NAT={a:['dans l\'année','effectif de l\'année '+y+' seulement'],c:['cumul','cumul depuis le début, au 31/12/'+y],p:['photo du jour','état au '+fr(TODAY)+', ne dépend pas de l\'année']};
- const tile=t=>{const on=t.on!==false,k=NAT[t.k||'a'];return '<div class="rt1'+(on?'':' off')+(t.big?' big':'')+'" style="--c:'+t.c+'"><em class="nat n'+(t.k||'a')+'" title="'+k[1]+'">'+k[0]+'</em><b>'+(on?t.v:'—')+'</b><span>'+t.l+'</span>'+(on?'':'<small>'+t.off+'</small>')+'</div>'};
- const b1='<div class="pan rab full ac"><div class="rbh"><h3>Accord-cadre ARS</h3><span class="sub">indicateurs du tableau du rapport d\'activité '+y+(cur?' · à date du '+fr(TODAY):'')+'</span></div><div class="rk1">'+T.map(tile).join('')+'</div>'+
+ const tile=t=>{const on=t.on!==false,k=NAT[t.k||'a'];return '<div class="rt1'+(on?'':' off')+(t.big?' big':'')+(RAS===t.l?' sel':'')+'" data-t="'+esc(t.l)+'" role="button" tabindex="0" title="'+esc(t.def||'')+'" style="--c:'+t.c+'"><em class="nat n'+(t.k||'a')+'" title="'+k[1]+'">'+k[0]+'</em><b>'+(on?t.v:'—')+'</b><span>'+t.l+'</span>'+(on?'':'<small>'+t.off+'</small>')+'</div>'};
+ const b1='<div class="pan rab full ac"><div class="rbh"><h3>Accord-cadre ARS</h3><span class="sub">indicateurs du tableau du rapport d\'activité '+y+(cur?' · à date du '+fr(TODAY):'')+'</span></div><div class="rk1">'+T.map(tile).join('')+'</div>'+radet(T,y)+
   '<p class="note"><b>Dans l\'année</b> = effectif de '+y+' seul, comparable d\'une année à l\'autre · <b>cumul</b> = total depuis le début · <b>photo du jour</b> = état actuel. Accompagnée = année cochée sur la fiche ou jalon daté de '+y+'. Compte ouvert = prise en main ou ouverture des droits. Hors région exclues, sauf la dernière brique.</p></div>';
  // évolution
  const ys=[];for(let k=y0;k<=TODAY.getFullYear();k++)ys.push(k);
@@ -825,7 +833,7 @@ function drawRA(){const y=RAY,cur=y===TODAY.getFullYear(),y0=2023;
  const dq='<div class="dq"><b>Fiabilité des données</b> — fiches Terminé (Financé) sans '+miss.join(' · ')+' · sans montant de devis : '+TT.filter(r=>!(+r.dv>0)).length+' · Terminé sans nombre d\'écrans : '+D.filter(r=>isT(r)&&!(+r.ne>0)).length+'. Mises en service et délais sous-estimés tant que ces dates manquent.</div>';
  $('#ra').innerHTML='<div class="rah"><h2>Rapport d\'activité</h2><div class="yrs">'+ys.map(k=>'<button data-y="'+k+'" aria-pressed="'+(k===y)+'">'+k+'</button>').join('')+'</div><span class="lk2">calculé à partir des fiches, au '+fr(TODAY)+'</span></div>'+
   '<div class="rag">'+b1+bEv+bCo+bDe+bPa+bMo+bUs+bQu+'</div>'+dq}
-$('#ra').addEventListener('click',e=>{const b=e.target.closest('[data-y]');if(b){RAY=+b.dataset.y;drawRA();return}const q=e.target.closest('.qv [data-i]');if(q)openFiche(+q.dataset.i)});
+$('#ra').addEventListener('click',e=>{const b=e.target.closest('[data-y]');if(b){RAY=+b.dataset.y;drawRA();return}if(e.target.closest('[data-x]')){RAS=null;drawRA();return}const t=e.target.closest('.rt1[data-t]');if(t){RAS=RAS===t.dataset.t?null:t.dataset.t;drawRA();return}const q=e.target.closest('.qv [data-i],.rad-l [data-i]');if(q)openFiche(+q.dataset.i)});
 
 /* ---------- indicateurs ---------- */
 const KP=[
