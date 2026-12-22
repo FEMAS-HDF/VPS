@@ -308,6 +308,14 @@ main>section{flex:1;min-height:0}
 :root[data-theme=light] .dep,.lt .dep{filter:none;stroke-width:.8}
 @media (prefers-color-scheme:light){:root:not([data-theme=dark]) .dep{filter:none;stroke-width:.8}}
 .pin{cursor:pointer;transition:transform .2s}
+.uchips{position:absolute;left:12px;top:12px;z-index:3;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 70px)}
+.uchips[hidden]{display:none}
+.uchips button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:999px;padding:4px 11px 4px 8px;font:400 13px Outfit,sans-serif;color:var(--ink);background:color-mix(in srgb,var(--pan) 92%,transparent);box-shadow:0 1px 3px rgba(0,0,0,.12);cursor:pointer}
+.uchips button i{width:11px;height:11px;border-radius:50%;background:var(--u);box-shadow:0 0 0 2px color-mix(in srgb,var(--u) 25%,transparent)}
+.uchips button b{font-weight:400;color:var(--mute)}
+.uchips button[aria-pressed=true]{border-color:var(--u);background:color-mix(in srgb,var(--u) 18%,var(--pan));box-shadow:0 0 8px color-mix(in srgb,var(--u) 45%,transparent)}
+.uchips button.car{--u:var(--red);font-weight:500}
+.ubadge{display:inline-flex;align-items:center;gap:5px;font:400 12.5px Outfit,sans-serif;color:var(--ink)}.ubadge i{width:9px;height:9px;border-radius:50%;background:var(--u)}
 .mm{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:4;display:flex;gap:2px;padding:3px;border-radius:999px;border:1px solid var(--line2);background:var(--brush),var(--metal);box-shadow:0 4px 14px rgba(0,0,0,.2)}
 .mm button{border:0;background:none;border-radius:999px;padding:6px 16px;font:400 14px Outfit,sans-serif;color:var(--mute);white-space:nowrap}
 .mm button[aria-pressed=true]{color:#06120A;background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,.05) 50%,rgba(0,0,0,.08)),var(--mc);box-shadow:0 0 10px color-mix(in srgb,var(--mc) 60%,transparent)}
@@ -367,8 +375,9 @@ main>section{flex:1;min-height:0}
  <div class="mapgrid" id="mapgrid">
   <aside class="pan bub" id="bub" hidden></aside>
   <div class="mapbox" id="mapbox">
-   <svg id="svg" aria-label="Carte des Hauts-de-France"><defs><linearGradient id="pg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".45" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient></defs><g id="gcom"></g><g id="gdep"></g><g id="gpin"></g></svg>
+   <svg id="svg" aria-label="Carte des Hauts-de-France"><defs><linearGradient id="pg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".45" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient><filter id="ugs"><feColorMatrix type="saturate" values="0"/></filter></defs><g id="gcom"></g><g id="gdep"></g><g id="gpin"></g></svg>
    <div class="zoom"><button id="zin" aria-label="Zoomer">+</button><button id="zout" aria-label="Dézoomer">−</button><button id="zfit" aria-label="Recentrer">⤢</button></div>
+   <div class="uchips" id="uchips" hidden aria-label="Filtrer par usage réel"></div>
    <div class="mleg" id="mleg"></div>
    <div class="tip" id="tip" hidden></div>
   </div>
@@ -569,9 +578,13 @@ const QL=q=>q==='Moi'?'VPS':q;const QC={Moi:'var(--s2)',Structure:'var(--s1)',Pr
 
 let D=[],G=null,SEL=null,HOV=null,MM='acc';
 const INST=r=>r.s==='6- Terminé'||!!(r.j&&r.j.Installation);
+/* usage réel (contrôle VidéoPrev) : du plus vivant au plus carencé ; o = opacité du logo, g = logo désaturé */
+const UL=[{k:'Actif',c:'var(--s6)',o:1,d:'activité < 90 j'},{k:'Ralenti',c:'var(--s3)',o:.9,d:'90 j à 1 an'},{k:'Inactif',c:'light-dark(#D9641E,#FF8A3D)',o:.7,d:'> 1 an'},{k:'Jamais utilisé',c:'var(--red)',o:.55,g:1,d:'aucune connexion ni dépôt'},{k:'Sans compte',c:'var(--sS)',o:.4,g:1,d:'aucun compte actif'},{k:'Non contrôlé',c:'var(--mute)',o:.4,g:1,d:'pas encore contrôlé'}];
+const UI=Object.fromEntries(UL.map((x,n)=>[x.k,{...x,n}]));const UK=r=>r.un||'Non contrôlé';const UC=r=>UI[UK(r)].c;
+const CAR=['Ralenti','Inactif','Jamais utilisé','Sans compte'];const UR=r=>UK(r)==='Non contrôlé'?-1:UI[UK(r)].n;const isT=r=>r.s==='6- Terminé';
 const visMap=()=>MM==='ins'?base('st').filter(INST):vis();
 const HOME=()=>{F.st=new Set(STEPS.map(x=>x.k));for(const k in FD)F[k]=new Set();F.q='';$('#q').value='';SEL=null;HOV=null;closeBub();if(VB0){cancelAnimationFrame(ANIM);VB=[...VB0];setVB()}go('carte')};
-const F={st:new Set(STEPS.map(x=>x.k)),pa:new Set(),ty:new Set(),qm:new Set(),rl:new Set(),dp:new Set(),an:new Set(),q:''};
+const F={st:new Set(STEPS.map(x=>x.k)),pa:new Set(),ty:new Set(),qm:new Set(),rl:new Set(),dp:new Set(),an:new Set(),us:new Set(),q:''};
 
 /* ---------- dérivés par fiche ---------- */
 function derive(r){
@@ -601,15 +614,15 @@ const lastLine=r=>{const l=r.sv[0];if(!l)return '';const m=l.match(/^(\d\d\/\d\d
 const sub=r=>[r.c,r.d,r.ty].filter(Boolean).map(esc).join(' · ');
 
 /* ---------- filtres ---------- */
-const FD={pa:{l:'Parcours',o:()=>['Financé','Inscription'],g:r=>r.p},ty:{l:'Type',o:()=>[...new Set(D.map(r=>r.ty).filter(Boolean))].sort(),g:r=>r.ty},qm:{l:'Qui a la main',o:()=>[...QM,'Non renseigné'],g:r=>r.q||'Non renseigné',t:QL},rl:{l:'Relance',o:()=>['late','soon','none','ok'],g:r=>r.rs,t:k=>RL[k]},dp:{l:'Département',o:()=>{const h=['02','59','60','62','80'];const all=[...new Set(D.map(DEP).filter(Boolean))];return [...h.filter(x=>all.includes(x)),...(all.some(x=>!h.includes(x))?['Hors région']:[]),'Non renseigné']},g:r=>{const d=DEP(r);return !d?'Non renseigné':['02','59','60','62','80'].includes(d)?d:'Hors région'},t:k=>({'02':'02 Aisne','59':'59 Nord','60':'60 Oise','62':'62 Pas-de-Calais','80':'80 Somme'})[k]||k},an:{l:'Années d\'accompagnement',o:()=>[...new Set(D.flatMap(r=>r.y||[]))].sort(),g:r=>r.y||[]}};
+const FD={pa:{l:'Parcours',o:()=>['Financé','Inscription'],g:r=>r.p},ty:{l:'Type',o:()=>[...new Set(D.map(r=>r.ty).filter(Boolean))].sort(),g:r=>r.ty},qm:{l:'Qui a la main',o:()=>[...QM,'Non renseigné'],g:r=>r.q||'Non renseigné',t:QL},rl:{l:'Relance',o:()=>['late','soon','none','ok'],g:r=>r.rs,t:k=>RL[k]},dp:{l:'Département',o:()=>{const h=['02','59','60','62','80'];const all=[...new Set(D.map(DEP).filter(Boolean))];return [...h.filter(x=>all.includes(x)),...(all.some(x=>!h.includes(x))?['Hors région']:[]),'Non renseigné']},g:r=>{const d=DEP(r);return !d?'Non renseigné':['02','59','60','62','80'].includes(d)?d:'Hors région'},t:k=>({'02':'02 Aisne','59':'59 Nord','60':'60 Oise','62':'62 Pas-de-Calais','80':'80 Somme'})[k]||k},an:{l:'Années d\'accompagnement',o:()=>[...new Set(D.flatMap(r=>r.y||[]))].sort(),g:r=>r.y||[]},us:{l:'Usage réel (VidéoPrev)',o:()=>UL.map(x=>x.k),g:UK}};
 const DEP=r=>r.d||(r.cp||'').slice(0,2)||'';
 const HIT=(k,r,o)=>{const v=FD[k].g(r);return Array.isArray(v)?v.includes(o):v===o};
 const NRM=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const idx=r=>{if(r._q)return r._q;const all=[r.t,r.c,r.d,r.cp,r.ty,r.s,r.p,r.q&&QL(r.q),r.ct,r.ars,r.pr,r.id,r.it,r.ao,r.ps,(r.y||[]).join(' '),r.sv.join(' '),JR[r.i]||''].join(' ');const n=NRM(all);return r._q=n+' '+n.replace(/[\s.\-]/g,'')};
 let JR={};
-function base(skip){const q0=NRM(F.q).trim();const qs=/^[\d\s.\-+]+$/.test(q0)?[q0.replace(/[\s.\-]/g,'')].filter(Boolean):q0.split(/\s+/).filter(Boolean);return D.filter(r=>{
- if(skip!=='st'&&!qs.length&&!F.st.has(r.s))return false;
- for(const k in FD){if(k===skip)continue;if(F[k].size&&![...F[k]].some(o=>HIT(k,r,o)))return false}
+function base(skip){const SK=[].concat(skip||[]);const q0=NRM(F.q).trim();const qs=/^[\d\s.\-+]+$/.test(q0)?[q0.replace(/[\s.\-]/g,'')].filter(Boolean):q0.split(/\s+/).filter(Boolean);return D.filter(r=>{
+ if(!SK.includes('st')&&!qs.length&&!F.st.has(r.s))return false;
+ for(const k in FD){if(SK.includes(k))continue;if(F[k].size&&![...F[k]].some(o=>HIT(k,r,o)))return false}
  if(qs.length){const x=idx(r);if(!qs.every(w=>x.includes(w)))return false}return true})}
 const vis=()=>base();
 
@@ -664,8 +677,14 @@ const row=r=>'<button class="row'+(r.i===SEL?' sel':'')+'" data-i="'+r.i+'" styl
 const card=r=>'<button class="card" data-i="'+r.i+'" style="--c:'+col(r.s)+'" title="'+esc(r.t)+'"><b>'+esc(r.t)+'</b><div class="m">'+sub(r)+'</div><div class="r">'+(whoTxt(r)||'<span class="mute">—</span>')+relS(r)+'</div><div class="l">'+(r.sv[0]?lastLine(r):'<span class="mute">Aucun échange</span>')+'</div></button>';
 const order=(a,b)=>(ALL.findIndex(x=>x.k===a.s)-ALL.findIndex(x=>x.k===b.s))||((b.rs==='late')-(a.rs==='late'))||a.t.localeCompare(b.t);
 const inY=r=>{const d=(r.j&&(r.j.Installation||r.j.PriseEnMain))||'';return d?d.slice(0,4):((r.y||[]).slice(-1)[0]||'')};
-const rowI=r=>'<button class="row'+(r.i===SEL?' sel':'')+'" data-i="'+r.i+'" style="--c:'+(r.p==='Inscription'?'var(--s2)':'var(--s4)')+'"><span class="n">'+esc(r.t)+'</span><span class="st"><b>'+(r.ne?r.ne+' écran'+(r.ne>1?'s':''):'écrans ?')+'</b>'+esc(inY(r)?'installé '+inY(r):'')+'</span><small>'+[r.c,r.d,r.p].filter(Boolean).map(esc).join(' · ')+'</small></button>';
-function drawList(v){if(MM==='ins'){const n=v.reduce((a,r)=>a+(+r.ne||0),0);$('#ltitle').textContent=v.length+' installations';$('#lhint').textContent=n+' écrans · clic : centrer';$('#list').innerHTML=v.length?v.slice().sort((a,b)=>(+b.ne||0)-(+a.ne||0)||a.t.localeCompare(b.t)).map(rowI).join(''):'<p class="empty">Aucune installation pour ces filtres.</p>';return}
+const ubadge=r=>'<span class="ubadge" style="--u:'+UC(r)+'"><i></i>'+esc(UK(r))+'</span>';
+const rowI=r=>'<button class="row'+(r.i===SEL?' sel':'')+'" data-i="'+r.i+'" style="--c:'+(isT(r)?UC(r):r.p==='Inscription'?'var(--s2)':'var(--s4)')+'"><span class="n">'+esc(r.t)+'</span><span class="st"><b>'+(isT(r)?ubadge(r):(r.ne?r.ne+' écran'+(r.ne>1?'s':''):'écrans ?'))+'</b>'+esc(isT(r)?(r.ud?'dernière activité '+fr(r.ud):'aucune activité'):(inY(r)?'installé '+inY(r):''))+'</span><small>'+[r.c,r.d,r.p].filter(Boolean).map(esc).join(' · ')+'</small></button>';
+/* raccourcis usage réel (vue Installations) : un clic filtre la carte, « Carences » = tout sauf Actif */
+function drawUchips(){const el=$('#uchips');el.hidden=MM!=='ins';if(el.hidden)return;const pool=base(['st','us']).filter(INST).filter(isT);const car=CAR.every(k=>F.us.has(k))&&F.us.size===CAR.length;
+ el.innerHTML='<button class="car" data-u="car" aria-pressed="'+car+'"><i></i>Carences <b>'+pool.filter(r=>CAR.includes(UK(r))).length+'</b></button>'+UL.filter(x=>x.k!=='Non contrôlé'||pool.some(r=>UK(r)===x.k)).map(x=>'<button data-u="'+esc(x.k)+'" aria-pressed="'+(!car&&F.us.has(x.k))+'" style="--u:'+x.c+'" title="'+esc(x.d)+'"><i></i>'+esc(x.k)+' <b>'+pool.filter(r=>UK(r)===x.k).length+'</b></button>').join('')}
+$('#uchips').addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(!b)return;const k=b.dataset.u;const car=CAR.every(x=>F.us.has(x))&&F.us.size===CAR.length;
+ if(k==='car')F.us=car?new Set():new Set(CAR);else if(car)F.us=new Set([k]);else{F.us.has(k)?F.us.delete(k):F.us.add(k)}render()});
+function drawList(v){if(MM==='ins'){const n=v.reduce((a,r)=>a+(+r.ne||0),0);const nc=v.filter(r=>isT(r)&&CAR.includes(UK(r))).length;$('#ltitle').textContent=v.length+' installations';$('#lhint').textContent=nc+' en carence d\'usage · carences en tête · clic : centrer';$('#list').innerHTML=v.length?v.slice().sort((a,b)=>(isT(b)-isT(a))||(UR(b)-UR(a))||(a.ud||'').localeCompare(b.ud||'')||a.t.localeCompare(b.t)).map(rowI).join(''):'<p class="empty">Aucune installation pour ces filtres.</p>';return}
  $('#lhint').textContent='clic : centrer · double-clic : ouvrir';$('#ltitle').textContent=v.length+' fiche'+(v.length>1?'s':'');$('#list').innerHTML=v.length?v.slice().sort(order).map(row).join(''):'<p class="empty">Aucune fiche pour ces filtres.</p>'}
 function drawKanban(v){const cols=ALL.filter(x=>F.st.has(x.k));
  $('#kan').innerHTML=cols.map(x=>{const it=v.filter(r=>r.s===x.k).sort(order);return '<div class="kcol" style="--c:var('+x.v+')"><h3>'+x.s+'<span>'+it.length+'</span></h3><div class="list">'+(it.length?it.map(card).join(''):'<p class="empty">—</p>')+'</div></div>'}).join('')}
@@ -724,6 +743,9 @@ function markSel(){$$('#list .row').forEach(c=>c.classList.toggle('sel',+c.datas
 /* ---------- carte ---------- */
 const svg=$('#svg'),box=$('#mapbox'),tip=$('#tip'),bub=$('#bub');let VB0=null,VB=null,ANIM=0;
 const PIN='M0 0C-1-4.6-6-8.6-6-14a6 6 0 1 1 12 0c0 5.4-5 9.4-6 14z';
+/* épingle « logo VPS » des fiches Terminé en vue Installations : couleur = niveau d'usage, logo de plus en plus pâle et gris vers la carence */
+const UPIN='M0 0C-2-6-11-11-11-21a11 11 0 1 1 22 0c0 10-9 15-11 21z';
+function upin(r,s,hi,big){const u=UI[UK(r)],c=u.c,z=hi?1.45:1;return '<g class="pin upin" data-i="'+r.i+'" transform="translate('+PX(r)+' '+PY(r)+') scale('+(s*z*1.1).toFixed(3)+')" style="filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.35))'+(hi?' drop-shadow(0 0 6px '+c+')':'')+'"><path d="'+UPIN+'" fill="'+c+'" stroke="'+(hi?'var(--ink)':'rgba(255,255,255,.95)')+'" stroke-width="'+(hi?2:1.3)+'"/><circle cx="0" cy="-21" r="8.7" fill="#fff"/><image href="logo-clair.png" x="-7.7" y="-26.6" width="15.4" height="11.2" opacity="'+u.o+'"'+(u.g?' filter="url(#ugs)"':'')+'/>'+((big||hi)?'<text x="13" y="-18" font-size="15" font-family="Source Sans 3,sans-serif" font-weight="400" fill="var(--ink)" style="paint-order:stroke;stroke:var(--pan);stroke-width:3.5px">'+esc(r.t.split(/ [–-] /)[0])+'</text>':'')+'</g>'}
 let GEO='hdf',GF=null;const PX=r=>GEO==='fr'?r.fx:r.x,PY=r=>GEO==='fr'?r.fy:r.yy;
 const HDFD=new Set(['02','59','60','62','80']);
 function buildFr(){$('#gcom').innerHTML=Object.entries(GF.deps).map(([c,d])=>'<path class="com fd'+(HDFD.has(c)?' hdf':'')+'" data-d="'+c+'" d="'+d+'"/>').join('');$('#gdep').innerHTML='';HAS=''}
@@ -739,9 +761,9 @@ function lieuxSvg(s){const r=SEL!=null&&D.find(x=>x.i===SEL);if(!r||!r.lieux||!r
 const lieuTxt=l=>l.n+' · '+[l.a,l.cp,l.c].filter(Boolean).join(' ')+(l.ne?' · '+l.ne+' écran'+(l.ne>1?'s':''):'')+(l.rm&&!/^géoloc/.test(l.rm)?' · '+l.rm.replace(/\s*;?\s*géoloc BAN.*$/,''):'');
 function drawPins(){if(!G||!VB)return;const s=scale();if(!isFinite(s)||!s)return;const v=visMap().filter(r=>PX(r)!=null).sort((a,b)=>PY(a)-PY(b));const big=VB[2]<VB0[2]*.35;
  const top=v.filter(r=>r.i===SEL||r.i===HOV);const list=[...v.filter(r=>!top.includes(r)),...top];
- $('#gpin').innerHTML=lieuxSvg(s)+list.map(r=>{const ins=MM==='ins',hi=r.i===SEL||r.i===HOV,z=hi?1.5:1,late=!ins&&r.rs==='late',pc=ins?(r.p==='Inscription'?'var(--s2)':'var(--s4)'):col(r.s);
+ $('#gpin').innerHTML=lieuxSvg(s)+list.map(r=>{const ins=MM==='ins',hi=r.i===SEL||r.i===HOV;if(ins&&isT(r))return upin(r,s,hi,big);const z=hi?1.5:1,late=!ins&&r.rs==='late',pc=ins?(r.p==='Inscription'?'var(--s2)':'var(--s4)'):col(r.s);
   return '<g class="pin" data-i="'+r.i+'" transform="translate('+PX(r)+' '+PY(r)+') scale('+(s*z*.75).toFixed(3)+')" style="filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.35))'+(hi?' drop-shadow(0 0 5px '+pc+')':'')+'"><path d="'+PIN+'" fill="'+pc+'" stroke="'+(hi?'var(--ink)':'rgba(255,255,255,.9)')+'" stroke-width="'+(hi?1.8:1.1)+'"/><path d="'+PIN+'" fill="url(#pg)"/>'+(late?'<circle cx="5" cy="-19" r="3.2" fill="var(--red)" stroke="#fff" stroke-width="1"/>':'')+((big||hi)?'<text x="9" y="-11" font-size="13" font-family="Source Sans 3,sans-serif" font-weight="400" fill="var(--ink)" style="paint-order:stroke;stroke:var(--pan);stroke-width:3.5px">'+esc(r.t.split(/ [–-] /)[0])+'</text>':'')+'</g>'}).join('');
- const off=visMap().filter(r=>PX(r)==null).length;$('#mleg').textContent=(MM==='ins'?'Installations effectives · bleu : parcours Financé · vert : Inscription · nombre d\'écrans dans la liste et au survol':(GEO==='fr'?'France entière, affichée car « Hors Région » est sélectionné · Hauts-de-France en surbrillance':'Épingle colorée par étape · pastille rouge : relance en retard · survol d\'une commune : nom et fiches'))+(off?' · '+off+' fiche'+(off>1?'s':'')+(GEO==='fr'?' sans localisation':' hors carte (hors région ou sans commune)'):'')}
+ const off=visMap().filter(r=>PX(r)==null).length;$('#mleg').textContent=(MM==='ins'?'Logo VPS = Terminé, coloré par usage réel (vert actif → orange → rouge → gris sans compte, logo pâli) · autres installations : bleu Financé, vert Inscription'+(()=>{const k=D.map(r=>r.uk).filter(Boolean).sort().pop();return k?' · contrôle du '+fr(k):''})():(GEO==='fr'?'France entière, affichée car « Hors Région » est sélectionné · Hauts-de-France en surbrillance':'Épingle colorée par étape · pastille rouge : relance en retard · survol d\'une commune : nom et fiches'))+(off?' · '+off+' fiche'+(off>1?'s':'')+(GEO==='fr'?' sans localisation':' hors carte (hors région ou sans commune)'):'')}
 function setVB(){svg.setAttribute('viewBox',VB.map(x=>x.toFixed(1)).join(' '));drawPins()}
 function animTo(T){cancelAnimationFrame(ANIM);if(RM){VB=T;setVB();return}const A=[...VB],t0=performance.now(),D0=480;
  const step=t=>{const k=Math.min(1,(t-t0)/D0),e=1-Math.pow(1-k,3);VB=A.map((a,i)=>a+(T[i]-a)*e);svg.setAttribute('viewBox',VB.join(' '));if(k<1)ANIM=requestAnimationFrame(step);else drawPins()};ANIM=requestAnimationFrame(step)}
@@ -754,7 +776,7 @@ svg.addEventListener('pointermove',e=>{const b=box.getBoundingClientRect();
  if(drag&&(drag.moved||Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>4)){if(!drag.moved){try{svg.setPointerCapture(drag.id)}catch(_){}}drag.moved=true;svg.classList.add('drag');const s=scale();VB=[drag.v[0]-(e.clientX-drag.x)*s,drag.v[1]-(e.clientY-drag.y)*s,VB[2],VB[3]];svg.setAttribute('viewBox',VB.join(' '));tip.hidden=true;return}
  const pin=e.target.closest('.pin'),com=e.target.closest('.com');let t='';
  const lieu=e.target.closest('.lieu');if(lieu){const r=D.find(x=>x.i===SEL),l=r&&r.lieux&&r.lieux.filter(l=>LX(l)!=null)[+lieu.dataset.k];if(l)t=lieuTxt(l)}
- else if(pin){const r=D.find(x=>x.i==pin.dataset.i);t=r.t+' · '+(MM==='ins'?(r.ne||'?')+' écran(s)':short(r.s))}
+ else if(pin){const r=D.find(x=>x.i==pin.dataset.i);t=r.t+' · '+(MM==='ins'?(isT(r)?'usage : '+UK(r)+(r.ud?' (dernière activité '+fr(r.ud)+')':''):(r.ne||'?')+' écran(s)'):short(r.s))}
  else if(com&&com.dataset.d){const c=com.dataset.d,v=visMap().filter(r=>PX(r)!=null&&(r.d===c||(r.cp||'').startsWith(c)));t=GF.names[c]+' ('+c+')'+(v.length?' · '+(v.length===1?v[0].t:v.length+' fiches'):'')}
  else if(com){const c=com.dataset.c,a=G.com[c],v=visMap().filter(r=>r.cc===c);t=a[0]+' ('+c.slice(0,2)+')'+(v.length?' · '+(v.length===1?v[0].t:v.length+' fiches : '+v.slice(0,3).map(r=>r.t).join(', ')+(v.length>3?'…':'')):'')}
  if(t){tip.hidden=false;tip.textContent=t;tip.style.left=(e.clientX-b.left)+'px';tip.style.top=(e.clientY-b.top)+'px'}else tip.hidden=true});
@@ -770,8 +792,8 @@ svg.addEventListener('pointerleave',()=>tip.hidden=true);
 $('#zin').onclick=()=>zoom(1/1.5);$('#zout').onclick=()=>zoom(1.5);$('#zfit').onclick=()=>{closeBub();animTo([...VB0])};
 const lieuxSec=r=>r.lieux&&r.lieux.length?'<div class="sec"><h4>Lieux de diffusion <span class="mute" style="font-size:13px">'+r.lieux.length+' lieu'+(r.lieux.length>1?'x':'')+' · '+r.lieux.reduce((a,l)=>a+(+l.ne||0),0)+' écrans</span></h4><div style="font-size:13px;display:grid;gap:3px">'+r.lieux.map(l=>'<div'+(l.actif?'':' class="mute"')+'><b style="font-weight:600">'+esc(l.c)+'</b> · '+esc(l.n)+' <span class="mute">'+esc(l.a)+(l.ne?' · '+l.ne:'')+'</span></div>').join('')+'</div></div>':'';
 function openBub(){const r=D.find(x=>x.i===SEL);if(!r){closeBub();return}
- bub.style.setProperty('--c',MM==='ins'?(r.p==='Inscription'?'var(--s2)':'var(--s4)'):col(r.s));
- if(MM==='ins'){bub.innerHTML='<div class="hd"><div class="ht"><h3>'+esc(r.t)+'</h3><div class="m">'+sub(r)+'</div></div><div class="hr"><button class="open" data-i="'+r.i+'">Fiche <span aria-hidden="true">→</span></button></div><button class="x" aria-label="Fermer">×</button></div><dl><dt>Écrans</dt><dd>'+(r.ne||'—')+'</dd><dt>Parcours</dt><dd>'+esc(r.p)+'</dd><dt>Installation</dt><dd>'+(r.j&&r.j.Installation?fr(r.j.Installation):'—')+'</dd><dt>Prise en main</dt><dd>'+(r.j&&r.j.PriseEnMain?fr(r.j.PriseEnMain):'—')+'</dd><dt>Prestataire</dt><dd>'+esc(r.pr||'—')+'</dd><dt>Années</dt><dd>'+esc((r.y||[]).join(', ')||'—')+'</dd></dl>'+lieuxSec(r);showBub();return}
+ bub.style.setProperty('--c',MM==='ins'?(isT(r)?UC(r):r.p==='Inscription'?'var(--s2)':'var(--s4)'):col(r.s));
+ if(MM==='ins'){bub.innerHTML='<div class="hd"><div class="ht"><h3>'+esc(r.t)+'</h3><div class="m">'+sub(r)+'</div></div><div class="hr"><button class="open" data-i="'+r.i+'">Fiche <span aria-hidden="true">→</span></button></div><button class="x" aria-label="Fermer">×</button></div><dl>'+(isT(r)?'<dt>Usage réel</dt><dd>'+ubadge(r)+'</dd><dt>Dernière activité</dt><dd>'+(r.ud?fr(r.ud):'—')+(r.us?'<span class="ln">'+esc(r.us)+'</span>':'')+'</dd><dt>Comptes actifs</dt><dd>'+(r.uc===''?'—':r.uc)+'</dd><dt>Contrôle</dt><dd>'+(r.uk?fr(r.uk):'non contrôlé')+'</dd>':'')+'<dt>Écrans</dt><dd>'+(r.ne||'—')+'</dd><dt>Parcours</dt><dd>'+esc(r.p)+'</dd><dt>Installation</dt><dd>'+(r.j&&r.j.Installation?fr(r.j.Installation):'—')+'</dd><dt>Prise en main</dt><dd>'+(r.j&&r.j.PriseEnMain?fr(r.j.PriseEnMain):'—')+'</dd><dt>Prestataire</dt><dd>'+esc(r.pr||'—')+'</dd><dt>Années</dt><dd>'+esc((r.y||[]).join(', ')||'—')+'</dd></dl>'+lieuxSec(r);showBub();return}
  const jl=r.sv.slice(0,4).map(l=>{const m=l.match(/^(\d\d\/\d\d\/\d\d)\s*:\s*(.*)$/);const t=m?m[2]:l;const ic=(t.match(ICR)||[])[1];return '<div class="e"><div class="h"><span class="i">'+(ic?TI(ICO[ic]):TI('pencil'))+'</span><span class="d">'+esc(m?m[1]:'')+'</span></div><div class="t">'+esc(ic?t.replace(ICR,''):t)+'</div></div>'}).join('');
  bub.innerHTML='<div class="hd"><div class="ht"><h3>'+esc(r.t)+'</h3><div class="m">'+sub(r)+'</div></div><div class="hr"><button class="open" data-i="'+r.i+'">Fiche <span aria-hidden="true">→</span></button><div class="tg"><span class="tag" style="--c:'+col(r.s)+'"><i></i>'+esc(short(r.s))+'</span>'+'</div></div><button class="x" aria-label="Fermer">×</button></div>'+
  '<dl><dt>Qui a la main</dt><dd>'+(whoTxt(r)||'—')+'</dd><dt>Relance</dt><dd>'+relS(r)+'</dd><dt>Contact</dt><dd>'+NM(r.ct)+'</dd>'+'<dt>Chargé ARS</dt><dd>'+(r.ars?NM(r.ars):'<span class="vide">À renseigner</span>')+'</dd>'+'</dl>'+
@@ -942,7 +964,7 @@ $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 addEventListener('hashchange',route);
 
 function render(){if(!D.length)return;const v=vis();drawPipe();drawFilters();if(CUR==='indic')drawIndic();
- if(CUR==='carte'){drawList(visMap());if(VB)paintCom();box.classList.toggle('ins',MM==='ins');const want=MM==='acc'&&F.st.has('Hors Région')?'fr':'hdf';
+ if(CUR==='carte'){drawUchips();drawList(visMap());if(VB)paintCom();box.classList.toggle('ins',MM==='ins');const want=MM==='acc'&&F.st.has('Hors Région')?'fr':'hdf';
  if(want==='fr'&&!GF){fetch('france.json').then(r=>r.json()).then(j=>{GF=j;render()}).catch(()=>{});if(!VB&&G)setGeo('hdf');else drawPins()}
  else if(G&&(!VB||want!==GEO))setGeo(want);else drawPins()}
  if(CUR==='tableau')drawTable(v);if(CUR==='kanban')drawKanban(v);if(CUR==='fiche')drawFiche()}
