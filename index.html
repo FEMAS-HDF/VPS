@@ -532,7 +532,7 @@ tr.closed td{color:var(--mute)}
 .rad-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 10px;max-height:260px;overflow:auto}.rad-l button{all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:8px;padding:4px 6px;border-radius:6px;font-size:13.5px}.rad-l button:hover{background:var(--pan)}.rad-l small{color:var(--mute);white-space:nowrap}
 .rt1.off{opacity:.38;filter:saturate(.2)}.rt1.off b{color:var(--mute);text-shadow:none}.rt1.off::before{box-shadow:none}
 .rab.off{opacity:.55}
-.gsv{width:100%;height:auto;max-height:320px;display:block}.gsv .gl{stroke:var(--line);stroke-width:1}.gsv .ga{fill:var(--mute);font:12px 'Source Sans 3',sans-serif}.gsv .gc{fill:var(--neon);font-weight:600}.gsv .gv{fill:var(--ink);font:12.5px Outfit,sans-serif}
+.gsv{width:100%;height:auto;display:block}.gsv .gl{stroke:var(--line);stroke-width:1}.gsv .ga{fill:var(--mute);font:12px 'Source Sans 3',sans-serif}.gsv .gc{fill:var(--neon);font-weight:600}.gsv .gv{fill:var(--ink);font:12.5px Outfit,sans-serif}
 .glg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--mute);margin-top:4px}.glg i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);box-shadow:0 0 6px var(--c);margin-right:5px;vertical-align:-1px}
 .fun{display:grid;grid-template-columns:minmax(110px,max-content) minmax(0,1fr) 40px 46px;gap:7px 10px;align-items:center;font-size:14px}
 .fun .tr{height:12px;border-radius:6px;background:var(--soft);overflow:hidden}.fun .tr i{display:block;height:100%;background:var(--c);border-radius:6px;box-shadow:0 0 8px var(--c)}
@@ -586,15 +586,15 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<script>window.BUILD='20261222161417';
+<script>window.BUILD='20261222161541';
 // Si une version plus récente est en ligne, on rafraîchit le cache du navigateur puis on recharge (une seule fois)
 fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(async j=>{if(j.v===window.BUILD||sessionStorage.getItem('vps-maj')===j.v)return;sessionStorage.setItem('vps-maj',j.v);
  await Promise.all(['./','index.html','donnees.js','config.js','prestataires.js'].map(u=>fetch(u,{cache:'reload'}).catch(()=>0)));location.reload()}).catch(()=>{});
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261222161417"></script>
-<script src="donnees.js?v=20261222161417"></script>
-<script src="prestataires.js?v=20261222161417"></script>
+<script src="config.js?v=20261222161541"></script>
+<script src="donnees.js?v=20261222161541"></script>
+<script src="prestataires.js?v=20261222161541"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -735,7 +735,7 @@ const MOIS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.',
 const RC={a:'var(--neon)',b:'var(--s1)',c:'var(--s3)',d:'var(--s4)'};
 /* graphiques SVG (couleurs de l'appli, lueur) */
 const GL='<defs><filter id="glw" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
-function gBars(cats,series,o){o=o||{};const W=640,H=o.h||230,L=34,R=8,T=12,B=40,mx=Math.max(1,...series.flatMap(s=>s.v));const st=Math.pow(10,Math.floor(Math.log10(mx)))*(mx/Math.pow(10,Math.floor(Math.log10(mx)))>5?2:1)||1;const top=Math.ceil(mx/st)*st;
+function gBars(cats,series,o){o=o||{};const W=o.w||640,H=o.h||230,L=34,R=8,T=12,B=40,mx=Math.max(1,...series.flatMap(s=>s.v));const st=Math.pow(10,Math.floor(Math.log10(mx)))*(mx/Math.pow(10,Math.floor(Math.log10(mx)))>5?2:1)||1;const top=Math.ceil(mx/st)*st;
  const cw=(W-L-R)/cats.length,bw=Math.min(22,(cw-10)/series.length),y=v=>T+(H-T-B)*(1-v/top);let g='';
  for(let v=0;v<=top;v+=st)g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" class="gl"/><text x="'+(L-6)+'" y="'+(y(v)+4)+'" class="ga" text-anchor="end">'+v+'</text>';
  cats.forEach((c,i)=>{const x0=L+i*cw+(cw-bw*series.length)/2;series.forEach((s,k)=>{const v=s.v[i]||0,h=y(0)-y(v);g+='<rect x="'+(x0+k*bw+1)+'" y="'+y(v)+'" width="'+(bw-2)+'" height="'+Math.max(0,h)+'" rx="3" fill="'+s.c+'" filter="url(#glw)" opacity="'+(o.dim&&o.dim(i)?.35:1)+'"><title>'+esc(s.l+' · '+c+' : '+v)+'</title></rect>'+(o.lab&&v?'<text x="'+(x0+k*bw+bw/2)+'" y="'+(y(v)-4)+'" class="gv" text-anchor="middle">'+v+'</text>':'')});
@@ -749,20 +749,20 @@ function gLines(cats,series,o){o=o||{};const W=o.w||640,H=o.h||250,L=34,R=16,T=1
  series.forEach(s=>{const p=s.v.map((v,i)=>v==null?null:x(i).toFixed(1)+','+y(v).toFixed(1)).filter(Boolean).join(' ');g+='<polyline points="'+p+'" fill="none" stroke="'+s.c+'" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" filter="url(#glw)"/>';
   s.v.forEach((v,i)=>{if(v==null)return;g+='<circle cx="'+x(i)+'" cy="'+y(v)+'" r="'+(o.cur===i?5.5:3.8)+'" fill="'+(o.cur===i?s.c:'var(--pan)')+'" stroke="'+s.c+'" stroke-width="2"><title>'+esc(s.l+' · '+cats[i]+' : '+v)+'</title></circle>'+(o.cur===i?'<text x="'+(x(i)+9)+'" y="'+(y(v)+4)+'" class="gv">'+v+'</text>':'')})});
  return '<svg viewBox="0 0 '+W+' '+H+'" class="gsv">'+GL+g+'</svg><div class="glg">'+series.map(s=>'<span><i style="--c:'+s.c+'"></i>'+esc(s.l)+'</span>').join('')+'</div>'}
-function gCout(P,y){const W=640,H=150,L=16,R=16,x0=500,x1=2300,x=v=>L+(W-L-R)*(Math.min(x1,Math.max(x0,v))-x0)/(x1-x0);let g='';
+function gCout(P,y,W){W=W||640;const H=150,L=16,R=16,x0=500,x1=2300,x=v=>L+(W-L-R)*(Math.min(x1,Math.max(x0,v))-x0)/(x1-x0);let g='';
  for(let v=500;v<=2300;v+=300)g+='<line x1="'+x(v)+'" x2="'+x(v)+'" y1="14" y2="'+(H-30)+'" class="gl"/><text x="'+x(v)+'" y="'+(H-12)+'" class="ga" text-anchor="middle">'+v.toLocaleString('fr-FR')+' €</text>';
  g+='<line x1="'+x(1500)+'" x2="'+x(1500)+'" y1="8" y2="'+(H-30)+'" stroke="var(--red)" stroke-width="2" stroke-dasharray="5 4"/><text x="'+(x(1500)+5)+'" y="18" class="gv" fill="var(--red)">forfait 1 500 €</text>';
  const pts=P.slice().sort((a,b)=>(dvd(a)===y)-(dvd(b)===y));const bin={};
  pts.forEach(r=>{const v=r.dv/r.ne,k=Math.round(v/40);bin[k]=(bin[k]||0)+1;const yy=H-38-(bin[k]-1)*9,on=dvd(r)===y;
   g+='<circle cx="'+x(v)+'" cy="'+yy+'" r="'+(on?5:3.5)+'" fill="'+(on?'var(--neon)':'var(--sS)')+'"'+(on?' filter="url(#glw)"':'')+'><title>'+esc(r.t+' · '+eur(v)+' par écran ('+r.ne+' écrans)')+'</title></circle>'});
  return '<svg viewBox="0 0 '+W+' '+H+'" class="gsv">'+GL+g+'</svg><div class="glg"><span><i style="--c:var(--neon)"></i>projet chiffré en '+y+'</span><span><i style="--c:var(--sS)"></i>autres années</span></div>'}
-function gDelais(rows,y){const W=640,rh=26,L=250,R=60,H=rows.length*rh+8,mx=Math.max(1,...rows.flatMap(r=>[r.y||0,r.a||0])),x=v=>(W-L-R)*v/mx;let g='';
+function gDelais(rows,y,W){W=W||640;const rh=26,L=Math.min(250,W*.42),R=60,H=rows.length*rh+8,mx=Math.max(1,...rows.flatMap(r=>[r.y||0,r.a||0])),x=v=>(W-L-R)*v/mx;let g='';
  rows.forEach((r,i)=>{const yy=4+i*rh;g+='<text x="'+(L-8)+'" y="'+(yy+15)+'" class="ga" text-anchor="end">'+esc(r.l)+'</text>'+
   (r.a!=null?'<rect x="'+L+'" y="'+(yy+15)+'" width="'+x(r.a)+'" height="4" rx="2" fill="var(--sS)"/>':'')+
   (r.y!=null?'<rect x="'+L+'" y="'+(yy+3)+'" width="'+Math.max(2,x(r.y))+'" height="11" rx="3" fill="var(--s1)" filter="url(#glw)" opacity="'+(r.n<3?.35:1)+'"/><text x="'+(L+x(r.y)+6)+'" y="'+(yy+13)+'" class="gv">'+moisJ(r.y)+'</text>':'<text x="'+(L+4)+'" y="'+(yy+13)+'" class="ga">—</text>')});
  return '<svg viewBox="0 0 '+W+' '+H+'" class="gsv">'+GL+g+'</svg><div class="glg"><span><i style="--c:var(--s1)"></i>médiane '+y+'</span><span><i style="--c:var(--sS)"></i>toutes années</span></div>'}
 const dvd=r=>{const d=r.j&&(r.j.DevisRecu||r.j.AttestationEnvoyee||r.j.DepotDS);return YR(d)};
-function drawRA(){const y=RAY,cur=y===TODAY.getFullYear(),y0=2023;
+function drawRA(){const y=RAY,cur=y===TODAY.getFullYear(),y0=2023;const RW=Math.max(320,($('#ra').clientWidth||1000)),WF=RW-34,WH=RW>1100?Math.floor((RW-12)/2)-34:WF;
  const ACC=D.filter(r=>accY(r,y)),FIN=ACC.filter(r=>r.p!=='Inscription'),INS=ACC.filter(r=>r.p==='Inscription');
  const n=(k,yy)=>D.filter(r=>!HR(r)&&jY(r,k,yy==null?y:yy)).length;
  const msY=yy=>D.filter(r=>!HR(r)&&YR(miseServ(r))===yy);
@@ -794,23 +794,23 @@ function drawRA(){const y=RAY,cur=y===TODAY.getFullYear(),y0=2023;
  // évolution
  const yN=TODAY.getFullYear(),ys=[];for(let k=y0;k<=Math.max(2027,yN);k++)ys.push(k);const fut=k=>k>yN;
  const ev=[{l:'équipes accompagnées',c:RC.a,v:ys.map(k=>fut(k)?null:D.filter(r=>accY(r,k)).length)},{l:'nouvelles demandes',c:RC.b,v:ys.map(k=>fut(k)?null:n('PrimoContact',k))},{l:'visites sur site',c:RC.c,v:ys.map(k=>fut(k)?null:n('VisiteSite',k))},{l:'mises en service',c:RC.d,v:ys.map(k=>fut(k)?null:msY(k).length)},{l:'écrans mis en service',c:'var(--s2)',v:ys.map(k=>fut(k)?null:msY(k).reduce((a,r)=>a+(+r.ne||0),0))}];
- const bEv='<div class="pan rab full"><div class="rbh"><h3>Évolution '+y0+' – '+ys[ys.length-1]+'</h3><span class="sub">effectifs de chaque année, sans cumul · '+y+' en surbrillance · survol d\'un point : la valeur</span></div>'+gLines(ys.map(String),ev,{w:1200,h:280,cur:ys.indexOf(y)})+'</div>';
+ const bEv='<div class="pan rab full"><div class="rbh"><h3>Évolution '+y0+' – '+ys[ys.length-1]+'</h3><span class="sub">effectifs de chaque année, sans cumul · '+y+' en surbrillance · survol d\'un point : la valeur</span></div>'+gLines(ys.map(String),ev,{w:WF,h:280,cur:ys.indexOf(y)})+'</div>';
  // activité mensuelle
  const mo=k=>MOIS.map((_,m)=>D.filter(r=>!HR(r)&&r.j&&r.j[k]&&YR(r.j[k])===y&&+r.j[k].slice(5,7)===m+1).length);
- const bMo='<div class="pan rab"><div class="rbh"><h3>Activité mois par mois</h3><span class="sub">'+y+'</span></div>'+gBars(MOIS,[{l:'primo-contacts',c:RC.b,v:mo('PrimoContact')},{l:'visios',c:RC.a,v:mo('VisioPresentation')},{l:'visites',c:RC.c,v:mo('VisiteSite')}],{h:220,dim:i=>cur&&i>TODAY.getMonth()})+'</div>';
+ const bMo='<div class="pan rab"><div class="rbh"><h3>Activité mois par mois</h3><span class="sub">'+y+'</span></div>'+gBars(MOIS,[{l:'primo-contacts',c:RC.b,v:mo('PrimoContact')},{l:'visios',c:RC.a,v:mo('VisioPresentation')},{l:'visites',c:RC.c,v:mo('VisiteSite')}],{w:WH,h:220,dim:i=>cur&&i>TODAY.getMonth()})+'</div>';
  // coût
  const DVall=D.filter(r=>+r.dv>0&&+r.ne>0),DV=DVall.filter(r=>dvd(r)===y);
  const cst=L=>{const e=L.reduce((a,r)=>a+(+r.ne),0),m=L.reduce((a,r)=>a+(+r.dv),0),u=L.map(r=>r.dv/r.ne);return{n:L.length,e,m,moy:e?m/e:0,med:medn(u),sup:L.filter(r=>r.dv/r.ne>1500).length}};
  const cy=cst(DV),ca=cst(DVall);
  const K=(v,l,c)=>'<div class="rt1" style="--c:'+c+'"><b>'+v+'</b><span>'+l+'</span></div>';
  const bCo='<div class="pan rab"><div class="rbh"><h3>Coût par écran</h3><span class="sub">montant des devis ÷ écrans · forfait FIR 1 500 €</span></div><div class="rk2">'+
-  K(cy.e?eur(cy.moy):'—','moyenne '+y+' ('+cy.n+' projets, '+cy.e+' écrans)',RC.a)+K(ca.e?eur(ca.moy):'—','moyenne toutes années ('+ca.n+' projets)',RC.b)+K(cy.n?cy.sup+' / '+cy.n:'—','projets '+y+' au-dessus du forfait',RC.c)+'</div>'+gCout(DVall,y)+
+  K(cy.e?eur(cy.moy):'—','moyenne '+y+' ('+cy.n+' projets, '+cy.e+' écrans)',RC.a)+K(ca.e?eur(ca.moy):'—','moyenne toutes années ('+ca.n+' projets)',RC.b)+K(cy.n?cy.sup+' / '+cy.n:'—','projets '+y+' au-dessus du forfait',RC.c)+'</div>'+gCout(DVall,y,WH)+
   '<p class="note">Année du devis = devis reçu, sinon attestation, sinon dépôt FIR. Survol d\'un point : la structure.</p></div>';
  // délais
  const PR=[['PrimoContact','VisioPresentation','Contact → visio'],['PrimoContact','VisiteSite','Contact → visite'],['VisiteSite','DevisRecu','Visite → devis'],['PrimoContact','DevisRecu','Contact → devis'],['DevisRecu','DepotDS','Devis → dépôt FIR'],['DepotDS','Installation','Dépôt FIR → installation'],['PrimoContact','Installation','Contact → installation'],['Installation','PriseEnMain','Installation → prise en main'],['PrimoContact','OuvertureDroits','Contact → droits (Inscription)']];
  const dl=(a,b,f)=>D.filter(r=>!HR(r)&&r.j&&r.j[a]&&r.j[b]&&f(r,b)).map(r=>DJ(r.j[a],r.j[b])).filter(x=>x>=0);
  const dr=PR.map(([a,b,l])=>{const v=dl(a,b,(r,k)=>jY(r,k,y)),w=dl(a,b,()=>1);return{l:l+' ('+v.length+')',y:medn(v),a:medn(w),n:v.length}});
- const bDe='<div class="pan rab"><div class="rbh"><h3>Délais du parcours</h3><span class="sub">médiane entre deux jalons · (n) fiches en '+y+'</span></div>'+gDelais(dr,y)+'<p class="note">Année = date du second jalon. Barre pâle : moins de 3 fiches.</p></div>';
+ const bDe='<div class="pan rab"><div class="rbh"><h3>Délais du parcours</h3><span class="sub">médiane entre deux jalons · (n) fiches en '+y+'</span></div>'+gDelais(dr,y,WH)+'<p class="note">Année = date du second jalon. Barre pâle : moins de 3 fiches.</p></div>';
  // parcours
  const FN=[['PrimoContact','Primo contact'],['VisioPresentation','Visio'],['VisiteSite','Visite sur site'],['DevisRecu','Devis reçu'],['AttestationEnvoyee','Attestation'],['DepotDS','Dépôt FIR'],['Installation','Installation'],['PriseEnMain','Prise en main']];
  const fv=FN.map(([k,l])=>({l,n:FIN.filter(r=>r.j&&r.j[k]).length})),f0=Math.max(1,FIN.length);
@@ -833,6 +833,7 @@ function drawRA(){const y=RAY,cur=y===TODAY.getFullYear(),y0=2023;
  const dq='<div class="dq"><b>Fiabilité des données</b> — fiches Terminé (Financé) sans '+miss.join(' · ')+' · sans montant de devis : '+TT.filter(r=>!(+r.dv>0)).length+' · Terminé sans nombre d\'écrans : '+D.filter(r=>isT(r)&&!(+r.ne>0)).length+'. Mises en service et délais sous-estimés tant que ces dates manquent.</div>';
  $('#ra').innerHTML='<div class="rah"><h2>Rapport d\'activité</h2><div class="yrs">'+ys.map(k=>'<button data-y="'+k+'" aria-pressed="'+(k===y)+'">'+k+'</button>').join('')+'</div><span class="lk2">calculé à partir des fiches, au '+fr(TODAY)+'</span></div>'+
   '<div class="rag">'+b1+bEv+bCo+bDe+bPa+bMo+bUs+bQu+'</div>'+dq}
+addEventListener('resize',()=>{clearTimeout(window._rat);window._rat=setTimeout(()=>{if(CUR==='indic')drawRA()},200)});
 $('#ra').addEventListener('click',e=>{const b=e.target.closest('[data-y]');if(b){RAY=+b.dataset.y;drawRA();return}if(e.target.closest('[data-x]')){RAS=null;drawRA();return}const t=e.target.closest('.rt1[data-t]');if(t){RAS=RAS===t.dataset.t?null:t.dataset.t;drawRA();return}const q=e.target.closest('.qv [data-i],.rad-l [data-i]');if(q)openFiche(+q.dataset.i)});
 
 /* ---------- indicateurs ---------- */
