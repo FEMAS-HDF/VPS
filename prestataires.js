@@ -57,7 +57,7 @@
     if (T) { v.forEach(p => p.km = proche(p)); v.sort((a, b) => a.km === b.km ? 0 : a.km - b.km);
       // dans cette vue, chacun des plus proches a sa propre couleur, même ceux d'ordinaire gris
       const top = v.filter(p => p.o).slice(0, NP), libres = PAL2.slice();
-      P.forEach(p => p.tc = ''); top.forEach(p => p.tc = PAL.includes(p.col) ? p.col : libres.shift()); return v }
+      P.forEach(p => { p.tc = ''; p.kmv = false }); top.forEach(p => p.tc = PAL.includes(p.col) ? p.col : libres.shift()); return v }
     return v.sort((a, b) => b.L.length - a.L.length || a.n.localeCompare(b.n));
   }
 
@@ -68,7 +68,7 @@
   function cercles(o, max, sc) {
     const pas = [5, 10, 20, 25, 50].find(k => max / k <= 2.6) || 50, N = Math.max(1, Math.min(3, Math.ceil(max / pas)));
     return Array.from({ length: N }, (_, k) => { const km = pas * (k + 1), r = km / KM;
-      return '<circle cx="' + o.x + '" cy="' + o.y + '" r="' + r.toFixed(0) + '" fill="none" stroke="var(--mute)" stroke-width="' + (sc * 1.1).toFixed(2) + '" stroke-dasharray="' + (sc * 5).toFixed(1) + ' ' + (sc * 5).toFixed(1) + '" opacity=".6" pointer-events="none"/><g transform="translate(' + o.x + ' ' + (o.y - r).toFixed(1) + ') scale(' + sc.toFixed(3) + ')" pointer-events="none"><text y="4" text-anchor="middle" font-size="12.5" font-family="Source Sans 3,sans-serif" fill="var(--mute)" style="paint-order:stroke;stroke:var(--pan);stroke-width:5px">' + km + ' km</text></g>' }).join('');
+      return '<circle cx="' + o.x + '" cy="' + o.y + '" r="' + r.toFixed(0) + '" fill="none" stroke="var(--mute)" stroke-width="' + (sc * 1.1).toFixed(2) + '" opacity=".32" pointer-events="none"/><g transform="translate(' + o.x + ' ' + (o.y - r).toFixed(1) + ') scale(' + sc.toFixed(3) + ')" pointer-events="none"><text y="4" text-anchor="middle" font-size="12.5" font-family="Source Sans 3,sans-serif" fill="var(--mute)" style="paint-order:stroke;stroke:var(--pan);stroke-width:5px">' + km + ' km</text></g>' }).join('');
   }
   const txt = (x, y, t, fs, w) => '<text x="' + x + '" y="' + y + '" font-size="' + fs + '" font-family="Source Sans 3,sans-serif" font-weight="' + (w || 400) + '" fill="var(--ink)" style="paint-order:stroke;stroke:var(--pan);stroke-width:3.5px">' + esc(t) + '</text>';
   const ligne = (a, b, c, s, w, op, dash) => '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '" stroke="' + c + '" stroke-width="' + (s * w).toFixed(2) + '" opacity="' + op + '"' + (dash ? ' stroke-dasharray="' + (s * 4).toFixed(1) + ' ' + (s * 3).toFixed(1) + '"' : '') + ' pointer-events="none"/>';
@@ -89,7 +89,7 @@
   const logo = p => /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(p.lg || '') ? p.lg : '';
   const RAT = {}; // proportions des logos, mesurées une fois chargés
   function ratio(p) { const u = logo(p); if (!u) return 0; if (!(u in RAT)) { RAT[u] = 0; const im = new Image(); im.onload = () => { RAT[u] = Math.min(3.2, Math.max(.8, im.width / im.height)); dessiner() }; im.src = u } return RAT[u] }
-  const HP = 34, nomT = p => T && p.o ? p.n + ' · ' + kmT(p.km ?? proche(p)) : p.n; // en recherche : nom et distance
+  const HP = 34, nomT = p => T && p.o && !p.kmv ? p.n + ' · ' + kmT(p.km ?? proche(p)) : p.n; // en recherche : nom et distance
   // Une seule étiquette à la fois sur la carte : celle du prestataire survolé ou sélectionné (logo + nom)
   function gabarit(p, hi) {
     if (!hi) return { w: larg(nomT(p), NOMF) + 8, h: 18 };
@@ -144,11 +144,17 @@
       h += cercles(T, Math.max(5, ...top.map(p => p.km)), sc) + poser(reste, sc, { noms: () => false, pale: .3 });
       // trame de fond : les structures de ces prestataires et leurs liens, estompés (nets pour le prestataire survolé)
       if (F.inst) top.slice().sort((a, b) => (a.i === HOV || a.i === SEL) - (b.i === HOV || b.i === SEL)).forEach(p => { const hi = p.i === HOV || p.i === SEL, c = teinte(p);
-        h += '<g opacity="' + (hi ? .95 : HOV == null ? .42 : .14) + '">' + p.L.map(s => s.pts.map(q => (F.lien ? ligne(p.o, q, c, sc, .9, .9) : '') + site(s, q, sc, false, false, c)).join('')).join('') + '</g>' });
-      top.slice().reverse().forEach(p => { const hi = p.i === HOV || p.i === SEL; h += ligne(T, p.o, teinte(p), sc, hi ? 2 : 1.3, HOV == null || hi ? .9 : .3) });
-      const [tx, ty] = ecran(T, sc);
-      h += '<g transform="translate(' + T.x + ' ' + T.y + ') scale(' + sc.toFixed(3) + ')"><circle r="17" fill="var(--pan)" fill-opacity=".75" stroke="' + TURQ + '" stroke-width="1.6"/><path d="M0-22v9M0 22v-9M-22 0h9M22 0h-9" stroke="' + TURQ + '" stroke-width="1.6" stroke-linecap="round"/><circle r="4.5" fill="' + TURQ + '"/>' + txt(-larg(T.n, NOMF) / 2, 39, T.n, 14, 600) + '</g>';
-      h += poser(top, sc, { noms: () => true, evite: [[tx - 24, ty - 24, tx + 24, ty + 24, null], [tx - larg(T.n, NOMF) / 2 - 4, ty + 24, tx + larg(T.n, NOMF) / 2 + 4, ty + 44, null]] });
+        h += '<g opacity="' + (hi ? .95 : HOV == null ? .6 : .14) + '">' + p.L.map(s => s.pts.map(q => (F.lien ? ligne(p.o, q, c, sc, 1.1, .95, true) : '') + site(s, q, sc, false, false, c)).join('')).join('') + '</g>' });
+      // Deux traits, deux sens : plein avec les km = jusqu'au prestataire, à sa couleur ; pointillé fin de la même couleur = structures où il est allé
+      const [tx, ty] = ecran(T, sc), tw = larg(T.n, NOMF) / 2, evite = [[tx - 24, ty - 24, tx + 24, ty + 24, null], [tx - tw - 4, ty + 24, tx + tw + 4, ty + 44, null]];
+      const epg = top.map(p => { const [x, y] = ecran(p.o, sc); return [x - 13, y - 34, x + 13, y + 4, null] }); let km = '';
+      top.forEach(p => { const hi = p.i === HOV || p.i === SEL, op = HOV == null || hi ? 1 : .25, [x, y] = ecran(p.o, sc), t = kmT(p.km), w = larg(t, "500 13px 'Source Sans 3',sans-serif") / 2 + 7;
+        h += ligne(T, p.o, teinte(p), sc, hi ? 2.8 : 2.2, op);
+        const f = [.5, .62, .38, .74].find(f => { const b = [tx + (x - tx) * f - w, ty + (y - ty) * f - 10, tx + (x - tx) * f + w, ty + (y - ty) * f + 10, null]; return ![...evite, ...epg].some(o => touche(b, o)) && evite.push(b) });
+        p.kmv = !!f; // km écrits sur le trait ; sinon (trait trop court) à côté du nom
+        if (f) km += '<g transform="translate(' + (T.x + (p.o.x - T.x) * f) + ' ' + (T.y + (p.o.y - T.y) * f) + ') scale(' + sc.toFixed(3) + ')" opacity="' + op + '" pointer-events="none"><rect x="' + -w + '" y="-10" width="' + 2 * w + '" height="20" rx="10" fill="' + teinte(p) + '"/><text y="4.6" text-anchor="middle" font-size="13" font-weight="500" font-family="Source Sans 3,sans-serif" fill="#fff">' + t + '</text></g>' });
+      h += km + '<g transform="translate(' + T.x + ' ' + T.y + ') scale(' + sc.toFixed(3) + ')"><circle r="17" fill="var(--pan)" stroke="var(--ink)" stroke-width="1.8"/><path d="M0-22v9M0 22v-9M-22 0h9M22 0h-9" stroke="var(--ink)" stroke-width="1.8" stroke-linecap="round"/><circle r="4.5" fill="var(--ink)"/>' + txt(-tw, 39, T.n, 14, 600) + '</g>';
+      h += poser(top, sc, { noms: () => true, evite });
     } else if (sel) {
       if (sel.o && sel.k.max != null) h += cercles(sel.o, Math.max(4, sel.k.max), sc);
       sel.L.forEach(s => s.pts.forEach(q => { if (sel.o) h += ligne(sel.o, q, teinte(sel), sc, FOC === s.r.i ? 1.8 : 1, FOC === s.r.i ? 1 : .6) }));
@@ -265,7 +271,7 @@
   }
   let SUG = [];
   function viser(t) { T = t; $('#psug').hidden = true; $('#pnear').value = t ? t.n : ''; $('#pnx').hidden = !t; SEL = null; FOC = null; fiche(); liste(); $('#plist').scrollTop = 0; recadrer(); legende() }
-  const legende = () => { $('#pleg').innerHTML = T ? '<i class="q t"></i>lieu choisi<i class="q k"></i>les ' + NP + ' prestataires les plus proches<i class="q v"></i>en fond, les structures où ils sont allés' : '<i class="q k"></i>implantation du prestataire<i class="q v"></i>structure, à la couleur de son prestataire<i class="q o"></i>prestataire sans structure' };
+  const legende = () => { $('#pleg').innerHTML = T ? '<i class="q lg"></i>distance jusqu\'au prestataire<i class="q lc"></i>structures où il est allé<i class="q k"></i>prestataire<i class="q v"></i>structure' : '<i class="q k"></i>implantation du prestataire<i class="q v"></i>structure, à la couleur de son prestataire<i class="q o"></i>prestataire sans structure' };
 
   // Affichage de départ de l'onglet, sans toucher au reste de l'appli
   function reinit() {
