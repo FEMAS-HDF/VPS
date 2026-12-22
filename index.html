@@ -532,7 +532,7 @@ tr.closed td{color:var(--mute)}
 .rad-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 10px;max-height:260px;overflow:auto}.rad-l button{all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:8px;padding:4px 6px;border-radius:6px;font-size:13.5px}.rad-l button:hover{background:var(--pan)}.rad-l small{color:var(--mute);white-space:nowrap}
 .rt1.off{opacity:.38;filter:saturate(.2)}.rt1.off b{color:var(--mute);text-shadow:none}.rt1.off::before{box-shadow:none}
 .rab.off{opacity:.55}
-.gsv{width:100%;height:auto;display:block}.gsv .gl{stroke:var(--line);stroke-width:1}.gsv .ga{fill:var(--mute);font:12px 'Source Sans 3',sans-serif}.gsv .gc{fill:var(--neon);font-weight:600}.gsv .gv{fill:var(--ink);font:12.5px Outfit,sans-serif}
+.gsv{width:100%;height:auto;max-height:320px;display:block}.gsv .gl{stroke:var(--line);stroke-width:1}.gsv .ga{fill:var(--mute);font:12px 'Source Sans 3',sans-serif}.gsv .gc{fill:var(--neon);font-weight:600}.gsv .gv{fill:var(--ink);font:12.5px Outfit,sans-serif}
 .glg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--mute);margin-top:4px}.glg i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);box-shadow:0 0 6px var(--c);margin-right:5px;vertical-align:-1px}
 .fun{display:grid;grid-template-columns:minmax(110px,max-content) minmax(0,1fr) 40px 46px;gap:7px 10px;align-items:center;font-size:14px}
 .fun .tr{height:12px;border-radius:6px;background:var(--soft);overflow:hidden}.fun .tr i{display:block;height:100%;background:var(--c);border-radius:6px;box-shadow:0 0 8px var(--c)}
@@ -586,15 +586,15 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<script>window.BUILD='20261222160829';
+<script>window.BUILD='20261222161417';
 // Si une version plus récente est en ligne, on rafraîchit le cache du navigateur puis on recharge (une seule fois)
 fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(async j=>{if(j.v===window.BUILD||sessionStorage.getItem('vps-maj')===j.v)return;sessionStorage.setItem('vps-maj',j.v);
  await Promise.all(['./','index.html','donnees.js','config.js','prestataires.js'].map(u=>fetch(u,{cache:'reload'}).catch(()=>0)));location.reload()}).catch(()=>{});
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261222160829"></script>
-<script src="donnees.js?v=20261222160829"></script>
-<script src="prestataires.js?v=20261222160829"></script>
+<script src="config.js?v=20261222161417"></script>
+<script src="donnees.js?v=20261222161417"></script>
+<script src="prestataires.js?v=20261222161417"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -741,13 +741,13 @@ function gBars(cats,series,o){o=o||{};const W=640,H=o.h||230,L=34,R=8,T=12,B=40,
  cats.forEach((c,i)=>{const x0=L+i*cw+(cw-bw*series.length)/2;series.forEach((s,k)=>{const v=s.v[i]||0,h=y(0)-y(v);g+='<rect x="'+(x0+k*bw+1)+'" y="'+y(v)+'" width="'+(bw-2)+'" height="'+Math.max(0,h)+'" rx="3" fill="'+s.c+'" filter="url(#glw)" opacity="'+(o.dim&&o.dim(i)?.35:1)+'"><title>'+esc(s.l+' · '+c+' : '+v)+'</title></rect>'+(o.lab&&v?'<text x="'+(x0+k*bw+bw/2)+'" y="'+(y(v)-4)+'" class="gv" text-anchor="middle">'+v+'</text>':'')});
   g+='<text x="'+(L+i*cw+cw/2)+'" y="'+(H-B+16)+'" class="ga'+(o.cur===i?' gc':'')+'" text-anchor="middle">'+esc(c)+'</text>'});
  return '<svg viewBox="0 0 '+W+' '+H+'" class="gsv">'+GL+g+'</svg><div class="glg">'+series.map(s=>'<span><i style="--c:'+s.c+'"></i>'+esc(s.l)+'</span>').join('')+'</div>'}
-function gLines(cats,series,o){o=o||{};const W=640,H=o.h||250,L=34,R=16,T=16,B=34,mx=Math.max(1,...series.flatMap(s=>s.v));const st=Math.pow(10,Math.floor(Math.log10(mx)))*(mx/Math.pow(10,Math.floor(Math.log10(mx)))>5?2:1)||1;const top=Math.ceil(mx/st)*st;
+function gLines(cats,series,o){o=o||{};const W=o.w||640,H=o.h||250,L=34,R=16,T=16,B=34,mx=Math.max(1,...series.flatMap(s=>s.v.filter(v=>v!=null)));const st=Math.pow(10,Math.floor(Math.log10(mx)))*(mx/Math.pow(10,Math.floor(Math.log10(mx)))>5?2:1)||1;const top=Math.ceil(mx/st)*st;
  const x=i=>cats.length<2?(L+W-R)/2:L+(W-L-R)*i/(cats.length-1),y=v=>T+(H-T-B)*(1-v/top);let g='';
  for(let v=0;v<=top;v+=st)g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" class="gl"/><text x="'+(L-6)+'" y="'+(y(v)+4)+'" class="ga" text-anchor="end">'+v+'</text>';
  if(o.cur!=null&&o.cur>=0)g+='<rect x="'+(x(o.cur)-22)+'" y="'+T+'" width="44" height="'+(H-T-B)+'" rx="8" fill="var(--neon)" opacity=".08"/>';
  cats.forEach((c,i)=>g+='<text x="'+x(i)+'" y="'+(H-B+18)+'" class="ga'+(o.cur===i?' gc':'')+'" text-anchor="middle">'+esc(c)+'</text>');
- series.forEach(s=>{const p=s.v.map((v,i)=>x(i).toFixed(1)+','+y(v).toFixed(1)).join(' ');g+='<polyline points="'+p+'" fill="none" stroke="'+s.c+'" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" filter="url(#glw)"/>';
-  s.v.forEach((v,i)=>{g+='<circle cx="'+x(i)+'" cy="'+y(v)+'" r="'+(o.cur===i?5.5:3.8)+'" fill="'+(o.cur===i?s.c:'var(--pan)')+'" stroke="'+s.c+'" stroke-width="2"><title>'+esc(s.l+' · '+cats[i]+' : '+v)+'</title></circle>'+(o.cur===i?'<text x="'+(x(i)+9)+'" y="'+(y(v)+4)+'" class="gv">'+v+'</text>':'')})});
+ series.forEach(s=>{const p=s.v.map((v,i)=>v==null?null:x(i).toFixed(1)+','+y(v).toFixed(1)).filter(Boolean).join(' ');g+='<polyline points="'+p+'" fill="none" stroke="'+s.c+'" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" filter="url(#glw)"/>';
+  s.v.forEach((v,i)=>{if(v==null)return;g+='<circle cx="'+x(i)+'" cy="'+y(v)+'" r="'+(o.cur===i?5.5:3.8)+'" fill="'+(o.cur===i?s.c:'var(--pan)')+'" stroke="'+s.c+'" stroke-width="2"><title>'+esc(s.l+' · '+cats[i]+' : '+v)+'</title></circle>'+(o.cur===i?'<text x="'+(x(i)+9)+'" y="'+(y(v)+4)+'" class="gv">'+v+'</text>':'')})});
  return '<svg viewBox="0 0 '+W+' '+H+'" class="gsv">'+GL+g+'</svg><div class="glg">'+series.map(s=>'<span><i style="--c:'+s.c+'"></i>'+esc(s.l)+'</span>').join('')+'</div>'}
 function gCout(P,y){const W=640,H=150,L=16,R=16,x0=500,x1=2300,x=v=>L+(W-L-R)*(Math.min(x1,Math.max(x0,v))-x0)/(x1-x0);let g='';
  for(let v=500;v<=2300;v+=300)g+='<line x1="'+x(v)+'" x2="'+x(v)+'" y1="14" y2="'+(H-30)+'" class="gl"/><text x="'+x(v)+'" y="'+(H-12)+'" class="ga" text-anchor="middle">'+v.toLocaleString('fr-FR')+' €</text>';
@@ -792,9 +792,9 @@ function drawRA(){const y=RAY,cur=y===TODAY.getFullYear(),y0=2023;
  const b1='<div class="pan rab full ac"><div class="rbh"><h3>Accord-cadre ARS</h3><span class="sub">indicateurs du tableau du rapport d\'activité '+y+(cur?' · à date du '+fr(TODAY):'')+'</span></div><div class="rk1">'+T.map(tile).join('')+'</div>'+radet(T,y)+
   '<p class="note"><b>Dans l\'année</b> = effectif de '+y+' seul, comparable d\'une année à l\'autre · <b>cumul</b> = total depuis le début · <b>photo du jour</b> = état actuel. Accompagnée = année cochée sur la fiche ou jalon daté de '+y+'. Compte ouvert = prise en main ou ouverture des droits. Hors région exclues, sauf la dernière brique.</p></div>';
  // évolution
- const ys=[];for(let k=y0;k<=TODAY.getFullYear();k++)ys.push(k);
- const ev=[{l:'équipes accompagnées',c:RC.a,v:ys.map(k=>D.filter(r=>accY(r,k)).length)},{l:'nouvelles demandes',c:RC.b,v:ys.map(k=>n('PrimoContact',k))},{l:'visites sur site',c:RC.c,v:ys.map(k=>n('VisiteSite',k))},{l:'mises en service',c:RC.d,v:ys.map(k=>msY(k).length)},{l:'écrans mis en service',c:'var(--s2)',v:ys.map(k=>msY(k).reduce((a,r)=>a+(+r.ne||0),0))}];
- const bEv='<div class="pan rab full"><div class="rbh"><h3>Évolution '+y0+' – '+TODAY.getFullYear()+'</h3><span class="sub">effectifs de chaque année, sans cumul · '+y+' en surbrillance · survol d\'un point : la valeur</span></div>'+gLines(ys.map(String),ev,{h:260,cur:ys.indexOf(y)})+'</div>';
+ const yN=TODAY.getFullYear(),ys=[];for(let k=y0;k<=Math.max(2027,yN);k++)ys.push(k);const fut=k=>k>yN;
+ const ev=[{l:'équipes accompagnées',c:RC.a,v:ys.map(k=>fut(k)?null:D.filter(r=>accY(r,k)).length)},{l:'nouvelles demandes',c:RC.b,v:ys.map(k=>fut(k)?null:n('PrimoContact',k))},{l:'visites sur site',c:RC.c,v:ys.map(k=>fut(k)?null:n('VisiteSite',k))},{l:'mises en service',c:RC.d,v:ys.map(k=>fut(k)?null:msY(k).length)},{l:'écrans mis en service',c:'var(--s2)',v:ys.map(k=>fut(k)?null:msY(k).reduce((a,r)=>a+(+r.ne||0),0))}];
+ const bEv='<div class="pan rab full"><div class="rbh"><h3>Évolution '+y0+' – '+ys[ys.length-1]+'</h3><span class="sub">effectifs de chaque année, sans cumul · '+y+' en surbrillance · survol d\'un point : la valeur</span></div>'+gLines(ys.map(String),ev,{w:1200,h:280,cur:ys.indexOf(y)})+'</div>';
  // activité mensuelle
  const mo=k=>MOIS.map((_,m)=>D.filter(r=>!HR(r)&&r.j&&r.j[k]&&YR(r.j[k])===y&&+r.j[k].slice(5,7)===m+1).length);
  const bMo='<div class="pan rab"><div class="rbh"><h3>Activité mois par mois</h3><span class="sub">'+y+'</span></div>'+gBars(MOIS,[{l:'primo-contacts',c:RC.b,v:mo('PrimoContact')},{l:'visios',c:RC.a,v:mo('VisioPresentation')},{l:'visites',c:RC.c,v:mo('VisiteSite')}],{h:220,dim:i=>cur&&i>TODAY.getMonth()})+'</div>';
