@@ -7,6 +7,6 @@ window.VPSCONFIG = {
   siteId: 'femashdf.sharepoint.com,9dabe75c-44d0-4659-844b-4a8ee147bae3,f44c56ed-0ade-452f-9692-3d9216aa2204', // site VPS-shp
   listId: '162e71b8-87e2-4e01-86f0-7cea9da57925',            // liste « Suivi accompagnements VPS »
   lieuxListId: '7e6f482c-7693-40db-bb10-30c93541333d',       // liste « Lieux de diffusion VPS » (adresses rattachées aux fiches)
-  presta: { driveId: 'b!XOerndBEWUaES0qO4Ue64-1WTPTeCi9FlpI9khaqIgQShjkazWshQaffxVQjrt5Z', itemId: '01PBHN6TZTIGGWL5YBDVFI347ZSG2DWI5V' }, // fichier MY MAPS/prestataires-vps.json (base des prestataires)
+  prestaListId: '0bfda979-97bb-4cfd-94b4-365064e38d48',      // liste « Prestataires VPS » (base des prestataires)
   scopes: ['User.Read', 'Sites.ReadWrite.All']
 };

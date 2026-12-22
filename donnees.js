@@ -147,8 +147,8 @@
     }
     // Prestataires : une erreur ici ne bloque pas l'appli
     let prestas = [];
-    if (C.presta) {
-      try { prestas = (await lirePrestas()).L }
+    if (C.prestaListId) {
+      try { prestas = await lirePrestas() }
       catch (e) { console.warn('VPS prestataires : lecture impossible', e); S.prestaErr = 'Base des prestataires illisible : ' + (e.message || e) }
     }
     return { lignes, lieux, prestas, user: compte.username };
@@ -166,16 +166,24 @@
     return l;
   }
 
-  // Base des prestataires : un fichier JSON dans SharePoint (jamais dans ce dépôt public)
-  const PFILE = () => 'https://graph.microsoft.com/v1.0/drives/' + C.presta.driveId + '/items/' + C.presta.itemId;
+  // Base des prestataires : liste SharePoint « Prestataires VPS » (jamais dans ce dépôt public)
+  const PITEMS = () => 'https://graph.microsoft.com/v1.0/sites/' + C.siteId + '/lists/' + C.prestaListId + '/items/';
+  const PCHAMPS = ['Title', 'Prenom', 'Nom', 'Telephone', 'Mail', 'SiteWeb', 'Adresse', 'CodePostal', 'Commune', 'Reco', 'Electricien', 'Latitude', 'Longitude', 'Alias', 'Remarque', 'Logo'];
   async function lirePrestas() {
-    const m = await appel(PFILE());
-    const rep = await fetch(m['@microsoft.graph.downloadUrl'], { cache: 'no-store' }); // adresse temporaire, sans jeton
-    if (!rep.ok) throw new Error('fichier ' + rep.status);
-    return { L: JSON.parse((await rep.text()).replace(/^\uFEFF/, '')), etag: m.eTag };
+    const L = []; let u = PITEMS() + '?expand=fields&$top=999';
+    while (u) { const j = await appel(u); j.value.forEach(it => L.push(Object.assign({}, it.fields, { id: +it.id }))); u = j['@odata.nextLink'] }
+    return L;
+  }
+  // Champs à écrire dans la liste : textes vides → null, GPS en nombres
+  function versListe(champs) {
+    const f = {};
+    Object.entries(champs).forEach(([k, v]) => { if (!PCHAMPS.includes(k)) return;
+      if (k === 'Latitude' || k === 'Longitude') f[k] = v === '' || v == null || isNaN(+v) ? null : +v;
+      else f[k] = v === '' || v == null ? null : String(v) });
+    return f;
   }
 
-  // Prestataire (fichier « prestataires-vps.json ») → { i, n, pn, nm, tel, mail, web, a, cp, c, la, lo, rc, el, al, rm, x, yy }
+  // Prestataire (liste « Prestataires VPS ») → { i, n, pn, nm, tel, mail, web, a, cp, c, la, lo, rc, el, al, rm, x, yy }
   function versPresta(id, f, ctx) {
     const u = v => v && v.Url ? v.Url : (v || '');
     const p = { i: +id, n: f.Title || '', pn: f.Prenom || '', nm: f.Nom || '', tel: f.Telephone || '', mail: f.Mail || '', web: u(f.SiteWeb), a: f.Adresse || '',
@@ -225,21 +233,23 @@
       return this.relire(id);
     },
     get prestaErreur() { return S.prestaErr || '' },
-    get prestaEcriture() { return S.demo || !!(C.presta && !S.prestaErr) },
+    get prestaEcriture() { return S.demo || !!(C.prestaListId && !S.prestaErr) },
     // Crée (id vide) ou modifie un prestataire, puis le renvoie relu
     async ecrirePresta(id, champs) {
       if (S.demo) {
         const n = id || Math.max(0, ...Object.keys(S.dp).map(Number)) + 1;
         S.dp[n] = Object.assign({}, S.dp[n], champs); return versPresta(n, S.dp[n], S.ctx);
       }
-      // Relu juste avant d'écrire ; If-Match refuse l'écriture si le fichier a changé entre-temps
-      const { L, etag } = await lirePrestas();
-      let f = id && L.find(x => +x.id === +id);
-      if (id && !f) throw new Error('ce prestataire n\'est plus dans la base : recharge la page (F5)');
-      if (!f) { f = { id: Math.max(0, ...L.map(x => +x.id || 0)) + 1 }; L.push(f) }
-      Object.assign(f, champs);
-      await appel(PFILE() + '/content', { method: 'PUT', headers: { 'If-Match': etag }, body: JSON.stringify(L, null, 1) });
-      return versPresta(f.id, f, S.ctx);
+      const f = versListe(champs);
+      if (id) {
+        await appel(PITEMS() + id + '/fields', { method: 'PATCH', body: JSON.stringify(f) });
+        const j = await appel(PITEMS() + id + '?expand=fields');
+        return versPresta(+j.id, j.fields || {}, S.ctx);
+      }
+      if (!f.Title) throw new Error('le nom du prestataire est obligatoire');
+      Object.keys(f).forEach(k => { if (f[k] == null) delete f[k] }); // création : champs vides omis
+      const j = await appel(PITEMS(), { method: 'POST', body: JSON.stringify({ fields: f }) });
+      return versPresta(+j.id, j.fields || {}, S.ctx);
     },
     async load(geo) {
       const P = await fetch('proj.json').then(r => r.json()).catch(() => null);
