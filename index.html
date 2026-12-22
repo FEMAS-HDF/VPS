@@ -148,6 +148,7 @@ button{cursor:pointer}
 .fiche .lk{background:none;border:0;color:var(--mute,#667);font:400 12px 'Source Sans 3',sans-serif;cursor:pointer;text-decoration:underline;padding:2px 4px}
 .fiche .jr td.more{text-align:center;padding:6px}.fiche .edrow td{padding:10px 12px;background:color-mix(in srgb,var(--c) 8%,transparent)}.fiche .edrow .frow{margin:8px 0}.fiche .edrow .go{display:flex;gap:8px;align-items:center}
 .fiche .chk{font-size:13px;display:flex;gap:6px;align-items:center;margin-top:4px}
+.la{margin:4px 0 12px;padding:12px 14px;border-radius:12px;border-left:5px solid var(--c);background:color-mix(in srgb,var(--c) 10%,var(--pan))}.la-h{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}.la-d{font:500 24px Outfit,sans-serif;margin:6px 0 2px;color:var(--ink)}.la-w{font-size:14.5px;color:var(--ink)}.la-n{font-size:14px;color:var(--ink)}.la-n small{color:var(--mute);font-size:12px}.la-f{margin-top:6px;font-size:12px;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -526,14 +527,14 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<script>window.BUILD='20261222131833';
+<script>window.BUILD='20261222132518';
 // Si une version plus récente est en ligne, on rafraîchit le cache du navigateur puis on recharge (une seule fois)
 fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(async j=>{if(j.v===window.BUILD||sessionStorage.getItem('vps-maj')===j.v)return;sessionStorage.setItem('vps-maj',j.v);
  await Promise.all(['./','index.html','donnees.js','config.js'].map(u=>fetch(u,{cache:'reload'}).catch(()=>0)));location.reload()}).catch(()=>{});
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261222131833"></script>
-<script src="donnees.js?v=20261222131833"></script>
+<script src="config.js?v=20261222132518"></script>
+<script src="donnees.js?v=20261222132518"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -679,7 +680,9 @@ const order=(a,b)=>(ALL.findIndex(x=>x.k===a.s)-ALL.findIndex(x=>x.k===b.s))||((
 const inY=r=>{const d=(r.j&&(r.j.Installation||r.j.PriseEnMain))||'';return d?d.slice(0,4):((r.y||[]).slice(-1)[0]||'')};
 const ubadge=r=>'<span class="ubadge" style="--u:'+UC(r)+'"><i></i>'+esc(UK(r))+'</span>';
 /* activité VidéoPrev lisible : quoi, qui, quand, et date du contrôle */
-const usrc=r=>{const m=(r.us||'').match(/^(connexion|playlist|média)\s+(\S+)(?:\s+«\s*(.*?)\s*»?)?$/);if(!m)return r.us||'';const w=m[1],e=m[2],t=m[3];return w==='connexion'?'Connexion de '+e:w==='playlist'?'Playlist « '+(t||'')+' » ('+e+')':'Média « '+(t||'')+' » déposé par '+e};
+const upar=r=>{const p=(r.us||'').split(' · ');if(p.length>=3)return{w:p[0],n:p[1],e:p.slice(2).join(' · ')};const m=(r.us||'').match(/^(connexion|playlist|média)\s+(\S+)(?:\s+«\s*(.*?)\s*»?)?$/);return m?{w:m[1][0].toUpperCase()+m[1].slice(1)+(m[3]?' « '+m[3]+' »':''),n:'',e:m[2]}:{w:r.us||'',n:'',e:''}};
+const lastAct=r=>{const u=upar(r);return '<div class="la" style="--c:'+UC(r)+'"><div class="la-h"><span>Dernière activité sur VidéoPrev</span>'+ubadge(r)+'</div>'+(r.ud?'<div class="la-d">'+fr(r.ud)+'</div><div class="la-w"><b>'+esc(u.w)+'</b></div><div class="la-n">'+esc(u.n||'—')+(u.e?' <small>'+esc(u.e)+'</small>':'')+'</div>':'<div class="la-d">'+(UK(r)==='Sans compte'?'Aucun compte':'Aucune activité')+'</div>')+'<div class="la-f">'+(r.uc!==''?r.uc+' compte'+(r.uc>1?'s':'')+' rattaché'+(r.uc>1?'s':'')+' · ':'')+(r.uk?'vérifié le '+fr(r.uk):'jamais vérifié')+'</div></div>'};
+const usrc=r=>{const u=upar(r);return u.w+(u.n?' par '+u.n:'')};
 const uline=r=>(r.ud?usrc(r)+' le '+fr(r.ud):UK(r)==='Sans compte'?'aucun compte actif':'aucune activité')+(r.uk?' · contrôle du '+fr(r.uk):' · non contrôlé');
 const rowI=r=>'<button class="row'+(r.i===SEL?' sel':'')+'" data-i="'+r.i+'" style="--c:'+(isT(r)?UC(r):r.p==='Inscription'?'var(--s2)':'var(--s4)')+'"><span class="n">'+esc(r.t)+'</span><span class="st"><b>'+ubadge(r)+'</b>'+(r.ud?fr(r.ud):'')+'</span><small>'+[r.c,r.d,r.p].filter(Boolean).map(esc).join(' · ')+'</small></button>';
 /* raccourcis usage réel (vue Installations) : un clic filtre la carte, « Carences » = tout sauf Actif */
@@ -796,7 +799,7 @@ $('#zin').onclick=()=>zoom(1/1.5);$('#zout').onclick=()=>zoom(1.5);$('#zfit').on
 const lieuxSec=r=>r.lieux&&r.lieux.length?'<div class="sec"><h4>Lieux de diffusion <span class="mute" style="font-size:13px">'+r.lieux.length+' lieu'+(r.lieux.length>1?'x':'')+' · '+r.lieux.reduce((a,l)=>a+(+l.ne||0),0)+' écrans</span></h4><div style="font-size:13px;display:grid;gap:3px">'+r.lieux.map(l=>'<div'+(l.actif?'':' class="mute"')+'><b style="font-weight:600">'+esc(l.c)+'</b> · '+esc(l.n)+' <span class="mute">'+esc(l.a)+(l.ne?' · '+l.ne:'')+'</span></div>').join('')+'</div></div>':'';
 function openBub(){const r=D.find(x=>x.i===SEL);if(!r){closeBub();return}
  bub.style.setProperty('--c',MM==='ins'?(isT(r)?UC(r):r.p==='Inscription'?'var(--s2)':'var(--s4)'):col(r.s));
- if(MM==='ins'){bub.innerHTML='<div class="hd"><div class="ht"><h3>'+esc(r.t)+'</h3><div class="m">'+sub(r)+'</div></div><div class="hr"><button class="open" data-i="'+r.i+'">Fiche <span aria-hidden="true">→</span></button></div><button class="x" aria-label="Fermer">×</button></div><dl><dt>Usage réel</dt><dd>'+ubadge(r)+'</dd><dt>Dernière activité</dt><dd>'+(r.ud?fr(r.ud)+'<span class="ln">'+esc(usrc(r))+'</span>':(UK(r)==='Sans compte'?'aucun compte actif':'aucune activité'))+'</dd><dt>Comptes actifs</dt><dd>'+(r.uc===''?'—':r.uc)+'</dd><dt>Contrôle</dt><dd>'+(r.uk?fr(r.uk)+'<span class="ln">export VidéoPrev, mis à jour par Claude</span>':'non contrôlé')+'</dd><dt>Étape</dt><dd>'+esc(r.s)+'</dd>'+'<dt>Écrans</dt><dd>'+(r.ne||'—')+'</dd><dt>Parcours</dt><dd>'+esc(r.p)+'</dd><dt>Installation</dt><dd>'+(r.j&&r.j.Installation?fr(r.j.Installation):'—')+'</dd><dt>Prise en main</dt><dd>'+(r.j&&r.j.PriseEnMain?fr(r.j.PriseEnMain):'—')+'</dd><dt>Prestataire</dt><dd>'+esc(r.pr||'—')+'</dd><dt>Années</dt><dd>'+esc((r.y||[]).join(', ')||'—')+'</dd></dl>'+lieuxSec(r);showBub();return}
+ if(MM==='ins'){bub.innerHTML='<div class="hd"><div class="ht"><h3>'+esc(r.t)+'</h3><div class="m">'+sub(r)+'</div></div><div class="hr"><button class="open" data-i="'+r.i+'">Fiche <span aria-hidden="true">→</span></button></div><button class="x" aria-label="Fermer">×</button></div>'+lastAct(r)+'<dl><dt>Étape</dt><dd>'+esc(r.s)+'</dd>'+'<dt>Écrans</dt><dd>'+(r.ne||'—')+'</dd><dt>Parcours</dt><dd>'+esc(r.p)+'</dd><dt>Installation</dt><dd>'+(r.j&&r.j.Installation?fr(r.j.Installation):'—')+'</dd><dt>Prise en main</dt><dd>'+(r.j&&r.j.PriseEnMain?fr(r.j.PriseEnMain):'—')+'</dd><dt>Prestataire</dt><dd>'+esc(r.pr||'—')+'</dd><dt>Années</dt><dd>'+esc((r.y||[]).join(', ')||'—')+'</dd></dl>'+lieuxSec(r);showBub();return}
  const jl=r.sv.slice(0,4).map(l=>{const m=l.match(/^(\d\d\/\d\d\/\d\d)\s*:\s*(.*)$/);const t=m?m[2]:l;const ic=(t.match(ICR)||[])[1];return '<div class="e"><div class="h"><span class="i">'+(ic?TI(ICO[ic]):TI('pencil'))+'</span><span class="d">'+esc(m?m[1]:'')+'</span></div><div class="t">'+esc(ic?t.replace(ICR,''):t)+'</div></div>'}).join('');
  bub.innerHTML='<div class="hd"><div class="ht"><h3>'+esc(r.t)+'</h3><div class="m">'+sub(r)+'</div></div><div class="hr"><button class="open" data-i="'+r.i+'">Fiche <span aria-hidden="true">→</span></button><div class="tg"><span class="tag" style="--c:'+col(r.s)+'"><i></i>'+esc(short(r.s))+'</span>'+'</div></div><button class="x" aria-label="Fermer">×</button></div>'+
  '<dl><dt>Qui a la main</dt><dd>'+(whoTxt(r)||'—')+'</dd><dt>Relance</dt><dd>'+relS(r)+'</dd><dt>Contact</dt><dd>'+NM(r.ct)+'</dd>'+'<dt>Chargé ARS</dt><dd>'+(r.ars?NM(r.ars):'<span class="vide">À renseigner</span>')+'</dd>'+'</dl>'+
