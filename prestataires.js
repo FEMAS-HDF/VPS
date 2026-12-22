@@ -73,33 +73,23 @@
   const ligne = (a, b, c, s, w, op, dash) => '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '" stroke="' + c + '" stroke-width="' + (s * w).toFixed(2) + '" opacity="' + op + '"' + (dash ? ' stroke-dasharray="' + (s * 4).toFixed(1) + ' ' + (s * 3).toFixed(1) + '"' : '') + ' pointer-events="none"/>';
   const court = t => t.split(/ [–-] /)[0].replace(/^Maison de santé/, 'MSP');
   function site(s, q, sc, big, nom) {
-    const Q = s.qui.slice().sort((a, b) => (b.i === SEL) - (a.i === SEL)), c1 = Q[0] ? teinte(Q[0]) : VERT, c2 = Q[1] && SEL == null ? teinte(Q[1]) : '#fff';
-    const hi = FOC === s.r.i, r = big ? 9.5 : 4.2;
+    const Q = s.qui.slice().sort((a, b) => (b.i === SEL || b.i === HOV) - (a.i === SEL || a.i === HOV)), c1 = Q[0] ? teinte(Q[0]) : VERT, c2 = Q[1] && SEL == null && HOV == null ? teinte(Q[1]) : '#fff';
+    const hi = FOC === s.r.i, r = big === 2 ? 7.5 : big ? 9.5 : 4.2;
     return '<g class="psite" data-i="' + s.r.i + '" data-t="' + esc(q.t) + '" transform="translate(' + q.x + ' ' + q.y + ') scale(' + (sc * (hi ? 1.35 : 1)).toFixed(3) + ')"><circle r="' + r + '" fill="' + c1 + '" stroke="' + (hi ? 'var(--ink)' : c2) + '" stroke-width="' + (big ? 1.7 : 1.2) + '"/>' +
-      (big && q.n ? '<text y="3.8" text-anchor="middle" font-size="11" font-weight="600" font-family="Source Sans 3,sans-serif" fill="' + '#fff' + '">' + q.n + '</text>' : '') + (nom ? txt(nom === true ? 13 : nom[0], nom === true ? 4 : nom[1], court(s.r.t), 12.5) : '') + '</g>';
+      (big && big !== 2 && q.n ? '<text y="3.8" text-anchor="middle" font-size="11" font-weight="600" font-family="Source Sans 3,sans-serif" fill="' + '#fff' + '">' + q.n + '</text>' : '') + (nom ? txt(nom === true ? 13 : nom[0], nom === true ? 4 : nom[1], court(s.r.t), 12.5) : '') + '</g>';
   }
-  /* ---------- repères des prestataires : une plaquette (nombre + logo, ou nom à défaut), sans chevauchement ---------- */
+  /* ---------- repères des prestataires : un carré à la couleur du prestataire ; son logo et son nom sont à côté, dans la liste et la fiche, jamais sur la carte ---------- */
   const PAL = ['#1F5FE0', '#C2570C', '#0C8F8B', '#7650C8', '#B23A2B', '#3E8A10', '#2790C9', '#8A6A1F'];
   const cv = document.createElement('canvas').getContext('2d');
   const larg = (t, f) => { cv.font = f; return cv.measureText(t).width };
   const NOMF = "500 14px 'Source Sans 3',sans-serif";
   const teinte = p => p.col || JAUNE;
   const logo = p => /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(p.lg || '') ? p.lg : '';
-  const RAT = {}; // proportions des logos, mesurées une fois chargés
-  function ratio(p) { const u = logo(p); if (!u) return 0; if (!(u in RAT)) { RAT[u] = 0; const im = new Image(); im.onload = () => { RAT[u] = Math.min(3.4, Math.max(.8, im.width / im.height)); dessiner() }; im.src = u } return RAT[u] }
-  const HP = 30; // hauteur d'une plaquette, en pixels
-  function gabarit(p) {
-    const n = p.L.length, q = ratio(p), k = n > 9 ? 32 : 25, ic = q && q < 1.3, li = q * (HP - 6), w = ic ? li + larg(p.n, NOMF) + 20 : q ? li + 10 : larg(p.n, NOMF) + 16;
-    return { r: n ? 5.5 : 4.5, k: n ? k : 0, w: (n ? k : 0) + w, h: n || q ? HP : 20, q, ic, li, plaq: n || q };
-  }
-  const symbole = (p, g, hi) => '<circle r="' + (g.r + (hi ? 1.5 : 0)) + '" fill="' + (p.L.length ? teinte(p) : 'var(--pan)') + '" stroke="' + (p.L.length ? 'var(--pan)' : hi ? 'var(--ink)' : 'var(--mute)') + '" stroke-width="1.8"/>';
-  function nomSvg(p, g, x, y, hi) { // x, y : coin haut gauche
-    const n = p.L.length, c = teinte(p), k = g.k;
-    if (!g.plaq) return '<text x="' + (x + 8) + '" y="' + (y + 15) + '" font-size="13" font-weight="' + (hi ? 500 : 400) + '" font-family="Source Sans 3,sans-serif" fill="var(--ink)" style="paint-order:stroke;stroke:var(--pan);stroke-width:4px">' + esc(p.n) + '</text>';
-    return '<rect x="' + x + '" y="' + y + '" width="' + g.w + '" height="' + HP + '" rx="7" fill="' + (g.q ? '#fff' : 'var(--pan)') + '" stroke="' + c + '" stroke-width="' + (hi ? 3 : 1.7) + '"/>' +
-      (n ? '<path d="M' + (x + 7) + ' ' + y + 'h' + (k - 7) + 'v' + HP + 'h-' + (k - 7) + 'a7 7 0 0 1 -7 -7v-' + (HP - 14) + 'a7 7 0 0 1 7 -7z" fill="' + c + '"/><text x="' + (x + k / 2) + '" y="' + (y + 21) + '" text-anchor="middle" font-size="17" font-weight="600" font-family="Outfit,sans-serif" fill="#fff">' + n + '</text>' : '') +
-      (g.q ? '<image href="' + logo(p) + '" x="' + (x + k + 5) + '" y="' + (y + 3) + '" width="' + g.li + '" height="' + (HP - 6) + '"/>' : '') + (!g.q || g.ic ? '<text x="' + (x + k + (g.ic ? g.li + 10 : 8)) + '" y="' + (y + 19.8) + '" font-size="14" font-weight="500" font-family="Source Sans 3,sans-serif" fill="' + (g.q ? '#16181C' : 'var(--ink)') + '">' + esc(p.n) + '</text>' : '');
-  }
+  const gabarit = p => ({ r: 7, w: larg(p.n, NOMF) + 8, h: 18 });
+  // Épingle = implantation du prestataire, la pointe sur l'adresse ; les ronds = les structures où il est allé
+  const EPG = 'M0 0C-2-6-11-11-11-21a11 11 0 1 1 22 0c0 10-9 15-11 21z';
+  const symbole = (p, g, hi) => { const n = p.L.length, k = (n ? .82 : .55) * (hi ? 1.45 : 1), c = n ? teinte(p) : 'var(--mute)';
+    return '<circle r="7" fill="transparent"/><g transform="scale(' + k.toFixed(2) + ')" style="filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.4))"><path d="' + EPG + '" fill="' + (n ? c : 'var(--pan)') + '" stroke="' + (hi ? 'var(--ink)' : n ? '#fff' : c) + '" stroke-width="' + (n ? 1.6 : 2.4) + '"/><circle cy="-21" r="4.6" fill="' + (n ? '#fff' : c) + '"/></g>' };
   // Place symboles et noms : les plus actifs d'abord, chacun essaie plusieurs positions, un trait relie le nom s'il est écarté
   const ecran = (o, sc) => [(o.x - VB[0] - VB[2] / 2) / sc, (o.y - VB[1] - VB[3] / 2) / sc];
   const pastille = (o, sc, r) => { const [x, y] = ecran(o, sc); return [x - r, y - r, x + r, y + r, null] };
@@ -108,18 +98,18 @@
     const O = L.filter(p => p.o).sort((a, b) => (b.i === SEL) - (a.i === SEL) || (b.i === HOV) - (a.i === HOV) || b.L.length - a.L.length);
     const B = (opt.evite || []).slice(), out = [];
     const bx = svg().getBoundingClientRect(), x0 = VB[0] + VB[2] / 2, y0 = VB[1] + VB[3] / 2, W = bx.width / 2, H = bx.height / 2;
-    O.forEach(p => { const g = p.g = gabarit(p), X1 = p.X = (p.o.x - x0) / sc, Y1 = p.Y = (p.o.y - y0) / sc; B.push([X1 - g.r, Y1 - g.r, X1 + g.r, Y1 + g.r, p]) });
+    O.forEach(p => { const g = p.g = gabarit(p), X1 = p.X = (p.o.x - x0) / sc, Y1 = p.Y = (p.o.y - y0) / sc; B.push([X1 - 9, Y1 - (p.L.length ? 27 : 18), X1 + 9, Y1 + 4, p]) });
     const nE = (opt.evite || []).length; // les nE premiers obstacles sont les points des structures : recouverts en dernier recours
     const libre = (b, p, tout) => !B.some((o, k) => o[4] !== p && (tout || k >= nE) && b[0] < o[2] + 2 && b[2] > o[0] - 2 && b[1] < o[3] + 2 && b[3] > o[1] - 2) && b[0] > -W + 4 && b[2] < W - 4 && b[1] > -H + 4 && b[3] < H - 4;
-    O.forEach(p => { const g = p.g, hi = p.i === SEL || p.i === HOV, veut = hi || opt.noms(p); let pos = null;
+    O.forEach(p => { const g = p.g, hi = p.i === SEL || p.i === HOV, veut = opt.noms(p); let pos = null;
       if (veut) { const cand = [];
-        for (const d of [4, 16, 32, 50, 72, 98]) { const r = g.r + d; cand.push([r, -g.h / 2], [-r - g.w, -g.h / 2], [-g.w / 2, r], [-g.w / 2, -r - g.h], [r * .75, r * .75], [r * .75, -r * .75 - g.h], [-r * .75 - g.w, r * .75], [-r * .75 - g.w, -r * .75 - g.h]) }
+        for (const d of [4, 16, 32, 50, 72, 98]) { const r = g.r + d; cand.push([r, -g.h / 2 - 13], [-r - g.w, -g.h / 2 - 13], [-g.w / 2, r], [-g.w / 2, -r - g.h - 19], [r * .75, r * .75], [r * .75, -r * .75 - g.h], [-r * .75 - g.w, r * .75], [-r * .75 - g.w, -r * .75 - g.h]) }
         const va = tout => c => libre([p.X + c[0], p.Y + c[1], p.X + c[0] + g.w, p.Y + c[1] + g.h], p, tout);
-        pos = cand.slice(0, 32).find(va(true)) || cand.find(va(false)) || (hi ? cand[0] : null);
+        pos = cand.slice(0, 32).find(va(true)) || cand.find(va(false)) || null;
         if (pos) B.push([p.X + pos[0], p.Y + pos[1], p.X + pos[0] + g.w, p.Y + pos[1] + g.h, null]) }
       let t = '';
       if (pos) { const cx = Math.max(pos[0], Math.min(0, pos[0] + g.w)), cy = Math.max(pos[1], Math.min(0, pos[1] + g.h)); if (Math.hypot(cx, cy) > g.r + 6) t += '<line x1="0" y1="0" x2="' + cx + '" y2="' + cy + '" stroke="' + (p.L.length ? teinte(p) : 'var(--mute)') + '" stroke-width="1.4"/>' }
-      out.push('<g class="ppin" data-p="' + p.i + '" transform="translate(' + p.o.x + ' ' + p.o.y + ') scale(' + sc.toFixed(3) + ')" style="cursor:pointer" opacity="' + (opt.pale && !hi ? opt.pale : 1) + '">' + t + symbole(p, g, hi) + (pos ? nomSvg(p, g, pos[0], pos[1], hi) : '') + '</g>') });
+      out.push('<g class="ppin" data-p="' + p.i + '" transform="translate(' + p.o.x + ' ' + p.o.y + ') scale(' + sc.toFixed(3) + ')" style="cursor:pointer" opacity="' + (opt.pale && !hi ? opt.pale : 1) + '">' + t + symbole(p, g, hi) + (pos ? txt(pos[0] + 4, pos[1] + 14, p.n, 14, 500) : '') + '</g>') });
     if (opt.boites) opt.boites.push(...B);
     return out.reverse().join('');
   }
@@ -128,24 +118,30 @@
     const v = visibles(), ids = new Set(v.map(p => p.i)), sel = P.find(p => p.i === SEL), big = VB[2] < VB0[2] * .55; let h = '';
     if (T) {
       const top = v.slice(0, 5);
-      top.forEach((p, k) => { const c = p.T.a <= p.T.b ? p.o : p.T.s.c; h += ligne(T, c, k < 3 ? JAUNE : 'var(--mute)', sc, k < 3 ? 1.8 : 1, k < 3 ? .8 : .45, k > 2);
-        if (p.T.b < p.T.a && p.T.s) h += site(p.T.s, p.T.s.pts.slice().sort((a, b) => dist(a, T) - dist(b, T))[0], sc, true, big) });
+      top.forEach((p, k) => { const c = p.T.a <= p.T.b ? p.o : p.T.s.c; h += ligne(T, c, k < 3 ? TURQ : 'var(--mute)', sc, k < 3 ? 1.8 : 1, k < 3 ? .8 : .45, k > 2);
+        if (p.T.b < p.T.a && p.T.s) h += site(p.T.s, p.T.s.pts.slice().sort((a, b) => dist(a, T) - dist(b, T))[0], sc, 2, [12, 4]) });
       h = cercles(T, Math.max(5, ...top.slice(0, 3).map(p => p.T.m)), sc) + h;
-      { const b = svg().getBoundingClientRect(), tx = (T.x - VB[0] - VB[2] / 2) / sc, ty = (T.y - VB[1] - VB[3] / 2) / sc; h += poser(v, sc, { noms: p => top.includes(p), pale: 0, evite: [[tx - 12, ty - 24, tx + larg(T.n, NOMF) + 24, ty + 12, null]] }) }
+      { const b = svg().getBoundingClientRect(), tx = (T.x - VB[0] - VB[2] / 2) / sc, ty = (T.y - VB[1] - VB[3] / 2) / sc; h += poser(v, sc, { noms: p => top.slice(0, 3).includes(p), pale: 0, evite: [...top.filter(p => p.T.b < p.T.a && p.T.s).map(p => { const e = ecran(p.T.s.pts.slice().sort((a, b) => dist(a, T) - dist(b, T))[0], sc); return [e[0] - 8, e[1] - 9, e[0] + 16 + larg(court(p.T.s.r.t), NOMF), e[1] + 9, null] }), [tx - 12, ty - 24, tx + larg(T.n, NOMF) + 24, ty + 12, null]] }) }
       h += '<g transform="translate(' + T.x + ' ' + T.y + ') scale(' + sc.toFixed(3) + ')"><circle r="15" fill="' + TURQ + '" opacity=".25"/><circle r="8" fill="' + TURQ + '" stroke="#fff" stroke-width="2"/>' + txt(14, -8, T.n, 14, 600) + '</g>';
     } else if (sel) {
       if (sel.o && sel.k.max != null) h += cercles(sel.o, Math.max(4, sel.k.max), sc);
       sel.L.forEach(s => s.pts.forEach(q => { if (sel.o) h += ligne(sel.o, q, teinte(sel), sc, FOC === s.r.i ? 2.4 : 1.3, FOC === s.r.i ? 1 : .6) }));
             const pts = sel.L.flatMap(s => s.pts), B = [], evite = pts.map(q => pastille(q, sc, 10));
-      const plaque = sel.o ? poser([sel], sc, { noms: () => true, evite, boites: B }) : (B.push(...evite), '');
+      const plaque = sel.o ? poser([sel], sc, { noms: () => false, evite, boites: B }) : (B.push(...evite), '');
       sel.L.slice().sort((a, b) => (FOC === b.r.i) - (FOC === a.r.i)).map(s => s.pts.map((q, k) => { // nom de la structure seulement s'il a la place
         let nom = false; if (!k) { const [x, y] = ecran(q, sc), w = larg(court(s.r.t), "400 12.5px 'Source Sans 3',sans-serif") + 4;
           for (const [a, b] of [[13, 4], [-13 - w, 4], [-w / 2, 24], [-w / 2, -15]]) { const c = [x + a, y + b - 11, x + a + w, y + b + 4, null]; if (FOC === s.r.i || !B.some(o => touche(c, o))) { nom = [a, b]; B.push(c); break } } }
         return site(s, q, sc, true, nom) }).join('')).reverse().forEach(t => h += t);
       h = poser(v.filter(p => p !== sel), sc, { noms: () => false, pale: .35 }) + h + plaque;
     } else {
-      if (F.inst) S.filter(s => s.qui.some(p => ids.has(p.i))).forEach(s => { s.qui.filter(p => p.o && ids.has(p.i)).forEach(p => F.lien && s.pts.forEach(q => h += ligne(p.o, q, teinte(p), sc, p.i === HOV ? 2.6 : 1.1, HOV == null ? .45 : p.i === HOV ? 1 : .15))); s.pts.forEach(q => h += site(s, q, sc, false, false)) });
-      h += poser(v, sc, { noms: p => p.L.length || big, evite: F.inst ? S.flatMap(s => s.pts).map(q => pastille(q, sc, 4)) : [] });
+      const hov = P.find(p => p.i === HOV && ids.has(p.i));
+      if (F.inst) S.filter(s => s.qui.some(p => ids.has(p.i)) && !(hov && s.qui.includes(hov))).forEach(s => {
+        if (F.lien) s.qui.filter(p => p.o && ids.has(p.i)).forEach(p => s.pts.forEach(q => h += ligne(p.o, q, teinte(p), sc, 1.1, hov ? .1 : .45)));
+        const t = s.pts.map(q => site(s, q, sc, false, false)).join(''); h += hov ? '<g opacity=".22">' + t + '</g>' : t });
+      h += poser(v.filter(p => p !== hov), sc, { noms: () => false, pale: hov ? .3 : 0 });
+      if (hov) { const pts = hov.L.flatMap(s => s.pts.map(q => ({ s, q }))).sort((a, b) => a.q.y - b.q.y); // tout ce qui est à lui passe devant, en plus gros
+        if (hov.o) pts.forEach(e => h += ligne(hov.o, e.q, teinte(hov), sc, 2.8, .95));
+        h += pts.map(e => site(e.s, e.q, sc, 2, false)).join('') + poser([hov], sc, { noms: () => false }) }
     }
     $("#pdess").innerHTML = h;
   }
@@ -170,7 +166,13 @@
   const contact = p => [p.pn, p.nm].filter(Boolean).join(' ');
   function rang(p, k) {
     const d = T ? '<b>' + kmT(p.T.m) + '</b>' + (p.T.a <= p.T.b ? 'siège' : 'via ' + esc(court(p.T.s.r.t))) : p.L.length ? '<b>' + pl(p.L.length, 'structure') + '</b>' + (p.k.ec ? pl(p.k.ec, 'écran') : '') : '<b class="mute">—</b>aucune fiche';
-    return '<button class="row prow' + (p.i === SEL ? ' sel' : '') + '" data-p="' + p.i + '" style="--c:' + (T && k < 3 ? TURQ : p.L.length ? teinte(p) : 'var(--sS)') + '"><span class="n">' + esc(p.n) + badge(p) + '</span><span class="st">' + d + '</span><small>' + (esc([p.c, contact(p)].filter(Boolean).join(' · ')) || 'coordonnées à compléter') + (p.o ? '' : ' · <span class="vide">à localiser</span>') + '</small></button>';
+    return '<button class="row prow' + (p.i === SEL ? ' sel' : '') + '" data-p="' + p.i + '" style="--c:' + (p.L.length ? teinte(p) : 'var(--sS)') + '"><span class="n">' + (logo(p) ? '<img class="rlogo" src="' + logo(p) + '" alt="">' : '') + esc(p.n) + badge(p) + '</span><span class="st">' + d + '</span><small>' + (esc([p.c, contact(p)].filter(Boolean).join(' · ')) || 'coordonnées à compléter') + (p.o ? '' : ' · <span class="vide">à localiser</span>') + '</small></button>';
+  }
+  // Survol sur la carte : la carte du prestataire s'allume dans la liste, les autres s'effacent
+  function allumer() {
+    const L = $('#plist'); let r = null; L.classList.toggle('foc', HOV != null);
+    L.querySelectorAll('.prow').forEach(b => { const on = +b.dataset.p === HOV; b.classList.toggle('hov', on); if (on) r = b });
+    if (r) { const a = r.getBoundingClientRect(), b = L.getBoundingClientRect(); if (a.top < b.top || a.bottom > b.bottom) L.scrollTop += a.top - b.top - (b.height - a.height) / 2 }
   }
   function liste() {
     const v = visibles(), n = new Set(v.flatMap(p => p.L.map(s => s.r.i))).size;
@@ -237,7 +239,7 @@
   }
   let SUG = [];
   function viser(t) { T = t; $('#psug').hidden = true; $('#pnear').value = t ? t.n : ''; $('#pnx').hidden = !t; SEL = null; FOC = null; fiche(); liste(); $('#plist').scrollTop = 0; recadrer(); legende() }
-  const legende = () => { $('#pleg').innerHTML = T ? '<i class="q t"></i>équipe visée<b class="q n">3</b>prestataire et nombre de structures<i class="q v"></i>sa structure la plus proche' : '<b class="q n">3</b>prestataire et nombre de structures<i class="q v"></i>structure, à la couleur de son prestataire<i class="q o"></i>prestataire sans structure' };
+  const legende = () => { $('#pleg').innerHTML = T ? '<i class="q t"></i>équipe visée<i class="q k"></i>prestataire<i class="q v"></i>sa structure la plus proche' : '<i class="q k"></i>implantation du prestataire<i class="q v"></i>structure, à la couleur de son prestataire<i class="q o"></i>prestataire sans structure' };
 
   function monter() {
     $('#v-presta').innerHTML = '<div class="mapgrid" id="pgrid"><aside class="pan bub" id="pbub" hidden></aside><div class="mapbox" id="pbox"><svg id="psvg" aria-label="Carte des prestataires"><g id="pcom"></g><g id="pdep"></g><g id="pdess"></g></svg><div class="uchips" id="pcal"><button data-c="lien" aria-pressed="true" style="--u:var(--s3)"><i></i>Liens</button><button data-c="inst" aria-pressed="true" style="--u:var(--s6)"><i></i>Structures</button></div><div class="zoom"><button data-z="+" aria-label="Zoomer">+</button><button data-z="-" aria-label="Dézoomer">−</button><button data-z="0" aria-label="Recentrer">⤢</button></div><div class="mleg pleg" id="pleg"></div><div class="tip" id="ptip" hidden></div></div>' +
@@ -250,17 +252,18 @@
     s.addEventListener('pointermove', e => {
       if (drag && (drag.m || Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 4)) { if (!drag.m) try { s.setPointerCapture(drag.id) } catch (_) { } drag.m = true; s.classList.add('drag'); const k = scale(); VB = [drag.v[0] - (e.clientX - drag.x) * k, drag.v[1] - (e.clientY - drag.y) * k, VB[2], VB[3]]; s.setAttribute('viewBox', VB.join(' ')); tip.hidden = true; return }
       const pi = e.target.closest('.ppin'), si = e.target.closest('.psite'), co = e.target.closest('.com'); let t = '';
-      if (pi) { const p = P.find(p => p.i === +pi.dataset.p); t = p.n + (p.L.length ? ' · ' + pl(p.L.length, 'structure') : ' · aucune structure') }
+      if (pi) t = ''; // la fiche s'allume à côté, dans la liste
       else if (si) { const z = [...S, ...ORPH].find(z => z.r.i === +si.dataset.i); t = si.dataset.t + (z.r.ne ? ' · ' + pl(+z.r.ne, 'écran') : '') + ' · ' + z.qui.map(p => p.n).join(', ') }
       else if (co) t = G.com[co.dataset.c][0] + ' · cliquer pour chercher autour';
       const b = box.getBoundingClientRect(); tip.hidden = !t; if (t) { tip.textContent = t; tip.style.left = Math.min(Math.max(e.clientX - b.left, 110), b.width - 110) + 'px'; tip.style.top = (e.clientY - b.top) + 'px' }
-      const h = pi ? +pi.dataset.p : null; if (h !== HOV && !drag) { HOV = h; dessiner() }
+      let h = pi ? +pi.dataset.p : null; if (si) { const z = S.find(z => z.r.i === +si.dataset.i); h = z ? (z.qui.some(p => p.i === HOV) ? HOV : SEL == null && !T ? z.qui[0].i : null) : null }
+      if (h !== HOV && !drag) { HOV = h; dessiner(); allumer() }
     });
     s.addEventListener('pointerup', () => { const d = drag; drag = null; s.classList.remove('drag'); if (!d) return; if (d.m) { dessiner(); return }
       const pi = d.t.closest('.ppin'), si = d.t.closest('.psite'), co = d.t.closest('.com');
       if (pi) choisir(+pi.dataset.p); else if (si) { const z = S.find(z => z.r.i === +si.dataset.i); if (z) { if (!z.qui.some(p => p.i === SEL)) choisir(z.qui[0].i); FOC = z.r.i; fiche(); dessiner(); const l = $('#pbub .ph.on'); if (l) l.scrollIntoView({ block: 'center' }) } }
       else if (SEL != null) fermer(); else if (co) { const a = G.com[co.dataset.c]; viser({ n: a[0], x: a[2], y: a[3] }) } });
-    s.addEventListener('pointerleave', () => { tip.hidden = true; if (HOV != null) { HOV = null; dessiner() } });
+    s.addEventListener('pointerleave', () => { tip.hidden = true; if (HOV != null) { HOV = null; dessiner(); allumer() } });
     box.addEventListener('click', e => { const z = e.target.closest('[data-z]'), c = e.target.closest('[data-c]'); if (z) z.dataset.z === '0' ? recadrer() : zoom(z.dataset.z === '+' ? 1 / 1.5 : 1.5); if (c && c.tagName === 'BUTTON') { F[c.dataset.c] = !F[c.dataset.c]; c.setAttribute('aria-pressed', F[c.dataset.c]); dessiner() } });
     $('#plist').addEventListener('click', e => { const b = e.target.closest('.prow'); if (b) choisir(+b.dataset.p) });
     $('#plist').addEventListener('pointerover', e => { const b = e.target.closest('.prow'), h = b ? +b.dataset.p : null; if (h !== HOV) { HOV = h; dessiner() } });
