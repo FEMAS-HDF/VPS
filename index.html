@@ -149,6 +149,7 @@ button{cursor:pointer}
 .fiche .jr td.more{text-align:center;padding:6px}.fiche .edrow td{padding:10px 12px;background:color-mix(in srgb,var(--c) 8%,transparent)}.fiche .edrow .frow{margin:8px 0}.fiche .edrow .go{display:flex;gap:8px;align-items:center}
 .fiche .chk{font-size:13px;display:flex;gap:6px;align-items:center;margin-top:4px}
 .la{margin:4px 0 12px;padding:12px 14px;border-radius:12px;border-left:5px solid var(--c);background:color-mix(in srgb,var(--c) 10%,var(--pan))}.la-h{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}.la-d{font:500 24px Outfit,sans-serif;margin:6px 0 2px;color:var(--ink)}.la-w{font-size:14.5px;color:var(--ink)}.la-n{font-size:14px;color:var(--ink)}.la-n small{color:var(--mute);font-size:12px}.la-f{margin-top:6px;font-size:12px;color:var(--mute)}
+.la-c{margin-top:10px;padding-top:8px;border-top:1px solid color-mix(in srgb,var(--c) 30%,transparent)}.la-ct{font-size:12px;color:var(--mute);margin-bottom:4px}.la-a{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:3px 0;color:var(--ink)}.la-a b{font-weight:500}.la-a small{color:var(--mute);font-size:11.5px}.la-a>span:last-child{white-space:nowrap}.la-a.off{color:var(--mute)}.la-a.off b{font-weight:400}
 </style>
 </head>
 <body>
@@ -527,14 +528,14 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<script>window.BUILD='20261222132518';
+<script>window.BUILD='20261222133046';
 // Si une version plus récente est en ligne, on rafraîchit le cache du navigateur puis on recharge (une seule fois)
 fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(async j=>{if(j.v===window.BUILD||sessionStorage.getItem('vps-maj')===j.v)return;sessionStorage.setItem('vps-maj',j.v);
  await Promise.all(['./','index.html','donnees.js','config.js'].map(u=>fetch(u,{cache:'reload'}).catch(()=>0)));location.reload()}).catch(()=>{});
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261222132518"></script>
-<script src="donnees.js?v=20261222132518"></script>
+<script src="config.js?v=20261222133046"></script>
+<script src="donnees.js?v=20261222133046"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -681,7 +682,7 @@ const inY=r=>{const d=(r.j&&(r.j.Installation||r.j.PriseEnMain))||'';return d?d.
 const ubadge=r=>'<span class="ubadge" style="--u:'+UC(r)+'"><i></i>'+esc(UK(r))+'</span>';
 /* activité VidéoPrev lisible : quoi, qui, quand, et date du contrôle */
 const upar=r=>{const p=(r.us||'').split(' · ');if(p.length>=3)return{w:p[0],n:p[1],e:p.slice(2).join(' · ')};const m=(r.us||'').match(/^(connexion|playlist|média)\s+(\S+)(?:\s+«\s*(.*?)\s*»?)?$/);return m?{w:m[1][0].toUpperCase()+m[1].slice(1)+(m[3]?' « '+m[3]+' »':''),n:'',e:m[2]}:{w:r.us||'',n:'',e:''}};
-const lastAct=r=>{const u=upar(r);return '<div class="la" style="--c:'+UC(r)+'"><div class="la-h"><span>Dernière activité sur VidéoPrev</span>'+ubadge(r)+'</div>'+(r.ud?'<div class="la-d">'+fr(r.ud)+'</div><div class="la-w"><b>'+esc(u.w)+'</b></div><div class="la-n">'+esc(u.n||'—')+(u.e?' <small>'+esc(u.e)+'</small>':'')+'</div>':'<div class="la-d">'+(UK(r)==='Sans compte'?'Aucun compte':'Aucune activité')+'</div>')+'<div class="la-f">'+(r.uc!==''?r.uc+' compte'+(r.uc>1?'s':'')+' rattaché'+(r.uc>1?'s':'')+' · ':'')+(r.uk?'vérifié le '+fr(r.uk):'jamais vérifié')+'</div></div>'};
+const lastAct=r=>{const u=upar(r);return '<div class="la" style="--c:'+UC(r)+'"><div class="la-h"><span>Dernière activité sur VidéoPrev</span>'+ubadge(r)+'</div>'+(r.ud?'<div class="la-d">'+fr(r.ud)+'</div><div class="la-w"><b>'+esc(u.w)+'</b></div><div class="la-n">'+esc(u.n||'—')+(u.e?' <small>'+esc(u.e)+'</small>':'')+'</div>':'<div class="la-d">'+(UK(r)==='Sans compte'?'Aucun compte':'Aucune activité')+'</div>')+(r.ux?'<div class="la-c"><div class="la-ct">Comptes de la structure sur VidéoPrev ('+r.ux.split("\n").length+')</div>'+r.ux.split("\n").map(l=>{const q=l.split(' · ');const st=q.slice(2).join(' · ');const ok=/^dernière/.test(st);return '<div class="la-a'+(ok?'':' off')+'"><span><b>'+esc(q[0])+'</b> <small>'+esc(q[1]||'')+'</small></span><span>'+esc(st.replace('dernière connexion ',''))+'</span></div>'}).join('')+'</div>':'')+'<div class="la-f">'+(r.uk?'Vérifié le '+fr(r.uk)+' à partir des exports de la plateforme':'Jamais vérifié')+'</div></div>'};
 const usrc=r=>{const u=upar(r);return u.w+(u.n?' par '+u.n:'')};
 const uline=r=>(r.ud?usrc(r)+' le '+fr(r.ud):UK(r)==='Sans compte'?'aucun compte actif':'aucune activité')+(r.uk?' · contrôle du '+fr(r.uk):' · non contrôlé');
 const rowI=r=>'<button class="row'+(r.i===SEL?' sel':'')+'" data-i="'+r.i+'" style="--c:'+(isT(r)?UC(r):r.p==='Inscription'?'var(--s2)':'var(--s4)')+'"><span class="n">'+esc(r.t)+'</span><span class="st"><b>'+ubadge(r)+'</b>'+(r.ud?fr(r.ud):'')+'</span><small>'+[r.c,r.d,r.p].filter(Boolean).map(esc).join(' · ')+'</small></button>';

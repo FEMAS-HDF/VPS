@@ -47,7 +47,7 @@
       rel: jour(f.ProchaineRelance), ct: f.ContactPrincipal || '', ars: f.ChargeARS || '', pr: f.Prestataire || '',
       ne: f.NbEcrans != null ? f.NbEcrans : '', dv: f.MontantDevis != null ? f.MontantDevis : '',
       ao: f.ActionsOuvertes || '', ps: f.PointSituation || '',
-      un: f.UsageNiveau || '', ud: jour(f.UsageDerniereActivite), us: f.UsageSource || '', uc: f.UsageComptes != null ? f.UsageComptes : '', uk: jour(f.UsageControle),
+      un: f.UsageNiveau || '', ud: jour(f.UsageDerniereActivite), us: f.UsageSource || '', uc: f.UsageComptes != null ? f.UsageComptes : '', uk: jour(f.UsageControle), ux: f.UsageDetailComptes || '',
       id: f.Identifiant || f.FINESS || '', it: f.TypeIdentifiant || (f.FINESS ? 'FINESS' : ''),
       y: Array.isArray(f.AnneesAccomp) ? f.AnneesAccomp : (f.AnneesAccomp ? String(f.AnneesAccomp).split(/;#|,\s*/).filter(Boolean) : []),
       ns: s.lignes.length, sv: s.lignes.slice(0, 5), j: {},
