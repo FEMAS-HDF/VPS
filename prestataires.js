@@ -241,8 +241,16 @@
   function viser(t) { T = t; $('#psug').hidden = true; $('#pnear').value = t ? t.n : ''; $('#pnx').hidden = !t; SEL = null; FOC = null; fiche(); liste(); $('#plist').scrollTop = 0; recadrer(); legende() }
   const legende = () => { $('#pleg').innerHTML = T ? '<i class="q t"></i>équipe visée<i class="q k"></i>prestataire<i class="q v"></i>sa structure la plus proche' : '<i class="q k"></i>implantation du prestataire<i class="q v"></i>structure, à la couleur de son prestataire<i class="q o"></i>prestataire sans structure' };
 
+  // Affichage de départ de l'onglet, sans toucher au reste de l'appli
+  function reinit() {
+    cancelAnimationFrame(ANIM); Object.assign(F, { q: '', rc: new Set(), el: false, dj: false, lien: true, inst: true });
+    T = null; SEL = null; FOC = null; HOV = null; ED = false; MSG = ''; LOGO0 = false;
+    $('#pq').value = ''; $('#pnear').value = ''; $('#pnx').hidden = true; $('#psug').hidden = true;
+    document.querySelectorAll('#pcal [data-c]').forEach(b => b.setAttribute('aria-pressed', 'true'));
+    fiche(); liste(); allumer(); legende(); $('#plist').scrollTop = 0; vers([...VB0]);
+  }
   function monter() {
-    $('#v-presta').innerHTML = '<div class="mapgrid" id="pgrid"><aside class="pan bub" id="pbub" hidden></aside><div class="mapbox" id="pbox"><svg id="psvg" aria-label="Carte des prestataires"><g id="pcom"></g><g id="pdep"></g><g id="pdess"></g></svg><div class="uchips" id="pcal"><button data-c="lien" aria-pressed="true" style="--u:var(--s3)"><i></i>Liens</button><button data-c="inst" aria-pressed="true" style="--u:var(--s6)"><i></i>Structures</button></div><div class="zoom"><button data-z="+" aria-label="Zoomer">+</button><button data-z="-" aria-label="Dézoomer">−</button><button data-z="0" aria-label="Recentrer">⤢</button></div><div class="mleg pleg" id="pleg"></div><div class="tip" id="ptip" hidden></div></div>' +
+    $('#v-presta').innerHTML = '<div class="mapgrid" id="pgrid"><aside class="pan bub" id="pbub" hidden></aside><div class="mapbox" id="pbox"><svg id="psvg" aria-label="Carte des prestataires"><g id="pcom"></g><g id="pdep"></g><g id="pdess"></g></svg><div class="uchips" id="pcal"><button data-c="lien" aria-pressed="true" style="--u:var(--s3)"><i></i>Liens</button><button data-c="inst" aria-pressed="true" style="--u:var(--s6)"><i></i>Structures</button><button id="praz" title="Revenir à l\'affichage de départ de cet onglet">↺ Réinitialiser</button></div><div class="zoom"><button data-z="+" aria-label="Zoomer">+</button><button data-z="-" aria-label="Dézoomer">−</button><button data-z="0" aria-label="Recentrer">⤢</button></div><div class="mleg pleg" id="pleg"></div><div class="tip" id="ptip" hidden></div></div>' +
       '<aside class="pan side pside"><div class="pnear"><label for="pnear">Trouver un prestataire près de…</label><div class="pin1"><input type="search" id="pnear" placeholder="une équipe ou une commune" autocomplete="off"><button id="pnx" hidden>Effacer</button></div><div class="psug" id="psug" hidden></div></div><div class="lhead"><h3 id="plt"></h3><span class="mute" id="plh"></span><button class="lk" id="padd">+ Ajouter</button></div><input type="search" id="pq" placeholder="Rechercher un nom, une structure…" aria-label="Rechercher un prestataire"><div class="pchips" id="pchips"></div><div class="list" id="plist"></div></aside></div>';
     const G = X.geo(); $('#pcom').innerHTML = Object.entries(G.com).map(([c, a]) => '<path class="com" data-c="' + c + '" d="' + a[1] + '"/>').join(''); $('#pdep').innerHTML = Object.values(G.deps).map(d => '<path class="dep" d="' + d + '"/>').join('');
     const W = G.w * G.k, H = G.h * G.k; VB0 = [-W * .03, -H * .03, W * 1.06, H * 1.06]; VB = [...VB0]; ready = true; legende();
@@ -270,6 +278,7 @@
     $('#plist').addEventListener('pointerleave', () => { HOV = null; dessiner() });
     $('#pchips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const f = b.dataset.f; if (f === 'rc') F.rc.has(b.dataset.k) ? F.rc.delete(b.dataset.k) : F.rc.add(b.dataset.k); else F[f] = !F[f]; liste(); dessiner() });
     $('#pq').addEventListener('input', e => { F.q = e.target.value; liste(); dessiner() });
+    $('#praz').onclick = reinit;
     $('#padd').onclick = () => choisir(0);
     $('#pnear').addEventListener('input', e => { if (!e.target.value && T) viser(null); else suggestions(e.target.value) });
     $('#pnear').addEventListener('keydown', e => { if (e.key === 'Enter' && !$('#psug').hidden && SUG[0]) viser(SUG[0].v); if (e.key === 'Escape') $('#psug').hidden = true });
