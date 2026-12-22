@@ -586,15 +586,15 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<script>window.BUILD='20261222161723';
+<script>window.BUILD='20261222162202';
 // Si une version plus récente est en ligne, on rafraîchit le cache du navigateur puis on recharge (une seule fois)
 fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(async j=>{if(j.v===window.BUILD||sessionStorage.getItem('vps-maj')===j.v)return;sessionStorage.setItem('vps-maj',j.v);
  await Promise.all(['./','index.html','donnees.js','config.js','prestataires.js'].map(u=>fetch(u,{cache:'reload'}).catch(()=>0)));location.reload()}).catch(()=>{});
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261222161723"></script>
-<script src="donnees.js?v=20261222161723"></script>
-<script src="prestataires.js?v=20261222161723"></script>
+<script src="config.js?v=20261222162202"></script>
+<script src="donnees.js?v=20261222162202"></script>
+<script src="prestataires.js?v=20261222162202"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -727,7 +727,11 @@ const eur=n=>Math.round(n).toLocaleString('fr-FR')+' €';
 const moisJ=j=>j==null?'—':j<60?j+' j':(Math.round(j/30.4*10)/10).toString().replace('.',',')+' mois';
 const pc=(a,b)=>b?Math.round(a/b*100)+' %':'—';
 const HR=r=>r.s==='Hors Région';
-const accY=(r,y)=>!HR(r)&&((r.y||[]).includes(String(y))||Object.values(r.j||{}).some(d=>YR(d)===y));
+const actY=(r,y)=>(r.y||[]).includes(String(y))||Object.values(r.j||{}).some(d=>YR(d)===y);
+const accY=(r,y)=>!HR(r)&&actY(r,y); // toute fiche active dans l'année (accompagnées + inscriptions)
+const AJ=['VisioPresentation','VisiteSite'];
+const accF=(r,y)=>!HR(r)&&r.p!=='Inscription'&&actY(r,y)&&AJ.some(k=>r.j&&r.j[k]&&YR(r.j[k])<=y); // vraie équipe accompagnée : parcours Financé, au moins une visio ou une visite
+const insY=(r,y)=>!HR(r)&&r.p==='Inscription'&&actY(r,y);
 const jY=(r,k,y)=>YR(r.j&&r.j[k])===y;
 const miseServ=r=>(r.j&&(r.j.Installation||(r.p!=='Inscription'&&r.s==='6- Terminé'?r.j.PriseEnMain:'')))||'';
 const cpt=r=>{const a=[r.j&&r.j.PriseEnMain,r.j&&r.j.OuvertureDroits].filter(Boolean).sort();return a[0]||''}; // ouverture du compte = prise en main ou ouverture des droits
@@ -764,7 +768,7 @@ function gDelais(rows,y,W){W=W||640;const rh=26,L=Math.min(250,W*.42),R=60,H=row
  return '<svg viewBox="0 0 '+W+' '+H+'" class="gsv">'+GL+g+'</svg><div class="glg"><span><i style="--c:var(--s1)"></i>médiane '+y+'</span><span><i style="--c:var(--sS)"></i>toutes années</span></div>'}
 const dvd=r=>{const d=r.j&&(r.j.DevisRecu||r.j.AttestationEnvoyee||r.j.DepotDS);return YR(d)};
 function drawRA(){const y=RAY,cur=y===TODAY.getFullYear(),y0=2023;const RW=Math.max(320,($('#ra').clientWidth||1000)),WF=RW-34,WH=RW>1100?Math.floor((RW-12)/2)-34:WF;
- const ACC=D.filter(r=>accY(r,y)),FIN=ACC.filter(r=>r.p!=='Inscription'),INS=ACC.filter(r=>r.p==='Inscription');
+ const FIN=D.filter(r=>accF(r,y)),INS=D.filter(r=>insY(r,y)),ACC=D.filter(r=>accY(r,y));
  const n=(k,yy)=>D.filter(r=>!HR(r)&&jY(r,k,yy==null?y:yy)).length;
  const msY=yy=>D.filter(r=>!HR(r)&&YR(miseServ(r))===yy);
  const ms=msY(y),ecrY=ms.reduce((a,r)=>a+(+r.ne||0),0);
@@ -773,7 +777,8 @@ function drawRA(){const y=RAY,cur=y===TODAY.getFullYear(),y0=2023;const RW=Math.
  const nf=(k,yy)=>D.filter(r=>!HR(r)&&jY(r,k,yy==null?y:yy));
  const L1=(L,k)=>L.map(r=>({r,d:k?(typeof k==='function'?k(r):r.j&&r.j[k]):''}));
  const T=[
-  {l:'équipes accompagnées',v:ACC.length,c:RC.a,big:1,def:'Fiches hors région dont l\'année '+y+' est cochée (Années d\'accompagnement) ou dont au moins un jalon est daté de '+y+'.',ls:()=>L1(ACC)},
+  {l:'équipes accompagnées',v:FIN.length,c:RC.a,big:1,def:'Parcours Financé, hors région : au moins une visio ou une visite sur site (datée au plus tard en '+y+'), et une activité en '+y+' (année cochée ou jalon daté de '+y+').',ls:()=>L1(FIN)},
+  {l:'inscriptions spontanées',v:INS.length,c:RC.b,on:y>=2026,off:'parcours Inscription depuis 2026',def:'Parcours Inscription, hors région, actives en '+y+' (année cochée ou jalon daté de '+y+'). Ce ne sont pas des accompagnements.',ls:()=>L1(INS)},
   {l:'nouvelles demandes (primo-contact)',v:n('PrimoContact'),c:RC.b,def:'Fiches hors région avec un jalon « Primo contact » daté de '+y+'.',ls:()=>L1(nf('PrimoContact'),'PrimoContact')},
   {k:'p',l:'en file active aujourd\'hui',v:D.filter(r=>r.act).length,c:RC.b,on:cur,off:'année en cours seulement',def:'Fiches aux étapes Projet à Mise en œuvre, aujourd\'hui.',ls:()=>L1(D.filter(r=>r.act))},
   {l:'visios de présentation',v:n('VisioPresentation'),c:RC.b,def:'Jalon « Visio de présentation » daté de '+y+'.',ls:()=>L1(nf('VisioPresentation'),'VisioPresentation')},
@@ -791,10 +796,10 @@ function drawRA(){const y=RAY,cur=y===TODAY.getFullYear(),y0=2023;const RW=Math.
  const NAT={a:['dans l\'année','effectif de l\'année '+y+' seulement'],c:['cumul','cumul depuis le début, au 31/12/'+y],p:['photo du jour','état au '+fr(TODAY)+', ne dépend pas de l\'année']};
  const tile=t=>{const on=t.on!==false,k=NAT[t.k||'a'];return '<div class="rt1'+(on?'':' off')+(t.big?' big':'')+(RAS===t.l?' sel':'')+'" data-t="'+esc(t.l)+'" role="button" tabindex="0" title="'+esc(t.def||'')+'" style="--c:'+t.c+'"><em class="nat n'+(t.k||'a')+'" title="'+k[1]+'">'+k[0]+'</em><b>'+(on?t.v:'—')+'</b><span>'+t.l+'</span>'+(on?'':'<small>'+t.off+'</small>')+'</div>'};
  const b1='<div class="pan rab full ac"><div class="rbh"><h3>Accord-cadre ARS</h3><span class="sub">indicateurs du tableau du rapport d\'activité '+y+(cur?' · à date du '+fr(TODAY):'')+'</span></div><div class="rk1">'+T.map(tile).join('')+'</div>'+radet(T,y)+
-  '<p class="note"><b>Dans l\'année</b> = effectif de '+y+' seul, comparable d\'une année à l\'autre · <b>cumul</b> = total depuis le début · <b>photo du jour</b> = état actuel. Accompagnée = année cochée sur la fiche ou jalon daté de '+y+'. Compte ouvert = prise en main ou ouverture des droits. Hors région exclues, sauf la dernière brique.</p></div>';
+  '<p class="note"><b>Dans l\'année</b> = effectif de '+y+' seul, comparable d\'une année à l\'autre · <b>cumul</b> = total depuis le début · <b>photo du jour</b> = état actuel. Équipe accompagnée = parcours Financé avec au moins une visio ou une visite ; les inscriptions spontanées sont comptées à part. Compte ouvert = prise en main ou ouverture des droits. Hors région exclues, sauf la dernière brique.</p></div>';
  // évolution
  const yN=TODAY.getFullYear(),ys=[];for(let k=y0;k<=Math.max(2027,yN);k++)ys.push(k);const fut=k=>k>yN;
- const ev=[{l:'équipes accompagnées',c:RC.a,v:ys.map(k=>fut(k)?null:D.filter(r=>accY(r,k)).length)},{l:'nouvelles demandes',c:RC.b,v:ys.map(k=>fut(k)?null:n('PrimoContact',k))},{l:'visites sur site',c:RC.c,v:ys.map(k=>fut(k)?null:n('VisiteSite',k))},{l:'mises en service',c:RC.d,v:ys.map(k=>fut(k)?null:msY(k).length)},{l:'écrans mis en service',c:'var(--ink)',dash:1,v:ys.map(k=>fut(k)?null:msY(k).reduce((a,r)=>a+(+r.ne||0),0))}];
+ const ev=[{l:'équipes accompagnées',c:RC.a,v:ys.map(k=>fut(k)?null:D.filter(r=>accF(r,k)).length)},{l:'inscriptions spontanées',c:'var(--sP)',dash:1,v:ys.map(k=>fut(k)?null:D.filter(r=>insY(r,k)).length)},{l:'nouvelles demandes',c:RC.b,v:ys.map(k=>fut(k)?null:n('PrimoContact',k))},{l:'visites sur site',c:RC.c,v:ys.map(k=>fut(k)?null:n('VisiteSite',k))},{l:'mises en service',c:RC.d,v:ys.map(k=>fut(k)?null:msY(k).length)},{l:'écrans mis en service',c:'var(--ink)',dash:1,v:ys.map(k=>fut(k)?null:msY(k).reduce((a,r)=>a+(+r.ne||0),0))}];
  const bEv='<div class="pan rab full"><div class="rbh"><h3>Évolution '+y0+' – '+ys[ys.length-1]+'</h3><span class="sub">effectifs de chaque année, sans cumul · '+y+' en surbrillance · survol d\'un point : la valeur</span></div>'+gLines(ys.map(String),ev,{w:WF,h:280,cur:ys.indexOf(y)})+'</div>';
  // activité mensuelle
  const mo=k=>MOIS.map((_,m)=>D.filter(r=>!HR(r)&&r.j&&r.j[k]&&YR(r.j[k])===y&&+r.j[k].slice(5,7)===m+1).length);
@@ -815,9 +820,9 @@ function drawRA(){const y=RAY,cur=y===TODAY.getFullYear(),y0=2023;const RW=Math.
  // parcours
  const FN=[['PrimoContact','Primo contact'],['VisioPresentation','Visio'],['VisiteSite','Visite sur site'],['DevisRecu','Devis reçu'],['AttestationEnvoyee','Attestation'],['DepotDS','Dépôt FIR'],['Installation','Installation'],['PriseEnMain','Prise en main']];
  const fv=FN.map(([k,l])=>({l,n:FIN.filter(r=>r.j&&r.j[k]).length})),f0=Math.max(1,FIN.length);
- const bPa='<div class="pan rab"><div class="rbh"><h3>Parcours et sorties</h3><span class="sub">'+ACC.length+' équipes accompagnées en '+y+' · '+FIN.length+' Financé, '+INS.length+' Inscription</span></div>'+
+ const bPa='<div class="pan rab"><div class="rbh"><h3>Parcours et sorties</h3><span class="sub">'+FIN.length+' équipes accompagnées en '+y+' (parcours Financé)</span></div>'+
   '<div class="fun">'+fv.map((x,i)=>'<span>'+x.l+'</span><span class="tr"><i style="width:'+(x.n/f0*100).toFixed(1)+'%;--c:'+[RC.b,RC.b,RC.c,RC.c,RC.d,RC.d,RC.a,RC.a][i]+'"></i></span><b>'+x.n+'</b><small>'+pc(x.n,FIN.length)+'</small>').join('')+'</div>'+
-  '<div class="rk2" style="margin-top:12px">'+K(ACC.filter(isT).length,'Terminé',RC.a)+K(ACC.filter(r=>r.act).length,'encore en cours',RC.b)+K(ACC.filter(r=>r.s==='Pépinière').length,'en Pépinière','var(--sP)')+K(ACC.filter(r=>r.s==='Sans suite').length,'sans suite','var(--sS)')+'</div>'+
+  '<div class="rk2" style="margin-top:12px">'+K(FIN.filter(isT).length,'Terminé',RC.a)+K(FIN.filter(r=>r.act).length,'encore en cours',RC.b)+K(FIN.filter(r=>r.s==='Pépinière').length,'en Pépinière','var(--sP)')+K(FIN.filter(r=>r.s==='Sans suite').length,'sans suite','var(--sS)')+'</div>'+
   '<p class="note">Entonnoir du parcours Financé : part des équipes accompagnées en '+y+' ayant atteint chaque jalon.</p></div>';
  // usage (photo du jour)
  const ug=UL.filter(x=>x.k!=='Non contrôlé'||term.some(r=>UK(r)===x.k)).map(x=>({l:x.k,n:term.filter(r=>UK(r)===x.k).length,c:x.c}));
@@ -826,7 +831,7 @@ function drawRA(){const y=RAY,cur=y===TODAY.getFullYear(),y0=2023;const RW=Math.
   '<p class="note">Le téléchargement de vidéos n\'est pas tracé par la plateforme.</p>':'<p class="note">La plateforme ne garde que la dernière connexion de chaque compte : impossible de reconstituer l\'usage d\'une année passée.</p>')+'</div>';
  // qualitatif
  const out=ACC.filter(r=>r.s==='Pépinière'||r.s==='Sans suite');
- const bQu='<div class="pan rab"><div class="rbh"><h3>Qualitatif · sorties</h3><span class="sub">'+out.length+' équipes accompagnées en '+y+' passées en Pépinière ou Sans suite</span></div><div class="qv">'+
+ const bQu='<div class="pan rab"><div class="rbh"><h3>Qualitatif · sorties</h3><span class="sub">'+out.length+' fiches actives en '+y+' (accompagnements et inscriptions) passées en Pépinière ou Sans suite</span></div><div class="qv">'+
   (out.length?out.sort((a,b)=>a.s.localeCompare(b.s)||a.t.localeCompare(b.t)).map(r=>'<button data-i="'+r.i+'" style="--c:'+(r.s==='Pépinière'?'var(--sP)':'var(--sS)')+'"><b>'+esc(r.t)+'</b><span class="tag2">'+esc(r.s)+'</span><br>'+esc((r.ps||r.sv[0]||'aucun motif écrit').slice(0,220))+'</button>').join(''):'<span class="mute">Aucune sortie</span>')+'</div>'+
   '<p class="note">Motif = point de situation, sinon dernière ligne du Suivi. Clic : ouvrir la fiche.</p></div>';
  // fiabilité
