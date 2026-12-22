@@ -526,14 +526,14 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<script>window.BUILD='20261222092211';
+<script>window.BUILD='20261222131559';
 // Si une version plus récente est en ligne, on rafraîchit le cache du navigateur puis on recharge (une seule fois)
 fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(async j=>{if(j.v===window.BUILD||sessionStorage.getItem('vps-maj')===j.v)return;sessionStorage.setItem('vps-maj',j.v);
  await Promise.all(['./','index.html','donnees.js','config.js'].map(u=>fetch(u,{cache:'reload'}).catch(()=>0)));location.reload()}).catch(()=>{});
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261222092211"></script>
-<script src="donnees.js?v=20261222092211"></script>
+<script src="config.js?v=20261222131559"></script>
+<script src="donnees.js?v=20261222131559"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -678,7 +678,10 @@ const card=r=>'<button class="card" data-i="'+r.i+'" style="--c:'+col(r.s)+'" ti
 const order=(a,b)=>(ALL.findIndex(x=>x.k===a.s)-ALL.findIndex(x=>x.k===b.s))||((b.rs==='late')-(a.rs==='late'))||a.t.localeCompare(b.t);
 const inY=r=>{const d=(r.j&&(r.j.Installation||r.j.PriseEnMain))||'';return d?d.slice(0,4):((r.y||[]).slice(-1)[0]||'')};
 const ubadge=r=>'<span class="ubadge" style="--u:'+UC(r)+'"><i></i>'+esc(UK(r))+'</span>';
-const rowI=r=>'<button class="row'+(r.i===SEL?' sel':'')+'" data-i="'+r.i+'" style="--c:'+(isT(r)?UC(r):r.p==='Inscription'?'var(--s2)':'var(--s4)')+'"><span class="n">'+esc(r.t)+'</span><span class="st"><b>'+(isT(r)?ubadge(r):(r.ne?r.ne+' écran'+(r.ne>1?'s':''):'écrans ?'))+'</b>'+esc(isT(r)?(r.ud?'dernière activité '+fr(r.ud):'aucune activité'):(inY(r)?'installé '+inY(r):''))+'</span><small>'+[r.c,r.d,r.p].filter(Boolean).map(esc).join(' · ')+'</small></button>';
+/* activité VidéoPrev lisible : quoi, qui, quand, et date du contrôle */
+const usrc=r=>{const m=(r.us||'').match(/^(connexion|playlist|média)\s+(\S+)(?:\s+«\s*(.*?)\s*»?)?$/);if(!m)return r.us||'';const w=m[1],e=m[2],t=m[3];return w==='connexion'?'Connexion de '+e:w==='playlist'?'Playlist « '+(t||'')+' » ('+e+')':'Média « '+(t||'')+' » déposé par '+e};
+const uline=r=>(r.ud?usrc(r)+' le '+fr(r.ud):UK(r)==='Sans compte'?'aucun compte actif':'aucune activité')+(r.uk?' · contrôle du '+fr(r.uk):' · non contrôlé');
+const rowI=r=>'<button class="row'+(r.i===SEL?' sel':'')+'" data-i="'+r.i+'" style="--c:'+(isT(r)?UC(r):r.p==='Inscription'?'var(--s2)':'var(--s4)')+'"><span class="n">'+esc(r.t)+'</span><span class="st"><b>'+ubadge(r)+'</b>'+esc(uline(r))+'</span><small>'+[r.c,r.d,r.p,isT(r)?'':short(r.s),(r.ne?r.ne+' écran'+(r.ne>1?'s':''):''),inY(r)?'installé '+inY(r):''].filter(Boolean).map(esc).join(' · ')+'</small></button>';
 /* raccourcis usage réel (vue Installations) : un clic filtre la carte, « Carences » = tout sauf Actif */
 function drawUchips(){const el=$('#uchips');el.hidden=MM!=='ins';if(el.hidden)return;const pool=base(['st','us']).filter(INST).filter(isT);const car=CAR.every(k=>F.us.has(k))&&F.us.size===CAR.length;
  el.innerHTML='<button class="car" data-u="car" aria-pressed="'+car+'"><i></i>Carences <b>'+pool.filter(r=>CAR.includes(UK(r))).length+'</b></button>'+UL.filter(x=>x.k!=='Non contrôlé'||pool.some(r=>UK(r)===x.k)).map(x=>'<button data-u="'+esc(x.k)+'" aria-pressed="'+(!car&&F.us.has(x.k))+'" style="--u:'+x.c+'" title="'+esc(x.d)+'"><i></i>'+esc(x.k)+' <b>'+pool.filter(r=>UK(r)===x.k).length+'</b></button>').join('')}
@@ -776,7 +779,7 @@ svg.addEventListener('pointermove',e=>{const b=box.getBoundingClientRect();
  if(drag&&(drag.moved||Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>4)){if(!drag.moved){try{svg.setPointerCapture(drag.id)}catch(_){}}drag.moved=true;svg.classList.add('drag');const s=scale();VB=[drag.v[0]-(e.clientX-drag.x)*s,drag.v[1]-(e.clientY-drag.y)*s,VB[2],VB[3]];svg.setAttribute('viewBox',VB.join(' '));tip.hidden=true;return}
  const pin=e.target.closest('.pin'),com=e.target.closest('.com');let t='';
  const lieu=e.target.closest('.lieu');if(lieu){const r=D.find(x=>x.i===SEL),l=r&&r.lieux&&r.lieux.filter(l=>LX(l)!=null)[+lieu.dataset.k];if(l)t=lieuTxt(l)}
- else if(pin){const r=D.find(x=>x.i==pin.dataset.i);t=r.t+' · '+(MM==='ins'?(isT(r)?'usage : '+UK(r)+(r.ud?' (dernière activité '+fr(r.ud)+')':''):(r.ne||'?')+' écran(s)'):short(r.s))}
+ else if(pin){const r=D.find(x=>x.i==pin.dataset.i);t=r.t+' · '+(MM==='ins'?'usage : '+UK(r)+' — '+uline(r):short(r.s))}
  else if(com&&com.dataset.d){const c=com.dataset.d,v=visMap().filter(r=>PX(r)!=null&&(r.d===c||(r.cp||'').startsWith(c)));t=GF.names[c]+' ('+c+')'+(v.length?' · '+(v.length===1?v[0].t:v.length+' fiches'):'')}
  else if(com){const c=com.dataset.c,a=G.com[c],v=visMap().filter(r=>r.cc===c);t=a[0]+' ('+c.slice(0,2)+')'+(v.length?' · '+(v.length===1?v[0].t:v.length+' fiches : '+v.slice(0,3).map(r=>r.t).join(', ')+(v.length>3?'…':'')):'')}
  if(t){tip.hidden=false;tip.textContent=t;tip.style.left=(e.clientX-b.left)+'px';tip.style.top=(e.clientY-b.top)+'px'}else tip.hidden=true});
@@ -793,7 +796,7 @@ $('#zin').onclick=()=>zoom(1/1.5);$('#zout').onclick=()=>zoom(1.5);$('#zfit').on
 const lieuxSec=r=>r.lieux&&r.lieux.length?'<div class="sec"><h4>Lieux de diffusion <span class="mute" style="font-size:13px">'+r.lieux.length+' lieu'+(r.lieux.length>1?'x':'')+' · '+r.lieux.reduce((a,l)=>a+(+l.ne||0),0)+' écrans</span></h4><div style="font-size:13px;display:grid;gap:3px">'+r.lieux.map(l=>'<div'+(l.actif?'':' class="mute"')+'><b style="font-weight:600">'+esc(l.c)+'</b> · '+esc(l.n)+' <span class="mute">'+esc(l.a)+(l.ne?' · '+l.ne:'')+'</span></div>').join('')+'</div></div>':'';
 function openBub(){const r=D.find(x=>x.i===SEL);if(!r){closeBub();return}
  bub.style.setProperty('--c',MM==='ins'?(isT(r)?UC(r):r.p==='Inscription'?'var(--s2)':'var(--s4)'):col(r.s));
- if(MM==='ins'){bub.innerHTML='<div class="hd"><div class="ht"><h3>'+esc(r.t)+'</h3><div class="m">'+sub(r)+'</div></div><div class="hr"><button class="open" data-i="'+r.i+'">Fiche <span aria-hidden="true">→</span></button></div><button class="x" aria-label="Fermer">×</button></div><dl>'+(isT(r)?'<dt>Usage réel</dt><dd>'+ubadge(r)+'</dd><dt>Dernière activité</dt><dd>'+(r.ud?fr(r.ud):'—')+(r.us?'<span class="ln">'+esc(r.us)+'</span>':'')+'</dd><dt>Comptes actifs</dt><dd>'+(r.uc===''?'—':r.uc)+'</dd><dt>Contrôle</dt><dd>'+(r.uk?fr(r.uk):'non contrôlé')+'</dd>':'')+'<dt>Écrans</dt><dd>'+(r.ne||'—')+'</dd><dt>Parcours</dt><dd>'+esc(r.p)+'</dd><dt>Installation</dt><dd>'+(r.j&&r.j.Installation?fr(r.j.Installation):'—')+'</dd><dt>Prise en main</dt><dd>'+(r.j&&r.j.PriseEnMain?fr(r.j.PriseEnMain):'—')+'</dd><dt>Prestataire</dt><dd>'+esc(r.pr||'—')+'</dd><dt>Années</dt><dd>'+esc((r.y||[]).join(', ')||'—')+'</dd></dl>'+lieuxSec(r);showBub();return}
+ if(MM==='ins'){bub.innerHTML='<div class="hd"><div class="ht"><h3>'+esc(r.t)+'</h3><div class="m">'+sub(r)+'</div></div><div class="hr"><button class="open" data-i="'+r.i+'">Fiche <span aria-hidden="true">→</span></button></div><button class="x" aria-label="Fermer">×</button></div><dl><dt>Usage réel</dt><dd>'+ubadge(r)+'</dd><dt>Dernière activité</dt><dd>'+(r.ud?fr(r.ud)+'<span class="ln">'+esc(usrc(r))+'</span>':(UK(r)==='Sans compte'?'aucun compte actif':'aucune activité'))+'</dd><dt>Comptes actifs</dt><dd>'+(r.uc===''?'—':r.uc)+'</dd><dt>Contrôle</dt><dd>'+(r.uk?fr(r.uk)+'<span class="ln">export VidéoPrev, mis à jour par Claude</span>':'non contrôlé')+'</dd><dt>Étape</dt><dd>'+esc(r.s)+'</dd>'+'<dt>Écrans</dt><dd>'+(r.ne||'—')+'</dd><dt>Parcours</dt><dd>'+esc(r.p)+'</dd><dt>Installation</dt><dd>'+(r.j&&r.j.Installation?fr(r.j.Installation):'—')+'</dd><dt>Prise en main</dt><dd>'+(r.j&&r.j.PriseEnMain?fr(r.j.PriseEnMain):'—')+'</dd><dt>Prestataire</dt><dd>'+esc(r.pr||'—')+'</dd><dt>Années</dt><dd>'+esc((r.y||[]).join(', ')||'—')+'</dd></dl>'+lieuxSec(r);showBub();return}
  const jl=r.sv.slice(0,4).map(l=>{const m=l.match(/^(\d\d\/\d\d\/\d\d)\s*:\s*(.*)$/);const t=m?m[2]:l;const ic=(t.match(ICR)||[])[1];return '<div class="e"><div class="h"><span class="i">'+(ic?TI(ICO[ic]):TI('pencil'))+'</span><span class="d">'+esc(m?m[1]:'')+'</span></div><div class="t">'+esc(ic?t.replace(ICR,''):t)+'</div></div>'}).join('');
  bub.innerHTML='<div class="hd"><div class="ht"><h3>'+esc(r.t)+'</h3><div class="m">'+sub(r)+'</div></div><div class="hr"><button class="open" data-i="'+r.i+'">Fiche <span aria-hidden="true">→</span></button><div class="tg"><span class="tag" style="--c:'+col(r.s)+'"><i></i>'+esc(short(r.s))+'</span>'+'</div></div><button class="x" aria-label="Fermer">×</button></div>'+
  '<dl><dt>Qui a la main</dt><dd>'+(whoTxt(r)||'—')+'</dd><dt>Relance</dt><dd>'+relS(r)+'</dd><dt>Contact</dt><dd>'+NM(r.ct)+'</dd>'+'<dt>Chargé ARS</dt><dd>'+(r.ars?NM(r.ars):'<span class="vide">À renseigner</span>')+'</dd>'+'</dl>'+
