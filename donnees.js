@@ -179,7 +179,7 @@
   function versPresta(id, f, ctx) {
     const u = v => v && v.Url ? v.Url : (v || '');
     const p = { i: +id, n: f.Title || '', pn: f.Prenom || '', nm: f.Nom || '', tel: f.Telephone || '', mail: f.Mail || '', web: u(f.SiteWeb), a: f.Adresse || '',
-      cp: f.CodePostal || '', c: f.Commune || '', la: f.Latitude ?? '', lo: f.Longitude ?? '', rc: f.Reco || '', el: f.Electricien || '', al: f.Alias || '', rm: f.Remarque || '' };
+      cp: f.CodePostal || '', c: f.Commune || '', la: f.Latitude ?? '', lo: f.Longitude ?? '', rc: f.Reco || '', el: f.Electricien || '', al: f.Alias || '', rm: f.Remarque || '', lg: f.Logo || '' };
     if (+p.la && +p.lo && ctx.P && ctx.P.hdf) { const [x, y] = projeter(ctx.P.hdf, +p.la, +p.lo); p.x = Math.round(x * 10) / 10; p.yy = Math.round(y * 10) / 10 }
     else if (p.c && ctx.idx && ctx.geo) { // sans GPS : centre de la commune
       const cand = ctx.idx[norm(p.c)] || [], cc = cand.find(c => c.startsWith(String(p.cp).slice(0, 2))) || (cand.length === 1 ? cand[0] : '');

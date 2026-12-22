@@ -5,7 +5,7 @@
   const JAUNE = 'var(--s3)', VERT = 'var(--s6)', TURQ = 'var(--s1)';
   let X = null, P = [], S = [], ORPH = [], SEL = null, FOC = null, HOV = null, T = null, ED = false, MSG = '';
   let VB0 = null, VB = null, ANIM = 0, drag = null, ready = false;
-  const F = { q: '', rc: new Set(), el: false, dj: false, aire: true, inst: true };
+  const F = { q: '', rc: new Set(), el: false, dj: false, lien: true, inst: true };
   const $ = s => document.querySelector(s);
   const sansAcc = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’`]/g, "'").toLowerCase();
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) * KM;
@@ -47,6 +47,7 @@
         med: ds.length ? ds[Math.floor((ds.length - 1) / 2)] : null, max: ds.length ? ds[ds.length - 1] : null };
     });
   }
+  const colorer = () => P.slice().sort((a, b) => b.L.length - a.L.length || a.n.localeCompare(b.n)).forEach((p, k) => p.col = p.L.length > 1 && k < PAL.length ? PAL[k] : '#6B7480');
   const proche = p => { // siège, ou installation la plus proche si elle est plus près
     const a = p.o ? dist(p.o, T) : Infinity, L = p.L.flatMap(s => s.pts.map(q => ({ s, k: dist(q, T) }))).filter(e => e.s.r.i !== T.i).sort((a, b) => a.k - b.k)[0];
     return { a, b: L ? L.k : Infinity, s: L && L.s, m: Math.min(a, L ? L.k : Infinity) };
@@ -62,28 +63,65 @@
   /* ---------- carte ---------- */
   const svg = () => $('#psvg');
   const scale = () => { const b = svg().getBoundingClientRect(); return Math.max(VB[2] / b.width, VB[3] / b.height) };
-  function hull(pts) {
-    const p = pts.slice().sort((a, b) => a.x - b.x || a.y - b.y); if (p.length < 3) return p;
-    const cr = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x), demi = l => { const h = []; l.forEach(q => { while (h.length > 1 && cr(h[h.length - 2], h[h.length - 1], q) <= 0) h.pop(); h.push(q) }); h.pop(); return h };
-    return [...demi(p), ...demi(p.slice().reverse())];
-  }
-  function aire(p, op) {
-    const pts = [...(p.o ? [p.o] : []), ...p.L.flatMap(s => s.pts)]; if (!pts.length || !p.L.length) return '';
-    const h = hull(pts); return '<path d="M' + h.map(q => q.x + ' ' + q.y).join('L') + 'Z" fill="' + JAUNE + '" stroke="' + JAUNE + '" stroke-width="' + (7 / KM).toFixed(0) + '" stroke-linejoin="round" stroke-linecap="round" opacity="' + op + '" pointer-events="none"/>';
+  // Cercles de distance autour d'un point : lecture directe des kilomètres, à la place d'une zone colorée
+  function cercles(o, max, sc) {
+    const pas = [5, 10, 20, 25, 50].find(k => max / k <= 2.6) || 50, N = Math.max(1, Math.min(3, Math.ceil(max / pas)));
+    return Array.from({ length: N }, (_, k) => { const km = pas * (k + 1), r = km / KM;
+      return '<circle cx="' + o.x + '" cy="' + o.y + '" r="' + r.toFixed(0) + '" fill="none" stroke="var(--mute)" stroke-width="' + (sc * 1.1).toFixed(2) + '" stroke-dasharray="' + (sc * 5).toFixed(1) + ' ' + (sc * 5).toFixed(1) + '" opacity=".6" pointer-events="none"/><g transform="translate(' + o.x + ' ' + (o.y - r).toFixed(1) + ') scale(' + sc.toFixed(3) + ')" pointer-events="none"><text y="4" text-anchor="middle" font-size="12.5" font-family="Source Sans 3,sans-serif" fill="var(--mute)" style="paint-order:stroke;stroke:var(--pan);stroke-width:5px">' + km + ' km</text></g>' }).join('');
   }
   const txt = (x, y, t, fs, w) => '<text x="' + x + '" y="' + y + '" font-size="' + fs + '" font-family="Source Sans 3,sans-serif" font-weight="' + (w || 400) + '" fill="var(--ink)" style="paint-order:stroke;stroke:var(--pan);stroke-width:3.5px">' + esc(t) + '</text>';
   const ligne = (a, b, c, s, w, op, dash) => '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '" stroke="' + c + '" stroke-width="' + (s * w).toFixed(2) + '" opacity="' + op + '"' + (dash ? ' stroke-dasharray="' + (s * 4).toFixed(1) + ' ' + (s * 3).toFixed(1) + '"' : '') + ' pointer-events="none"/>';
   const court = t => t.split(/ [–-] /)[0].replace(/^Maison de santé/, 'MSP');
   function site(s, q, sc, big, nom) {
-    const colle = s.qui.some(p => p.o && Math.hypot(p.o.x - q.x, p.o.y - q.y) < sc * 26); // siège tout proche : étiquette en dessous
+    const Q = s.qui.slice().sort((a, b) => (b.i === SEL) - (a.i === SEL)), c1 = Q[0] ? teinte(Q[0]) : VERT, c2 = Q[1] && SEL == null ? teinte(Q[1]) : '#fff';
     const hi = FOC === s.r.i, r = big ? 9.5 : 4.2;
-    return '<g class="psite" data-i="' + s.r.i + '" data-t="' + esc(q.t) + '" transform="translate(' + q.x + ' ' + q.y + ') scale(' + (sc * (hi ? 1.35 : 1)).toFixed(3) + ')"><circle r="' + r + '" fill="' + VERT + '" stroke="' + (hi ? 'var(--ink)' : '#fff') + '" stroke-width="' + (big ? 1.7 : 1.2) + '"/>' +
-      (big && q.n ? '<text y="3.8" text-anchor="middle" font-size="11" font-weight="600" font-family="Source Sans 3,sans-serif" fill="#0B1A06">' + q.n + '</text>' : '') + (nom ? txt(colle ? -8 : 13, colle ? 26 : 4, court(s.r.t), 12) : '') + '</g>';
+    return '<g class="psite" data-i="' + s.r.i + '" data-t="' + esc(q.t) + '" transform="translate(' + q.x + ' ' + q.y + ') scale(' + (sc * (hi ? 1.35 : 1)).toFixed(3) + ')"><circle r="' + r + '" fill="' + c1 + '" stroke="' + (hi ? 'var(--ink)' : c2) + '" stroke-width="' + (big ? 1.7 : 1.2) + '"/>' +
+      (big && q.n ? '<text y="3.8" text-anchor="middle" font-size="11" font-weight="600" font-family="Source Sans 3,sans-serif" fill="' + '#fff' + '">' + q.n + '</text>' : '') + (nom ? txt(nom === true ? 13 : nom[0], nom === true ? 4 : nom[1], court(s.r.t), 12.5) : '') + '</g>';
   }
-  function marque(p, sc, hi, nom) {
-    const n = p.L.length, r = n ? 11 : 7, z = sc * (hi ? 1.3 : 1);
-    return '<g class="ppin" data-p="' + p.i + '" transform="translate(' + p.o.x + ' ' + p.o.y + ') scale(' + z.toFixed(3) + ')" style="cursor:pointer;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))"><rect x="' + -r + '" y="' + -r + '" width="' + 2 * r + '" height="' + 2 * r + '" rx="' + (n ? 6 : 4) + '" fill="' + (n ? JAUNE : 'var(--pan)') + '" stroke="' + (hi ? 'var(--ink)' : n ? '#fff' : JAUNE) + '" stroke-width="1.8"/>' +
-      (n ? '<text y="4.4" text-anchor="middle" font-size="13" font-weight="600" font-family="Outfit,sans-serif" fill="#1A1200">' + n + '</text>' : '') + (nom ? txt(r + 5, 4.5, p.n, 13, hi ? 600 : 400) : '') + '</g>';
+  /* ---------- repères des prestataires : une plaquette (nombre + logo, ou nom à défaut), sans chevauchement ---------- */
+  const PAL = ['#1F5FE0', '#C2570C', '#0C8F8B', '#7650C8', '#B23A2B', '#3E8A10', '#2790C9', '#8A6A1F'];
+  const cv = document.createElement('canvas').getContext('2d');
+  const larg = (t, f) => { cv.font = f; return cv.measureText(t).width };
+  const NOMF = "500 14px 'Source Sans 3',sans-serif";
+  const teinte = p => p.col || JAUNE;
+  const logo = p => /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(p.lg || '') ? p.lg : '';
+  const RAT = {}; // proportions des logos, mesurées une fois chargés
+  function ratio(p) { const u = logo(p); if (!u) return 0; if (!(u in RAT)) { RAT[u] = 0; const im = new Image(); im.onload = () => { RAT[u] = Math.min(3.4, Math.max(.8, im.width / im.height)); dessiner() }; im.src = u } return RAT[u] }
+  const HP = 30; // hauteur d'une plaquette, en pixels
+  function gabarit(p) {
+    const n = p.L.length, q = ratio(p), k = n > 9 ? 32 : 25, ic = q && q < 1.3, li = q * (HP - 6), w = ic ? li + larg(p.n, NOMF) + 20 : q ? li + 10 : larg(p.n, NOMF) + 16;
+    return { r: n ? 5.5 : 4.5, k: n ? k : 0, w: (n ? k : 0) + w, h: n || q ? HP : 20, q, ic, li, plaq: n || q };
+  }
+  const symbole = (p, g, hi) => '<circle r="' + (g.r + (hi ? 1.5 : 0)) + '" fill="' + (p.L.length ? teinte(p) : 'var(--pan)') + '" stroke="' + (p.L.length ? 'var(--pan)' : hi ? 'var(--ink)' : 'var(--mute)') + '" stroke-width="1.8"/>';
+  function nomSvg(p, g, x, y, hi) { // x, y : coin haut gauche
+    const n = p.L.length, c = teinte(p), k = g.k;
+    if (!g.plaq) return '<text x="' + (x + 8) + '" y="' + (y + 15) + '" font-size="13" font-weight="' + (hi ? 500 : 400) + '" font-family="Source Sans 3,sans-serif" fill="var(--ink)" style="paint-order:stroke;stroke:var(--pan);stroke-width:4px">' + esc(p.n) + '</text>';
+    return '<rect x="' + x + '" y="' + y + '" width="' + g.w + '" height="' + HP + '" rx="7" fill="' + (g.q ? '#fff' : 'var(--pan)') + '" stroke="' + c + '" stroke-width="' + (hi ? 3 : 1.7) + '"/>' +
+      (n ? '<path d="M' + (x + 7) + ' ' + y + 'h' + (k - 7) + 'v' + HP + 'h-' + (k - 7) + 'a7 7 0 0 1 -7 -7v-' + (HP - 14) + 'a7 7 0 0 1 7 -7z" fill="' + c + '"/><text x="' + (x + k / 2) + '" y="' + (y + 21) + '" text-anchor="middle" font-size="17" font-weight="600" font-family="Outfit,sans-serif" fill="#fff">' + n + '</text>' : '') +
+      (g.q ? '<image href="' + logo(p) + '" x="' + (x + k + 5) + '" y="' + (y + 3) + '" width="' + g.li + '" height="' + (HP - 6) + '"/>' : '') + (!g.q || g.ic ? '<text x="' + (x + k + (g.ic ? g.li + 10 : 8)) + '" y="' + (y + 19.8) + '" font-size="14" font-weight="500" font-family="Source Sans 3,sans-serif" fill="' + (g.q ? '#16181C' : 'var(--ink)') + '">' + esc(p.n) + '</text>' : '');
+  }
+  // Place symboles et noms : les plus actifs d'abord, chacun essaie plusieurs positions, un trait relie le nom s'il est écarté
+  const ecran = (o, sc) => [(o.x - VB[0] - VB[2] / 2) / sc, (o.y - VB[1] - VB[3] / 2) / sc];
+  const pastille = (o, sc, r) => { const [x, y] = ecran(o, sc); return [x - r, y - r, x + r, y + r, null] };
+  const touche = (a, b) => a[0] < b[2] + 2 && a[2] > b[0] - 2 && a[1] < b[3] + 2 && a[3] > b[1] - 2;
+  function poser(L, sc, opt) {
+    const O = L.filter(p => p.o).sort((a, b) => (b.i === SEL) - (a.i === SEL) || (b.i === HOV) - (a.i === HOV) || b.L.length - a.L.length);
+    const B = (opt.evite || []).slice(), out = [];
+    const bx = svg().getBoundingClientRect(), x0 = VB[0] + VB[2] / 2, y0 = VB[1] + VB[3] / 2, W = bx.width / 2, H = bx.height / 2;
+    O.forEach(p => { const g = p.g = gabarit(p), X1 = p.X = (p.o.x - x0) / sc, Y1 = p.Y = (p.o.y - y0) / sc; B.push([X1 - g.r, Y1 - g.r, X1 + g.r, Y1 + g.r, p]) });
+    const nE = (opt.evite || []).length; // les nE premiers obstacles sont les points des structures : recouverts en dernier recours
+    const libre = (b, p, tout) => !B.some((o, k) => o[4] !== p && (tout || k >= nE) && b[0] < o[2] + 2 && b[2] > o[0] - 2 && b[1] < o[3] + 2 && b[3] > o[1] - 2) && b[0] > -W + 4 && b[2] < W - 4 && b[1] > -H + 4 && b[3] < H - 4;
+    O.forEach(p => { const g = p.g, hi = p.i === SEL || p.i === HOV, veut = hi || opt.noms(p); let pos = null;
+      if (veut) { const cand = [];
+        for (const d of [4, 16, 32, 50, 72, 98]) { const r = g.r + d; cand.push([r, -g.h / 2], [-r - g.w, -g.h / 2], [-g.w / 2, r], [-g.w / 2, -r - g.h], [r * .75, r * .75], [r * .75, -r * .75 - g.h], [-r * .75 - g.w, r * .75], [-r * .75 - g.w, -r * .75 - g.h]) }
+        const va = tout => c => libre([p.X + c[0], p.Y + c[1], p.X + c[0] + g.w, p.Y + c[1] + g.h], p, tout);
+        pos = cand.slice(0, 32).find(va(true)) || cand.find(va(false)) || (hi ? cand[0] : null);
+        if (pos) B.push([p.X + pos[0], p.Y + pos[1], p.X + pos[0] + g.w, p.Y + pos[1] + g.h, null]) }
+      let t = '';
+      if (pos) { const cx = Math.max(pos[0], Math.min(0, pos[0] + g.w)), cy = Math.max(pos[1], Math.min(0, pos[1] + g.h)); if (Math.hypot(cx, cy) > g.r + 6) t += '<line x1="0" y1="0" x2="' + cx + '" y2="' + cy + '" stroke="' + (p.L.length ? teinte(p) : 'var(--mute)') + '" stroke-width="1.4"/>' }
+      out.push('<g class="ppin" data-p="' + p.i + '" transform="translate(' + p.o.x + ' ' + p.o.y + ') scale(' + sc.toFixed(3) + ')" style="cursor:pointer" opacity="' + (opt.pale && !hi ? opt.pale : 1) + '">' + t + symbole(p, g, hi) + (pos ? nomSvg(p, g, pos[0], pos[1], hi) : '') + '</g>') });
+    if (opt.boites) opt.boites.push(...B);
+    return out.reverse().join('');
   }
   function dessiner() {
     if (!ready || !VB) return; const sc = scale(); if (!isFinite(sc) || !sc) return;
@@ -92,19 +130,22 @@
       const top = v.slice(0, 5);
       top.forEach((p, k) => { const c = p.T.a <= p.T.b ? p.o : p.T.s.c; h += ligne(T, c, k < 3 ? JAUNE : 'var(--mute)', sc, k < 3 ? 1.8 : 1, k < 3 ? .8 : .45, k > 2);
         if (p.T.b < p.T.a && p.T.s) h += site(p.T.s, p.T.s.pts.slice().sort((a, b) => dist(a, T) - dist(b, T))[0], sc, true, big) });
-      if (sel) { h = aire(sel, .16) + h }
-      h += v.slice().reverse().filter(p => p.o).map(p => marque(p, sc * (top.includes(p) ? 1 : .7), p.i === SEL || p.i === HOV, top.includes(p) || p.i === HOV)).join('');
+      h = cercles(T, Math.max(5, ...top.slice(0, 3).map(p => p.T.m)), sc) + h;
+      { const b = svg().getBoundingClientRect(), tx = (T.x - VB[0] - VB[2] / 2) / sc, ty = (T.y - VB[1] - VB[3] / 2) / sc; h += poser(v, sc, { noms: p => top.includes(p), pale: 0, evite: [[tx - 12, ty - 24, tx + larg(T.n, NOMF) + 24, ty + 12, null]] }) }
       h += '<g transform="translate(' + T.x + ' ' + T.y + ') scale(' + sc.toFixed(3) + ')"><circle r="15" fill="' + TURQ + '" opacity=".25"/><circle r="8" fill="' + TURQ + '" stroke="#fff" stroke-width="2"/>' + txt(14, -8, T.n, 14, 600) + '</g>';
     } else if (sel) {
-      h += aire(sel, .2);
-      sel.L.forEach(s => s.pts.forEach(q => { if (sel.o) h += ligne(sel.o, q, VERT, sc, FOC === s.r.i ? 2.4 : 1.3, FOC === s.r.i ? 1 : .6) }));
-      h += v.filter(p => p.o && p !== sel).map(p => '<g opacity=".4">' + marque(p, sc * .65, p.i === HOV, p.i === HOV) + '</g>').join('');
-      sel.L.slice().sort((a, b) => (FOC === a.r.i) - (FOC === b.r.i)).forEach(s => s.pts.forEach((q, k) => h += site(s, q, sc, true, !k && (big || sel.L.length < 9))));
-      if (sel.o) h += marque(sel, sc, true, true);
+      if (sel.o && sel.k.max != null) h += cercles(sel.o, Math.max(4, sel.k.max), sc);
+      sel.L.forEach(s => s.pts.forEach(q => { if (sel.o) h += ligne(sel.o, q, teinte(sel), sc, FOC === s.r.i ? 2.4 : 1.3, FOC === s.r.i ? 1 : .6) }));
+            const pts = sel.L.flatMap(s => s.pts), B = [], evite = pts.map(q => pastille(q, sc, 10));
+      const plaque = sel.o ? poser([sel], sc, { noms: () => true, evite, boites: B }) : (B.push(...evite), '');
+      sel.L.slice().sort((a, b) => (FOC === b.r.i) - (FOC === a.r.i)).map(s => s.pts.map((q, k) => { // nom de la structure seulement s'il a la place
+        let nom = false; if (!k) { const [x, y] = ecran(q, sc), w = larg(court(s.r.t), "400 12.5px 'Source Sans 3',sans-serif") + 4;
+          for (const [a, b] of [[13, 4], [-13 - w, 4], [-w / 2, 24], [-w / 2, -15]]) { const c = [x + a, y + b - 11, x + a + w, y + b + 4, null]; if (FOC === s.r.i || !B.some(o => touche(c, o))) { nom = [a, b]; B.push(c); break } } }
+        return site(s, q, sc, true, nom) }).join('')).reverse().forEach(t => h += t);
+      h = poser(v.filter(p => p !== sel), sc, { noms: () => false, pale: .35 }) + h + plaque;
     } else {
-      if (F.aire) h += v.filter(p => p.L.length).map(p => aire(p, p.i === HOV ? .28 : .09)).join('');
-      if (F.inst) S.filter(s => s.qui.some(p => ids.has(p.i))).forEach(s => { s.qui.filter(p => p.o && ids.has(p.i)).forEach(p => s.pts.forEach(q => h += ligne(p.o, q, JAUNE, sc, p.i === HOV ? 1.8 : .9, p.i === HOV ? .95 : .4))); s.pts.forEach(q => h += site(s, q, sc, false, false)) });
-      h += v.filter(p => p.o).sort((a, b) => (a.i === HOV) - (b.i === HOV) || a.L.length - b.L.length).map(p => marque(p, sc, p.i === HOV, big || p.i === HOV)).join('');
+      if (F.inst) S.filter(s => s.qui.some(p => ids.has(p.i))).forEach(s => { s.qui.filter(p => p.o && ids.has(p.i)).forEach(p => F.lien && s.pts.forEach(q => h += ligne(p.o, q, teinte(p), sc, p.i === HOV ? 2.6 : 1.1, HOV == null ? .45 : p.i === HOV ? 1 : .15))); s.pts.forEach(q => h += site(s, q, sc, false, false)) });
+      h += poser(v, sc, { noms: p => p.L.length || big, evite: F.inst ? S.flatMap(s => s.pts).map(q => pastille(q, sc, 4)) : [] });
     }
     $("#pdess").innerHTML = h;
   }
@@ -129,7 +170,7 @@
   const contact = p => [p.pn, p.nm].filter(Boolean).join(' ');
   function rang(p, k) {
     const d = T ? '<b>' + kmT(p.T.m) + '</b>' + (p.T.a <= p.T.b ? 'siège' : 'via ' + esc(court(p.T.s.r.t))) : p.L.length ? '<b>' + pl(p.L.length, 'structure') + '</b>' + (p.k.ec ? pl(p.k.ec, 'écran') : '') : '<b class="mute">—</b>aucune fiche';
-    return '<button class="row prow' + (p.i === SEL ? ' sel' : '') + '" data-p="' + p.i + '" style="--c:' + (T && k < 3 ? TURQ : p.L.length ? JAUNE : 'var(--sS)') + '"><span class="n">' + esc(p.n) + badge(p) + '</span><span class="st">' + d + '</span><small>' + (esc([p.c, contact(p)].filter(Boolean).join(' · ')) || 'coordonnées à compléter') + (p.o ? '' : ' · <span class="vide">à localiser</span>') + '</small></button>';
+    return '<button class="row prow' + (p.i === SEL ? ' sel' : '') + '" data-p="' + p.i + '" style="--c:' + (T && k < 3 ? TURQ : p.L.length ? teinte(p) : 'var(--sS)') + '"><span class="n">' + esc(p.n) + badge(p) + '</span><span class="st">' + d + '</span><small>' + (esc([p.c, contact(p)].filter(Boolean).join(' · ')) || 'coordonnées à compléter') + (p.o ? '' : ' · <span class="vide">à localiser</span>') + '</small></button>';
   }
   function liste() {
     const v = visibles(), n = new Set(v.flatMap(p => p.L.map(s => s.r.i))).size;
@@ -144,7 +185,7 @@
   const lien = u => /^https?:\/\//i.test(u || '') ? u : '';
   const CH = [['Title', 'n', 'Société'], ['Prenom', 'pn', 'Prénom'], ['Nom', 'nm', 'Nom'], ['Telephone', 'tel', 'Téléphone'], ['Mail', 'mail', 'Mail'], ['SiteWeb', 'web', 'Site internet'], ['Adresse', 'a', 'Adresse'], ['CodePostal', 'cp', 'Code postal'], ['Commune', 'c', 'Commune'], ['Latitude', 'la', 'Latitude'], ['Longitude', 'lo', 'Longitude'], ['Reco', 'rc', 'Recommandation', ['', 'A', 'B', 'C']], ['Electricien', 'el', 'Électricien', ['', 'Oui', 'Non']], ['Alias', 'al', 'Autres noms (séparés par ;)'], ['Remarque', 'rm', 'Remarque']];
   function formulaire(p) {
-    return '<div class="pform">' + CH.map(([k, f, l, o]) => '<label for="pf_' + k + '">' + l + '</label>' + (o ? '<select id="pf_' + k + '">' + o.map(v => '<option' + (v === (p[f] || '') ? ' selected' : '') + '>' + v + '</option>').join('') + '</select>' : '<input id="pf_' + k + '" value="' + esc(p[f] ?? '') + '">')).join('') + '</div><div class="go"><span class="sim">' + (X.demo() ? 'Aperçu : la saisie n\'est pas gardée.' : 'Écrit dans la liste SharePoint.') + '</span><button class="btn neo" id="psave">Enregistrer</button></div>' + (MSG ? '<div class="done-msg">' + MSG + '</div>' : '');
+    return '<div class="pform">' + CH.map(([k, f, l, o]) => '<label for="pf_' + k + '">' + l + '</label>' + (o ? '<select id="pf_' + k + '">' + o.map(v => '<option' + (v === (p[f] || '') ? ' selected' : '') + '>' + v + '</option>').join('') + '</select>' : '<input id="pf_' + k + '" value="' + esc(p[f] ?? '') + '">')).join('') + '<label for="pf_logo">Logo</label><div class="pfl">' + (logo(p) ? '<img src="' + logo(p) + '" alt=""><button class="lk" id="plrm" type="button">Retirer</button>' : '') + '<input type="file" id="pf_logo" accept="image/png,image/jpeg,image/webp"></div></div><div class="go"><span class="sim">' + (X.demo() ? 'Aperçu : la saisie n\'est pas gardée.' : 'Écrit dans la liste SharePoint.') + '</span><button class="btn neo" id="psave">Enregistrer</button></div>' + (MSG ? '<div class="done-msg">' + MSG + '</div>' : '');
   }
   function annees(p) {
     const Y = {}; p.L.forEach(s => { const y = (s.w.d || '').slice(0, 4) || '0'; (Y[y] = Y[y] || []).push(s) });
@@ -156,9 +197,9 @@
   function fiche() {
     const b = $('#pbub'), g = $('#pgrid'), neuf = SEL === 0, p = neuf ? { n: '', L: [] } : P.find(p => p.i === SEL), av = b.hidden;
     if (!p) { b.hidden = true; g.classList.remove('open') } else {
-      b.hidden = false; g.classList.add('open'); b.style.setProperty('--c', JAUNE); const k = p.k, w = lien(p.web);
+      b.hidden = false; g.classList.add('open'); b.style.setProperty('--c', p.col || JAUNE); const k = p.k, w = lien(p.web);
       b.innerHTML = '<div class="hd"><div class="ht"><h3>' + (neuf ? 'Nouveau prestataire' : esc(p.n)) + '</h3><div class="m">' + badge(p) + ' ' + esc([p.c, p.cp].filter(Boolean).join(' · ')) + '</div></div>' + (!neuf && X.peutEcrire() ? '<div class="hr"><button class="open" id="pedit">' + (ED ? 'Annuler' : 'Modifier') + '</button></div>' : '') + '<button class="x" aria-label="Fermer">×</button></div>' +
-        (ED || neuf ? formulaire(p) : (contact(p) ? '<div class="pct">' + esc(contact(p)) + '</div>' : '') + '<div class="pco">' +
+        (ED || neuf ? formulaire(p) : (logo(p) ? '<div class="plogo"><img src="' + logo(p) + '" alt="Logo ' + esc(p.n) + '"></div>' : '') + (contact(p) ? '<div class="pct">' + esc(contact(p)) + '</div>' : '') + '<div class="pco">' +
           (p.tel ? '<a href="tel:' + esc(p.tel.replace(/[^\d+]/g, '')) + '">' + X.ti('phone') + esc(p.tel) + '</a>' : '') + (p.mail ? '<a href="mailto:' + esc(p.mail) + '">' + X.ti('mail') + esc(p.mail) + '</a>' : '') + (w ? '<a href="' + esc(w) + '" target="_blank" rel="noopener">↗ ' + esc(w.replace(/^https?:\/\/(www\.)?/, '').replace(/\/.*$/, '')) + '</a>' : '') +
           (!p.tel && !p.mail ? '<span class="vide">Coordonnées à compléter</span>' : '') + (p.a ? '<span class="mute">' + esc(p.a) + '</span>' : '') + (p.rm ? '<span class="prm">' + esc(p.rm) + '</span>' : '') + '</div>' +
           (p.L.length ? '<div class="pk"><div><b>' + p.L.length + '</b>structure' + (p.L.length > 1 ? 's' : '') + '</div><div><b>' + (k.ec || '—') + '</b>écran' + (k.ec > 1 ? 's' : '') + '</div><div><b>' + (k.pe ? eur(k.pe) : '—') + '</b>par écran</div></div>' +
@@ -167,16 +208,22 @@
     }
     if (av !== b.hidden) requestAnimationFrame(() => { setVB(); recadrer() });
   }
-  function choisir(i) { SEL = i; FOC = null; ED = false; MSG = ''; const av = $('#pbub').hidden; fiche(); liste(); if (!av) recadrer(); $('#pbub').scrollTop = 0 }
+  function choisir(i) { LOGO0 = false; SEL = i; FOC = null; ED = false; MSG = ''; const av = $('#pbub').hidden; fiche(); liste(); if (!av) recadrer(); $('#pbub').scrollTop = 0 }
   function fermer() { SEL = null; FOC = null; ED = false; MSG = ''; fiche(); liste(); dessiner() }
+  let LOGO0 = false; // logo retiré dans le formulaire
+  function reduire(f) { // logo ramené à 240 × 80 px au plus, gardé dans la base
+    return new Promise((ok, ko) => { const u = URL.createObjectURL(f), im = new Image(); im.onerror = ko; im.onload = () => { const k = Math.min(1, 240 / im.width, 80 / im.height), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k)); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/png')) }; im.src = u });
+  }
   async function enregistrer(btn) {
     const p = P.find(p => p.i === SEL) || {}, ch = {};
     CH.forEach(([k, f]) => { const v = $('#pf_' + k).value.trim(), num = k === 'Latitude' || k === 'Longitude'; if (v !== String(p[f] ?? '')) ch[k] = v === '' ? null : num ? Number(v.replace(',', '.')) : v });
+    const fl = $('#pf_logo').files[0];
+    if (fl) { try { ch.Logo = await reduire(fl) } catch (e) { MSG = ''; btn.closest('.go').insertAdjacentHTML('afterend', '<div class="warn">Image illisible : utilise un PNG ou un JPEG.</div>'); return } } else if (LOGO0) ch.Logo = null;
     if (!$('#pf_Title').value.trim()) { MSG = 'Le nom de la société est nécessaire.'; fiche(); return }
     if ([ch.Latitude, ch.Longitude].some(n => Number.isNaN(n))) { MSG = 'Latitude ou longitude non lisible.'; return void ($('.done-msg') || btn).focus?.() }
     if (!Object.keys(ch).length) { ED = false; fiche(); return }
     btn.disabled = true; btn.textContent = 'Écriture…';
-    try { const n = await X.ecrire(p.i || null, ch); const j = P.findIndex(q => q.i === n.i); j < 0 ? P.push(n) : P[j] = n; relier(); choisir(n.i) }
+    try { const n = await X.ecrire(p.i || null, ch); const j = P.findIndex(q => q.i === n.i); j < 0 ? P.push(n) : P[j] = n; relier(); colorer(); choisir(n.i) }
     catch (e) { btn.disabled = false; btn.textContent = 'Enregistrer'; MSG = '<b>Écriture impossible</b> : ' + esc(e.message); const m = document.createElement('div'); m.className = 'warn'; m.innerHTML = MSG; btn.closest('.go').after(m) }
   }
 
@@ -190,10 +237,10 @@
   }
   let SUG = [];
   function viser(t) { T = t; $('#psug').hidden = true; $('#pnear').value = t ? t.n : ''; $('#pnx').hidden = !t; SEL = null; FOC = null; fiche(); liste(); $('#plist').scrollTop = 0; recadrer(); legende() }
-  const legende = () => { $('#pleg').innerHTML = T ? '<i class="q t"></i>équipe visée<i class="q j"></i>prestataire<i class="q v"></i>une de ses structures' : '<i class="q j"></i>prestataire (nombre de structures)<i class="q o"></i>aucune structure<i class="q v"></i>structure' };
+  const legende = () => { $('#pleg').innerHTML = T ? '<i class="q t"></i>équipe visée<b class="q n">3</b>prestataire et nombre de structures<i class="q v"></i>sa structure la plus proche' : '<b class="q n">3</b>prestataire et nombre de structures<i class="q v"></i>structure, à la couleur de son prestataire<i class="q o"></i>prestataire sans structure' };
 
   function monter() {
-    $('#v-presta').innerHTML = '<div class="mapgrid" id="pgrid"><aside class="pan bub" id="pbub" hidden></aside><div class="mapbox" id="pbox"><svg id="psvg" aria-label="Carte des prestataires"><g id="pcom"></g><g id="pdep"></g><g id="pdess"></g></svg><div class="uchips" id="pcal"><button data-c="aire" aria-pressed="true" style="--u:var(--s3)"><i></i>Aires d\'influence</button><button data-c="inst" aria-pressed="true" style="--u:var(--s6)"><i></i>Structures</button></div><div class="zoom"><button data-z="+" aria-label="Zoomer">+</button><button data-z="-" aria-label="Dézoomer">−</button><button data-z="0" aria-label="Recentrer">⤢</button></div><div class="mleg pleg" id="pleg"></div><div class="tip" id="ptip" hidden></div></div>' +
+    $('#v-presta').innerHTML = '<div class="mapgrid" id="pgrid"><aside class="pan bub" id="pbub" hidden></aside><div class="mapbox" id="pbox"><svg id="psvg" aria-label="Carte des prestataires"><g id="pcom"></g><g id="pdep"></g><g id="pdess"></g></svg><div class="uchips" id="pcal"><button data-c="lien" aria-pressed="true" style="--u:var(--s3)"><i></i>Liens</button><button data-c="inst" aria-pressed="true" style="--u:var(--s6)"><i></i>Structures</button></div><div class="zoom"><button data-z="+" aria-label="Zoomer">+</button><button data-z="-" aria-label="Dézoomer">−</button><button data-z="0" aria-label="Recentrer">⤢</button></div><div class="mleg pleg" id="pleg"></div><div class="tip" id="ptip" hidden></div></div>' +
       '<aside class="pan side pside"><div class="pnear"><label for="pnear">Trouver un prestataire près de…</label><div class="pin1"><input type="search" id="pnear" placeholder="une équipe ou une commune" autocomplete="off"><button id="pnx" hidden>Effacer</button></div><div class="psug" id="psug" hidden></div></div><div class="lhead"><h3 id="plt"></h3><span class="mute" id="plh"></span><button class="lk" id="padd">+ Ajouter</button></div><input type="search" id="pq" placeholder="Rechercher un nom, une structure…" aria-label="Rechercher un prestataire"><div class="pchips" id="pchips"></div><div class="list" id="plist"></div></aside></div>';
     const G = X.geo(); $('#pcom').innerHTML = Object.entries(G.com).map(([c, a]) => '<path class="com" data-c="' + c + '" d="' + a[1] + '"/>').join(''); $('#pdep').innerHTML = Object.values(G.deps).map(d => '<path class="dep" d="' + d + '"/>').join('');
     const W = G.w * G.k, H = G.h * G.k; VB0 = [-W * .03, -H * .03, W * 1.06, H * 1.06]; VB = [...VB0]; ready = true; legende();
@@ -226,7 +273,7 @@
     $('#psug').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) viser(SUG[+b.dataset.s].v) }); $('#pnx').onclick = () => viser(null);
     document.addEventListener('click', e => { if (!e.target.closest('.pnear')) $('#psug').hidden = true });
     const ligneH = e => { const f = e.target.closest('[data-fiche]'); if (f) { X.ouvrir(+f.dataset.fiche); return } const l = e.target.closest('.ph'); if (l) { FOC = FOC === +l.dataset.i ? null : +l.dataset.i; const y = $('#pbub').scrollTop; fiche(); $('#pbub').scrollTop = y; dessiner() } };
-    $('#pbub').addEventListener('click', e => { if (e.target.closest('.x')) fermer(); else if (e.target.id === 'pedit') { ED = !ED; MSG = ''; fiche() } else if (e.target.id === 'psave') enregistrer(e.target); else ligneH(e) });
+    $('#pbub').addEventListener('click', e => { if (e.target.closest('.x')) fermer(); else if (e.target.id === 'plrm') { LOGO0 = true; const d = e.target.closest('.pfl'); d.querySelector('img').remove(); e.target.remove() } else if (e.target.id === 'pedit') { ED = !ED; LOGO0 = false; MSG = ''; fiche() } else if (e.target.id === 'psave') enregistrer(e.target); else ligneH(e) });
     $('#pbub').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('ph')) ligneH(e) });
     new ResizeObserver(() => { if (VB) setVB() }).observe(box);
   }
@@ -234,6 +281,6 @@
     init(x, prestas) { X = x; P = prestas || [] },
     trouver(txt) { if (!X) return null; const t = sansAcc(txt); return P.filter(p => motifs(p).some(m => m.test(t))) },
     choisir(i) { SEL = i; T = null },
-    afficher() { if (!X || !X.geo()) return; const neuf = !ready; if (neuf) monter(); relier(); fiche(); liste(); setVB(); if (SEL != null) requestAnimationFrame(recadrer) }
+    afficher() { if (!X || !X.geo()) return; const neuf = !ready; if (neuf) monter(); relier(); colorer(); fiche(); liste(); setVB(); if (SEL != null) requestAnimationFrame(recadrer) }
   };
 })();
