@@ -48,15 +48,16 @@
     });
   }
   const colorer = () => P.slice().sort((a, b) => b.L.length - a.L.length || a.n.localeCompare(b.n)).forEach((p, k) => p.col = p.L.length > 1 && k < PAL.length ? PAL[k] : '#6B7480');
-  const proche = p => { // siège, ou installation la plus proche si elle est plus près
-    const a = p.o ? dist(p.o, T) : Infinity, L = p.L.flatMap(s => s.pts.map(q => ({ s, k: dist(q, T) }))).filter(e => e.s.r.i !== T.i).sort((a, b) => a.k - b.k)[0];
-    return { a, b: L ? L.k : Infinity, s: L && L.s, m: Math.min(a, L ? L.k : Infinity) };
-  };
+  const NP = 5; // nombre de prestataires reliés à la cible
+  const proche = p => p.o ? dist(p.o, T) : Infinity; // distance du siège, à vol d'oiseau
   function visibles() {
     const q = sansAcc(F.q).split(/\s+/).filter(Boolean);
     const v = P.filter(p => (!F.rc.size || F.rc.has(p.rc)) && (!F.el || p.el === 'Oui') && (!F.dj || p.L.length) &&
       (!q.length || q.every(w => sansAcc([p.n, p.pn, p.nm, p.c, p.cp, p.a, p.al, p.mail, p.tel, p.rm, ...p.L.map(s => s.r.t)].join(' ')).includes(w))));
-    if (T) { v.forEach(p => p.T = proche(p)); return v.sort((a, b) => a.T.m - b.T.m) }
+    if (T) { v.forEach(p => p.km = proche(p)); v.sort((a, b) => a.km === b.km ? 0 : a.km - b.km);
+      // dans cette vue, chacun des plus proches a sa propre couleur, même ceux d'ordinaire gris
+      const top = v.filter(p => p.o).slice(0, NP), libres = PAL2.slice();
+      P.forEach(p => p.tc = ''); top.forEach(p => p.tc = PAL.includes(p.col) ? p.col : libres.shift()); return v }
     return v.sort((a, b) => b.L.length - a.L.length || a.n.localeCompare(b.n));
   }
 
@@ -72,31 +73,32 @@
   const txt = (x, y, t, fs, w) => '<text x="' + x + '" y="' + y + '" font-size="' + fs + '" font-family="Source Sans 3,sans-serif" font-weight="' + (w || 400) + '" fill="var(--ink)" style="paint-order:stroke;stroke:var(--pan);stroke-width:3.5px">' + esc(t) + '</text>';
   const ligne = (a, b, c, s, w, op, dash) => '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '" stroke="' + c + '" stroke-width="' + (s * w).toFixed(2) + '" opacity="' + op + '"' + (dash ? ' stroke-dasharray="' + (s * 4).toFixed(1) + ' ' + (s * 3).toFixed(1) + '"' : '') + ' pointer-events="none"/>';
   const court = t => t.split(/ [–-] /)[0].replace(/^Maison de santé/, 'MSP');
-  function site(s, q, sc, big, nom) {
-    const Q = s.qui.slice().sort((a, b) => (b.i === SEL || b.i === HOV) - (a.i === SEL || a.i === HOV)), c1 = Q[0] ? teinte(Q[0]) : VERT, c2 = Q[1] && SEL == null && HOV == null ? teinte(Q[1]) : '#fff';
+  function site(s, q, sc, big, nom, coul) {
+    const Q = s.qui.slice().sort((a, b) => (b.i === SEL || b.i === HOV) - (a.i === SEL || a.i === HOV)), c1 = coul || (Q[0] ? teinte(Q[0]) : VERT), c2 = !coul && Q[1] && SEL == null && HOV == null ? teinte(Q[1]) : '#fff';
     const hi = FOC === s.r.i, r = big === 2 ? 5.8 : big ? 9.5 : 4.2;
     return '<g class="psite" data-i="' + s.r.i + '" data-t="' + esc(q.t) + '" transform="translate(' + q.x + ' ' + q.y + ') scale(' + (sc * (hi ? 1.35 : 1)).toFixed(3) + ')"><circle r="' + r + '" fill="' + c1 + '" stroke="' + (hi ? 'var(--ink)' : c2) + '" stroke-width="' + (big ? 1.7 : 1.2) + '"/>' +
       (big && big !== 2 && q.n ? '<text y="3.8" text-anchor="middle" font-size="11" font-weight="600" font-family="Source Sans 3,sans-serif" fill="' + '#fff' + '">' + q.n + '</text>' : '') + (nom ? txt(nom === true ? 13 : nom[0], nom === true ? 4 : nom[1], court(s.r.t), 12.5) : '') + '</g>';
   }
   /* ---------- repères des prestataires : un carré à la couleur du prestataire ; une seule étiquette (logo + nom) à la fois, au survol ou à la sélection ---------- */
   const PAL = ['#1F5FE0', '#C2570C', '#0C8F8B', '#7650C8', '#B23A2B', '#3E8A10', '#2790C9', '#8A6A1F'];
+  const PAL2 = ['#7A7D12', '#1B3F73', '#7B4B2A', '#1BA37A', '#C79A00']; // couleurs prêtées en recherche de proximité
   const cv = document.createElement('canvas').getContext('2d');
   const larg = (t, f) => { cv.font = f; return cv.measureText(t).width };
   const NOMF = "500 14px 'Source Sans 3',sans-serif";
-  const teinte = p => p.col || JAUNE;
+  const teinte = p => T && p.tc || p.col || JAUNE;
   const logo = p => /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(p.lg || '') ? p.lg : '';
   const RAT = {}; // proportions des logos, mesurées une fois chargés
   function ratio(p) { const u = logo(p); if (!u) return 0; if (!(u in RAT)) { RAT[u] = 0; const im = new Image(); im.onload = () => { RAT[u] = Math.min(3.2, Math.max(.8, im.width / im.height)); dessiner() }; im.src = u } return RAT[u] }
-  const HP = 34;
+  const HP = 34, nomT = p => T && p.o ? p.n + ' · ' + kmT(p.km ?? proche(p)) : p.n; // en recherche : nom et distance
   // Une seule étiquette à la fois sur la carte : celle du prestataire survolé ou sélectionné (logo + nom)
   function gabarit(p, hi) {
-    if (!hi) return { w: larg(p.n, NOMF) + 8, h: 18 };
-    const li = ratio(p) * (HP - 10); return { w: 10 + (li ? li + 9 : 0) + larg(p.n, NOMF) + 12, h: HP, li, plaq: true };
+    if (!hi) return { w: larg(nomT(p), NOMF) + 8, h: 18 };
+    const li = ratio(p) * (HP - 10); return { w: 10 + (li ? li + 9 : 0) + larg(nomT(p), NOMF) + 12, h: HP, li, plaq: true };
   }
   function etiquette(p, g, x, y) {
     return '<g pointer-events="none"><rect x="' + x + '" y="' + y + '" width="' + g.w + '" height="' + HP + '" rx="' + HP / 2 + '" fill="' + (g.li ? '#fff' : 'var(--pan)') + '" stroke="' + teinte(p) + '" stroke-width="1.4" style="filter:drop-shadow(0 3px 7px rgba(0,0,0,.25))"/>' +
       (g.li ? '<image href="' + logo(p) + '" x="' + (x + 12) + '" y="' + (y + 5) + '" width="' + g.li + '" height="' + (HP - 10) + '"/>' : '') +
-      '<text x="' + (x + 11 + (g.li ? g.li + 9 : 0)) + '" y="' + (y + 21.8) + '" font-size="14" font-weight="500" font-family="Source Sans 3,sans-serif" fill="' + (g.li ? '#16181C' : 'var(--ink)') + '">' + esc(p.n) + '</text></g>';
+      '<text x="' + (x + 11 + (g.li ? g.li + 9 : 0)) + '" y="' + (y + 21.8) + '" font-size="14" font-weight="500" font-family="Source Sans 3,sans-serif" fill="' + (g.li ? '#16181C' : 'var(--ink)') + '">' + esc(nomT(p)) + '</text></g>';
   }
   // Initiales du prestataire, gravées dans son épingle : IMR → IMR, L'Informatique de l'Artois → IA, Voltadom → Vo
   function initiales(p) {
@@ -106,7 +108,7 @@
   }
   // Épingle = implantation du prestataire, la pointe sur l'adresse ; les ronds = les structures où il est allé
   const EPG = 'M0 0C-1.6-6.6-13-12.4-13-23.5a13 13 0 1 1 26 0C13-12.4 1.6-6.6 0 0z';
-  const symbole = (p, g, hi) => { const n = p.L.length, k = (n ? .86 : .56) * (hi ? 1.25 : 1), c = n ? teinte(p) : 'var(--mute)', t = initiales(p);
+  const symbole = (p, g, hi) => { const n = p.L.length, k = (n ? .86 : .56) * (hi ? 1.25 : 1), c = n || T && p.tc ? teinte(p) : 'var(--mute)', t = initiales(p);
     return '<circle r="7" fill="transparent"/><g transform="scale(' + k.toFixed(2) + ')"><ellipse cx="1.5" cy=".6" rx="6.5" ry="2.2" fill="#000" opacity=".22"/><g style="filter:drop-shadow(0 1.5px 2px rgba(0,0,0,.35))' + (hi ? ' drop-shadow(0 0 6px ' + c + ')' : '') + '"><path d="' + EPG + '" fill="' + c + '"/><path d="' + EPG + '" fill="url(#pglos)" stroke="rgba(255,255,255,.9)" stroke-width="1.2"/></g>' +
       '<circle cy="-23.5" r="9.3" fill="#fff"/><circle cy="-23.5" r="9.3" fill="none" stroke="#000" stroke-opacity=".14" stroke-width=".8"/>' +
       (n && t ? '<text y="' + (t.length > 2 ? -20.7 : -19.9) + '" text-anchor="middle" font-size="' + (t.length > 2 ? 8 : 10.5) + '" font-weight="500" font-family="Outfit,sans-serif" fill="' + c + '">' + esc(t) + '</text>' : '<circle cy="-23.5" r="3.4" fill="' + c + '"/>') + '</g>' };
@@ -129,7 +131,7 @@
         if (pos) B.push([p.X + pos[0], p.Y + pos[1], p.X + pos[0] + g.w, p.Y + pos[1] + g.h, null]) }
       let t = '';
       if (pos) { const cx = Math.max(pos[0], Math.min(0, pos[0] + g.w)), cy = Math.max(pos[1], Math.min(0, pos[1] + g.h)); if (!g.plaq && Math.hypot(cx, cy) > 32) t += '<line x1="0" y1="0" x2="' + cx + '" y2="' + cy + '" stroke="' + (p.L.length ? teinte(p) : 'var(--mute)') + '" stroke-width="1.4"/>' }
-      out.push('<g class="ppin" data-p="' + p.i + '" transform="translate(' + p.o.x + ' ' + p.o.y + ') scale(' + sc.toFixed(3) + ')" style="cursor:pointer" opacity="' + (opt.pale && !hi ? opt.pale : 1) + '">' + t + symbole(p, g, hi) + (pos ? (g.plaq ? etiquette(p, g, pos[0], pos[1]) : txt(pos[0] + 4, pos[1] + 14, p.n, 14, 500)) : '') + '</g>') });
+      out.push('<g class="ppin" data-p="' + p.i + '" transform="translate(' + p.o.x + ' ' + p.o.y + ') scale(' + sc.toFixed(3) + ')" style="cursor:pointer" opacity="' + (opt.pale && !hi ? opt.pale : 1) + '">' + t + symbole(p, g, hi) + (pos ? (g.plaq ? etiquette(p, g, pos[0], pos[1]) : txt(pos[0] + 4, pos[1] + 14, nomT(p), 14, 500)) : '') + '</g>') });
     if (opt.boites) opt.boites.push(...B);
     return out.reverse().join('');
   }
@@ -137,12 +139,16 @@
     if (!ready || !VB) return; const sc = scale(); if (!isFinite(sc) || !sc) return;
     const v = visibles(), ids = new Set(v.map(p => p.i)), sel = P.find(p => p.i === SEL), big = VB[2] < VB0[2] * .55; let h = '';
     if (T) {
-      const top = v.slice(0, 5);
-      top.forEach((p, k) => { const c = p.T.a <= p.T.b ? p.o : p.T.s.c; h += ligne(T, c, k < 3 ? TURQ : 'var(--mute)', sc, k < 3 ? 1.8 : 1, k < 3 ? .8 : .45, k > 2);
-        if (p.T.b < p.T.a && p.T.s) h += site(p.T.s, p.T.s.pts.slice().sort((a, b) => dist(a, T) - dist(b, T))[0], sc, 2, [12, 4]) });
-      h = cercles(T, Math.max(5, ...top.slice(0, 3).map(p => p.T.m)), sc) + h;
-      { const b = svg().getBoundingClientRect(), tx = (T.x - VB[0] - VB[2] / 2) / sc, ty = (T.y - VB[1] - VB[3] / 2) / sc; h += poser(v, sc, { noms: p => top.slice(0, 3).includes(p), pale: 0, evite: [...top.filter(p => p.T.b < p.T.a && p.T.s).map(p => { const e = ecran(p.T.s.pts.slice().sort((a, b) => dist(a, T) - dist(b, T))[0], sc); return [e[0] - 8, e[1] - 9, e[0] + 16 + larg(court(p.T.s.r.t), NOMF), e[1] + 9, null] }), [tx - 12, ty - 24, tx + larg(T.n, NOMF) + 24, ty + 12, null]] }) }
-      h += '<g transform="translate(' + T.x + ' ' + T.y + ') scale(' + sc.toFixed(3) + ')"><circle r="15" fill="' + TURQ + '" opacity=".25"/><circle r="8" fill="' + TURQ + '" stroke="#fff" stroke-width="2"/>' + txt(14, -8, T.n, 14, 600) + '</g>';
+      // Une seule lecture : la cible, et les prestataires les plus proches reliés à elle, chacun à sa couleur
+      const top = v.filter(p => p.o).slice(0, NP), reste = v.filter(p => p.o && !top.includes(p));
+      h += cercles(T, Math.max(5, ...top.map(p => p.km)), sc) + poser(reste, sc, { noms: () => false, pale: .3 });
+      // trame de fond : les structures de ces prestataires et leurs liens, estompés (nets pour le prestataire survolé)
+      if (F.inst) top.slice().sort((a, b) => (a.i === HOV || a.i === SEL) - (b.i === HOV || b.i === SEL)).forEach(p => { const hi = p.i === HOV || p.i === SEL, c = teinte(p);
+        h += '<g opacity="' + (hi ? .95 : HOV == null ? .42 : .14) + '">' + p.L.map(s => s.pts.map(q => (F.lien ? ligne(p.o, q, c, sc, .9, .9) : '') + site(s, q, sc, false, false, c)).join('')).join('') + '</g>' });
+      top.slice().reverse().forEach(p => { const hi = p.i === HOV || p.i === SEL; h += ligne(T, p.o, teinte(p), sc, hi ? 2 : 1.3, HOV == null || hi ? .9 : .3) });
+      const [tx, ty] = ecran(T, sc);
+      h += '<g transform="translate(' + T.x + ' ' + T.y + ') scale(' + sc.toFixed(3) + ')"><circle r="17" fill="var(--pan)" fill-opacity=".75" stroke="' + TURQ + '" stroke-width="1.6"/><path d="M0-22v9M0 22v-9M-22 0h9M22 0h-9" stroke="' + TURQ + '" stroke-width="1.6" stroke-linecap="round"/><circle r="4.5" fill="' + TURQ + '"/>' + txt(-larg(T.n, NOMF) / 2, 39, T.n, 14, 600) + '</g>';
+      h += poser(top, sc, { noms: () => true, evite: [[tx - 24, ty - 24, tx + 24, ty + 24, null], [tx - larg(T.n, NOMF) / 2 - 4, ty + 24, tx + larg(T.n, NOMF) / 2 + 4, ty + 44, null]] });
     } else if (sel) {
       if (sel.o && sel.k.max != null) h += cercles(sel.o, Math.max(4, sel.k.max), sc);
       sel.L.forEach(s => s.pts.forEach(q => { if (sel.o) h += ligne(sel.o, q, teinte(sel), sc, FOC === s.r.i ? 1.8 : 1, FOC === s.r.i ? 1 : .6) }));
@@ -176,7 +182,7 @@
   }
   function recadrer() {
     const p = P.find(p => p.i === SEL);
-    if (T) { const v = visibles().slice(0, 3); cadrer([T, ...v.map(p => p.T.a <= p.T.b ? p.o : p.T.s.c), ...(p && p.o ? [p.o] : [])]) }
+    if (T) { const v = visibles().filter(p => p.o).slice(0, NP); cadrer([T, ...v.map(p => p.o), ...(p && p.o ? [p.o] : [])]) }
     else if (p) cadrer([...(p.o ? [p.o] : []), ...p.L.flatMap(s => s.pts)]); else vers([...VB0]);
   }
   const zoom = (f, cx, cy) => { const s = svg(), b = s.getBoundingClientRect(), m = s.createSVGPoint(); m.x = cx ?? b.left + b.width / 2; m.y = cy ?? b.top + b.height / 2; const p = m.matrixTransform(s.getScreenCTM().inverse()), w = Math.min(VB0[2] * 1.3, Math.max(VB0[2] / 30, VB[2] * f)), k = w / VB[2]; VB = [p.x - (p.x - VB[0]) * k, p.y - (p.y - VB[1]) * k, w, VB[3] * k]; setVB() };
@@ -185,8 +191,8 @@
   const badge = p => (p.rc ? '<span class="prc ' + esc(p.rc) + '" title="Niveau de recommandation">' + esc(p.rc) + '</span>' : '') + (p.el === 'Oui' ? '<span class="pel" title="Fait aussi l\'électricité">élec</span>' : '');
   const contact = p => [p.pn, p.nm].filter(Boolean).join(' ');
   function rang(p, k) {
-    const d = T ? '<b>' + kmT(p.T.m) + '</b>' + (p.T.a <= p.T.b ? 'siège' : 'via ' + esc(court(p.T.s.r.t))) : p.L.length ? '<b>' + pl(p.L.length, 'structure') + '</b>' + (p.k.ec ? pl(p.k.ec, 'écran') : '') : '<b class="mute">—</b>aucune fiche';
-    return '<button class="row prow' + (p.i === SEL ? ' sel' : '') + '" data-p="' + p.i + '" style="--c:' + (p.L.length ? teinte(p) : 'var(--sS)') + '"><span class="n">' + (logo(p) ? '<img class="rlogo" src="' + logo(p) + '" alt="">' : '') + esc(p.n) + badge(p) + '</span><span class="st">' + d + '</span><small>' + (esc([p.c, contact(p)].filter(Boolean).join(' · ')) || 'coordonnées à compléter') + (p.o ? '' : ' · <span class="vide">à localiser</span>') + '</small></button>';
+    const d = T ? (p.o ? '<b>' + kmT(p.km) + '</b>' : '<b class="mute">—</b>') + (p.L.length ? pl(p.L.length, 'structure') : 'aucune structure') : p.L.length ? '<b>' + pl(p.L.length, 'structure') + '</b>' + (p.k.ec ? pl(p.k.ec, 'écran') : '') : '<b class="mute">—</b>aucune fiche';
+    return '<button class="row prow' + (p.i === SEL ? ' sel' : '') + '" data-p="' + p.i + '" style="--c:' + (p.L.length || T && p.tc ? teinte(p) : 'var(--sS)') + '"><span class="n">' + (logo(p) ? '<img class="rlogo" src="' + logo(p) + '" alt="">' : '') + esc(p.n) + badge(p) + '</span><span class="st">' + d + '</span><small>' + (esc([p.c, contact(p)].filter(Boolean).join(' · ')) || 'coordonnées à compléter') + (p.o ? '' : ' · <span class="vide">à localiser</span>') + '</small></button>';
   }
   // Survol sur la carte : la carte du prestataire s'allume dans la liste, les autres s'effacent
   function allumer() {
@@ -219,7 +225,7 @@
   function fiche() {
     const b = $('#pbub'), g = $('#pgrid'), neuf = SEL === 0, p = neuf ? { n: '', L: [] } : P.find(p => p.i === SEL), av = b.hidden;
     if (!p) { b.hidden = true; g.classList.remove('open') } else {
-      b.hidden = false; g.classList.add('open'); b.style.setProperty('--c', p.col || JAUNE); const k = p.k, w = lien(p.web);
+      b.hidden = false; g.classList.add('open'); b.style.setProperty('--c', p.n ? teinte(p) : JAUNE); const k = p.k, w = lien(p.web);
       b.innerHTML = '<div class="hd"><div class="ht"><h3>' + (neuf ? 'Nouveau prestataire' : esc(p.n)) + '</h3><div class="m">' + badge(p) + ' ' + esc([p.c, p.cp].filter(Boolean).join(' · ')) + '</div></div>' + (!neuf && X.peutEcrire() ? '<div class="hr"><button class="open" id="pedit">' + (ED ? 'Annuler' : 'Modifier') + '</button></div>' : '') + '<button class="x" aria-label="Fermer">×</button></div>' +
         (ED || neuf ? formulaire(p) : (logo(p) ? '<div class="plogo"><img src="' + logo(p) + '" alt="Logo ' + esc(p.n) + '"></div>' : '') + (contact(p) ? '<div class="pct">' + esc(contact(p)) + '</div>' : '') + '<div class="pco">' +
           (p.tel ? '<a href="tel:' + esc(p.tel.replace(/[^\d+]/g, '')) + '">' + X.ti('phone') + esc(p.tel) + '</a>' : '') + (p.mail ? '<a href="mailto:' + esc(p.mail) + '">' + X.ti('mail') + esc(p.mail) + '</a>' : '') + (w ? '<a href="' + esc(w) + '" target="_blank" rel="noopener">↗ ' + esc(w.replace(/^https?:\/\/(www\.)?/, '').replace(/\/.*$/, '')) + '</a>' : '') +
@@ -230,7 +236,7 @@
     }
     if (av !== b.hidden) requestAnimationFrame(() => { setVB(); recadrer() });
   }
-  function choisir(i) { LOGO0 = false; SEL = i; FOC = null; ED = false; MSG = ''; const av = $('#pbub').hidden; fiche(); liste(); if (!av) recadrer(); $('#pbub').scrollTop = 0 }
+  function choisir(i) { LOGO0 = false; HOV = null; allumer(); SEL = i; FOC = null; ED = false; MSG = ''; const av = $('#pbub').hidden; fiche(); liste(); if (!av) recadrer(); $('#pbub').scrollTop = 0 }
   function fermer() { SEL = null; FOC = null; ED = false; MSG = ''; fiche(); liste(); dessiner() }
   let LOGO0 = false; // logo retiré dans le formulaire
   function reduire(f) { // logo ramené à 240 × 80 px au plus, gardé dans la base
@@ -259,7 +265,7 @@
   }
   let SUG = [];
   function viser(t) { T = t; $('#psug').hidden = true; $('#pnear').value = t ? t.n : ''; $('#pnx').hidden = !t; SEL = null; FOC = null; fiche(); liste(); $('#plist').scrollTop = 0; recadrer(); legende() }
-  const legende = () => { $('#pleg').innerHTML = T ? '<i class="q t"></i>équipe visée<i class="q k"></i>prestataire<i class="q v"></i>sa structure la plus proche' : '<i class="q k"></i>implantation du prestataire<i class="q v"></i>structure, à la couleur de son prestataire<i class="q o"></i>prestataire sans structure' };
+  const legende = () => { $('#pleg').innerHTML = T ? '<i class="q t"></i>lieu choisi<i class="q k"></i>les ' + NP + ' prestataires les plus proches<i class="q v"></i>en fond, les structures où ils sont allés' : '<i class="q k"></i>implantation du prestataire<i class="q v"></i>structure, à la couleur de son prestataire<i class="q o"></i>prestataire sans structure' };
 
   // Affichage de départ de l'onglet, sans toucher au reste de l'appli
   function reinit() {
