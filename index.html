@@ -506,6 +506,7 @@ tr.closed td{color:var(--mute)}
 @media (max-width:1100px){.igrid{grid-template-columns:1fr}}
 .ip{padding:14px 16px}.ip h3{margin:0 0 10px;font-size:19px}
 .hb.hbw{grid-template-columns:70px minmax(0,1fr) max-content}
+.hb.hbw b{font-size:12px;font-weight:500;color:var(--mut,inherit)}
 .hb{display:grid;grid-template-columns:minmax(110px,max-content) minmax(0,1fr) 40px;gap:7px 10px;align-items:center;font-size:14px}
 .hb .tr{height:12px;border-radius:6px;background:var(--soft);overflow:hidden}
 .hb .tr i{display:block;height:100%;border-radius:6px;background:var(--c);box-shadow:0 0 8px var(--c)}
@@ -603,16 +604,16 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<script>window.BUILD='20261228111741';
+<script>window.BUILD='20261228111912';
 // Si une version plus récente est en ligne, on rafraîchit le cache du navigateur puis on recharge (une seule fois)
 fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(async j=>{if(j.v===window.BUILD||sessionStorage.getItem('vps-maj')===j.v)return;sessionStorage.setItem('vps-maj',j.v);
  await Promise.all(['./','index.html','donnees.js','config.js','prestataires.js','editorial.js'].map(u=>fetch(u,{cache:'reload'}).catch(()=>0)));location.reload()}).catch(()=>{});
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261228111741"></script>
-<script src="donnees.js?v=20261228111741"></script>
-<script src="prestataires.js?v=20261228111741"></script>
-<script src="editorial.js?v=20261228111741"></script>
+<script src="config.js?v=20261228111912"></script>
+<script src="donnees.js?v=20261228111912"></script>
+<script src="prestataires.js?v=20261228111912"></script>
+<script src="editorial.js?v=20261228111912"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
