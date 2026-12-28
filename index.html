@@ -621,7 +621,7 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<script>window.BUILD='20261228145752';
+<script>window.BUILD='20261228145804';
 // Mises à jour : on vérifie au chargement, puis toutes les minutes et à chaque retour sur la fenêtre.
 // Nouvelle version : rechargement automatique, sauf si une saisie est en cours (un bandeau propose alors de recharger).
 (function(){let vu='';
@@ -635,10 +635,10 @@ tr.closed td{color:var(--mute)}
 })();
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261228145752"></script>
-<script src="donnees.js?v=20261228145752"></script>
-<script src="prestataires.js?v=20261228145752"></script>
-<script src="editorial.js?v=20261228145752"></script>
+<script src="config.js?v=20261228145804"></script>
+<script src="donnees.js?v=20261228145804"></script>
+<script src="prestataires.js?v=20261228145804"></script>
+<script src="editorial.js?v=20261228145804"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -1112,7 +1112,7 @@ function drawFiche(){let r=D.find(x=>x.i===SEL);if(!r){r=D.filter(x=>x.act).sort
  const rail=[...STEPS,EXITS[0]];
  $('#fiche').style.setProperty('--c',col(r.s));
  $('#fiche').innerHTML=
- '<div class="pan fhead"><div class="fh"><div class="ft"><h2>'+esc(r.t)+'</h2><div class="m">'+[r.ty,r.c&&(r.c+(r.d?' ('+r.d+')':'')),r.p&&'Parcours '+r.p,r.id&&(r.it||'Identifiant')+' '+r.id].filter(Boolean).map(esc).join(' · ')+'</div></div><div class="nav"><button data-go="back" class="nvb" title="Revenir à l'écran précédent">← Retour</button><button data-go="map" class="nvb" title="Voir cette fiche sur la carte">◎ Carte</button><span class="nvs"></span><button data-go="edt" class="chgb'+(ED?' on':'')+'">Modifier</button><button data-go="chg" class="chgb'+(CE?' on':'')+'">Changer d\'étape</button><button data-go="prev">← Précédente</button><button data-go="next">Suivante →</button></div></div>'+
+ '<div class="pan fhead"><div class="fh"><div class="ft"><h2>'+esc(r.t)+'</h2><div class="m">'+[r.ty,r.c&&(r.c+(r.d?' ('+r.d+')':'')),r.p&&'Parcours '+r.p,r.id&&(r.it||'Identifiant')+' '+r.id].filter(Boolean).map(esc).join(' · ')+'</div></div><div class="nav"><button data-go="back" class="nvb" title="Revenir en arrière"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:5px"><path d="M5 12h14"/><path d="M5 12l6 6"/><path d="M5 12l6-6"/></svg>Retour</button><button data-go="map" class="nvb" title="Voir cette fiche sur la carte"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:5px"><path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/><path d="M17.66 16.66l-4.24 4.24a2 2 0 0 1 -2.83 0l-4.25 -4.24a8 8 0 1 1 11.32 0z"/></svg>Carte</button><span class="nvs"></span><button data-go="edt" class="chgb'+(ED?' on':'')+'">Modifier</button><button data-go="chg" class="chgb'+(CE?' on':'')+'">Changer d\'étape</button><button data-go="prev">← Précédente</button><button data-go="next">Suivante →</button></div></div>'+
  '<div class="railw" style="--cn:'+col(r.s)+'"><div class="rail">'+rail.map((x,j)=>{const c=term?(j<5?'done':'now'):(i>=0&&j<i?'done':j===i?'now':'');return '<div class="'+c+'" style="--c:var('+x.v+')'+(/^4/.test(x.k)?';--on:#fff':'')+'">'+x.s+'</div>'}).join('')+'</div></div>'+
  '<div class="jrow"><div class="metro">'+metro(r)+'</div></div>'+
  (exit?'<div class="exitb">Fiche sortie du pipeline : <b>'+esc(short(r.s))+'</b></div>':'')+'</div>'+
