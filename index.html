@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://femashdf.sharepoint.com; frame-src https://login.microsoftonline.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Appli VPS Pipeline</title>
+<title>Pilotage VPS</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone-192.png">
 <link rel="apple-touch-icon" href="icone-192.png">
@@ -30,7 +30,7 @@ button{cursor:pointer}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-@media (max-width:1100px){body{overflow:auto;height:auto;display:block}}
+@media (max-width:1100px){#v-indic,#v-edito{overflow:visible!important}body{overflow:auto;height:auto;display:block}}
 .fiche h3.pa{text-transform:uppercase;letter-spacing:.12em;font-size:12.5px;font-weight:500;display:flex;align-items:center;gap:10px}
 .fiche h3.pa::before{content:"";width:3px;height:14px;border-radius:2px;background:var(--neon);box-shadow:0 0 4px color-mix(in srgb,var(--neon) 50%,transparent);flex:none}
 .fiche h3.pa .mute{text-transform:none;letter-spacing:0;margin-left:auto;display:flex;align-items:center;gap:8px}
@@ -177,10 +177,12 @@ button{cursor:pointer}
 </style>
 <header class="top">
  <img id="logo" src="logo-clair.png" alt="VidéoPrev Santé">
- <div><h1>Suivi des accompagnements</h1><div class="snap" id="snap"></div></div>
+ <div><h1>Pilotage VPS</h1><div class="snap" id="snap"></div></div>
  <button class="home" id="home" title="Affichage par défaut : étapes en cours, toute la région" aria-label="Affichage par défaut"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></button>
  <nav class="navg" id="tabs" aria-label="Écrans">
-  <div class="tbtns" style="--mc:var(--neon)"><button data-v="carte">Carte</button><button data-v="tableau">Tableau</button><button data-v="kanban">Kanban</button><i class="sep"></i><button data-v="install" title="Pipeline 2 : installations effectives">Installations</button><button data-v="presta" title="Prestataires : carte, contacts et installations">Prestataires</button><button data-v="edito" title="Contenus : vidéos du comité éditorial et affiches (lecture seule)">Contenus</button><i class="sep"></i><button data-v="indic">Indicateurs</button></div>
+  <div class="axes" id="axes" role="group" aria-label="Axe"><button data-ax="acc" title="Axe accompagnement : équipes, installations, prestataires">Accompagnement</button><button data-ax="edi" title="Axe contenus éditoriaux : vidéos du comité et affiches">Contenus éditoriaux</button></div>
+  <div class="tbtns" data-axe="acc" style="--mc:var(--neon)"><button data-v="carte">Carte</button><button data-v="tableau">Tableau</button><button data-v="kanban">Kanban</button><i class="sep"></i><button data-v="install" title="Pipeline 2 : installations effectives">Installations</button><button data-v="presta" title="Prestataires : carte, contacts et installations">Prestataires</button><i class="sep"></i><button data-v="indic">Indicateurs</button></div>
+  <div class="tbtns" data-axe="edi" style="--mc:var(--neon)" hidden><button data-v="edito" title="Indicateurs des contenus : vidéos, affiches, cumul">Indicateurs</button><button data-v="edsuivi" title="Suivi des contenus : vidéos par décision, affiches par état">Suivi des contenus</button></div>
  </nav>
  <div class="amb" id="mode" role="group" aria-label="Ambiance">Ambiance<button data-m="light" aria-label="Clair" title="Clair" aria-pressed="false"></button><button data-m="dark" aria-label="Sombre" title="Sombre" aria-pressed="false"></button></div>
  <button class="inst" id="inst" hidden>Installer sur le bureau</button>
@@ -575,6 +577,9 @@ tr.closed td{color:var(--mute)}
 #v-edito .ih .mute{font:300 13px 'Source Sans 3',sans-serif;margin-left:10px}
 .edbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.edbar input{height:32px;border:1px solid var(--line2);border-radius:999px;background:var(--pan);color:var(--ink);padding:0 14px;min-width:280px;font:inherit}
 #v-edito .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.ednote{font-size:12.5px;color:var(--mute);margin:4px 0 8px}
+.axes{display:flex;gap:2px;margin-right:8px;border-radius:999px;padding:2px;border:1px solid var(--line2);background:var(--pan)}.axes button{border:0;background:none;border-radius:999px;padding:3px 12px;min-height:26px;font:500 12.5px Outfit,sans-serif;letter-spacing:.03em;color:var(--mute);text-transform:uppercase}.axes button[aria-pressed=true]{color:var(--ink);background:color-mix(in srgb,var(--neon) 22%,transparent);box-shadow:inset 0 0 0 1px var(--neon)}
+.navg{display:flex;align-items:center;flex-wrap:wrap;gap:6px}.home[data-axe=edi]{box-shadow:0 0 0 2px var(--s4)}
+.edsticky{position:sticky;top:0;z-index:6;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:8px 0 6px;margin:0 0 4px}
 .edtabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 18px 4px}.edtabs button{all:unset;cursor:pointer;display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:baseline;padding:10px 16px;border-radius:12px;background:var(--pan);border:1px solid var(--line);border-top:3px solid var(--tc);font:400 17px Outfit,sans-serif;opacity:.6}.edtabs button b{grid-row:span 2;font:200 32px/1 Outfit,sans-serif;color:var(--tc)}.edtabs button small{font:300 12.5px 'Source Sans 3',sans-serif;color:var(--mute)}.edtabs .v{--tc:var(--s1)}.edtabs .a{--tc:var(--s4)}.edtabs button[aria-pressed=true]{opacity:1;box-shadow:0 0 0 1px var(--tc),0 4px 14px color-mix(in srgb,var(--tc) 20%,transparent)}
 .edtabs.ed3{grid-template-columns:repeat(3,1fr)}.edvb{display:inline-block;font:500 10.5px Outfit,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);border-radius:999px;padding:1px 8px;margin-right:8px;vertical-align:2px}.kpi .edvb{display:block;width:max-content;margin:0 0 3px;font-size:9.5px!important;line-height:1.5;padding:0 6px}
 .edtype{display:inline-block;font:500 10.5px Outfit,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:1px 7px;border-radius:999px;margin-bottom:3px}.edtype.v{color:var(--s1);background:color-mix(in srgb,var(--s1) 14%,transparent)}.edtype.a{color:var(--s4);background:color-mix(in srgb,var(--s4) 14%,transparent)}.edkb.aff .col{background:color-mix(in srgb,var(--s4) 6%,var(--soft))}
@@ -611,16 +616,16 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<script>window.BUILD='20261228134437';
+<script>window.BUILD='20261228134910';
 // Si une version plus récente est en ligne, on rafraîchit le cache du navigateur puis on recharge (une seule fois)
 fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(async j=>{if(j.v===window.BUILD||sessionStorage.getItem('vps-maj')===j.v)return;sessionStorage.setItem('vps-maj',j.v);
  await Promise.all(['./','index.html'].map(u=>fetch(u,{cache:'reload'}).catch(()=>0)));const u=new URL(location.href);u.searchParams.set('v',j.v);location.replace(u)}).catch(()=>{});
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261228134437"></script>
-<script src="donnees.js?v=20261228134437"></script>
-<script src="prestataires.js?v=20261228134437"></script>
-<script src="editorial.js?v=20261228134437"></script>
+<script src="config.js?v=20261228134910"></script>
+<script src="donnees.js?v=20261228134910"></script>
+<script src="prestataires.js?v=20261228134910"></script>
+<script src="editorial.js?v=20261228134910"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -725,7 +730,7 @@ $('#filters').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)ret
 document.addEventListener('click',e=>{if(!e.target.closest('.ms'))$$('.pop').forEach(p=>p.hidden=true)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$$('.pop').forEach(p=>p.hidden=true);closeBub()}});
 $('#q').addEventListener('input',e=>{F.q=e.target.value;render()});
-$('#home').onclick=()=>HOME();
+$('#home').onclick=()=>{if(AXE==='edi'){EDITO.accueil();go('edito')}else HOME()};
 
 /* ---------- étapes + sorties ---------- */
 function drawPipe(){const pool=base('st');
@@ -1185,13 +1190,17 @@ $('#fiche').addEventListener('click',e=>{const pz=e.target.closest('[data-presta
 const VIEWS=['carte','tableau','kanban','fiche','indic','presta','edito'];let CUR='carte';
 function go(h){if(location.hash.slice(1)!==h)location.hash=h;else route()}
 function route(){let h=location.hash.slice(1)||(window.VPSCONFIG.apercu?'presta':'carte');const m=h.match(/^fiche-(\d+)$/);if(m){SEL=+m[1];h='fiche'}
+ const ed=h==='edito'||h==='edsuivi';if(ed){EDITO.page(h==='edsuivi'?'suivi':'ind')}const edTab=h;if(h==='edsuivi')h='edito';AXE=ed?'edi':'acc';if(!ed&&!m)LASTACC=location.hash.slice(1)||'carte';
+ $$('#axes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ax===AXE));$$('#tabs .tbtns').forEach(g=>g.hidden=g.dataset.axe!==AXE);
+ $('#home').title=AXE==='edi'?'Accueil des contenus éditoriaux : indicateurs, toutes années':'Accueil de l\'accompagnement : carte, étapes en cours, toute la région';$('#home').dataset.axe=AXE;
  const nm=h==='install'?'ins':'acc';if(h==='install')h='carte';if(!VIEWS.includes(h))h='carte';
  if(nm!==MM){MM=nm;HOV=null;closeBub();if(MM==='ins')SEL=null}
- const tab=h==='carte'&&MM==='ins'?'install':h;
- VIEWS.forEach(v=>$('#v-'+v).hidden=v!==h);$$('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===tab));CUR=h;
+ const tab=h==='carte'&&MM==='ins'?'install':ed?edTab:h;
+ VIEWS.forEach(v=>$('#v-'+v).hidden=v!==h);$$('#tabs .tbtns button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===tab));CUR=h;
  $('#strip').hidden=h==='indic'||h==='fiche'||h==='presta'||h==='edito';const pp=(h==='carte'&&MM==='acc')||h==='tableau';$('#pipe').hidden=!pp;$('#exits').hidden=!pp;render();
  if(h==='carte'&&SEL&&VB0){markSel();focusPin(SEL)}}
-$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;go(b.dataset.v)});
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ax){if(b.dataset.ax!==AXE)go(b.dataset.ax==='edi'?'edito':(LASTACC||'carte'));return}go(b.dataset.v)});
+let AXE='acc',LASTACC='';
 addEventListener('hashchange',route);
 
 function render(){if(!D.length)return;const v=vis();drawPipe();drawFilters();if(CUR==='indic')drawIndic();

@@ -5,6 +5,7 @@
 (function () {
   let X = null, V = [], A = [], ETAT = 'vide', ERR = '', SEL = null, LST = null, LU = 0;
   const F = { an: '', q: '', dec: '', type: 'video', vue: 'v' };
+  let PAGE = 'ind'; // 'ind' = indicateurs des contenus, 'suivi' = suivi des contenus (colonnes)
   const $ = s => document.querySelector(s);
   const sansAcc = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
   const esc = s => X.esc(s);
@@ -260,17 +261,24 @@
     if (ETAT === 'err') { el.innerHTML = '<div class="ind"><h2 class="ih">Contenus</h2><p class="ednote" style="padding:0 18px">Contenus illisibles : ' + esc(ERR) + '</p></div>'; return }
     const L = filtrees(), AA = affiches(), ans = annees(), vu = F.vue;
     const v = SEL && V.find(x => x.i === SEL);
+    const tete = '<h2 class="ih">' + (PAGE === 'ind' ? 'Indicateurs des contenus' : 'Suivi des contenus') + ' <span class="mute">vidéos du comité éditorial et affiches · lecture seule · lu en direct dans SharePoint à ' + new Date(LU).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + '</span> <button class="lk" id="edmaj">Actualiser</button></h2>';
+    const annees_ = '<div class="segb" id="edan"><button data-an="" aria-pressed="' + !F.an + '">Toutes années</button>' + ans.map(y => '<button data-an="' + y + '" aria-pressed="' + (F.an === y) + '">' + y + '</button>').join('') + '</div>';
+    const fiche = v ? '<div class="edov" id="edov">' + ficheContenu(v) + '</div>' : LST ? '<div class="edov" id="edov">' + panneauListe(LST) + '</div>' : '';
+    if (PAGE === 'suivi') {
+      el.innerHTML = '<div class="ind">' + tete + '<div class="edsticky"><div class="edtabs"><button data-ty="video" class="v" aria-pressed="' + (F.type === 'video') + '"><b>' + L.length + '</b>Vidéos<small>classées par décision du comité</small></button><button data-ty="affiche" class="a" aria-pressed="' + (F.type === 'affiche') + '"><b>' + AA.length + '</b>Affiches<small>classées par état</small></button></div>' +
+        '<div class="bar edbar">' + annees_ + (F.type === 'video' ? '<div class="segb" id="eddec"><button data-dec="" aria-pressed="' + !F.dec + '">Toutes décisions</button>' + COLS.map(c => '<button data-dec="' + c + '" aria-pressed="' + (F.dec === c) + '">' + c + '</button>').join('') + '</div>' : '') +
+        '<input id="edq" type="search" placeholder="' + (F.type === 'video' ? 'Rechercher une vidéo (titre, éditeur, thème, mot clef)' : 'Rechercher une affiche (titre, éditeur, catégorie)') + '" value="' + esc(F.q) + '"></div></div>' +
+        '<div id="edtab">' + tableau(L) + '</div></div>' + fiche;
+      return;
+    }
     const K = vu === 'v' ? kpisV(L) : vu === 'a' ? kpisA(AA) : kpisC(L, AA);
     const E = vu === 'v' ? evoV() : vu === 'a' ? evoA() : evoC();
     const D = vu === 'v' ? detailV(L) : vu === 'a' ? detailA(AA) : detailC(L, AA);
-    el.innerHTML = '<div class="ind"><h2 class="ih">Contenus <span class="mute">vidéos du comité éditorial et affiches · lecture seule · lu en direct dans SharePoint à ' + new Date(LU).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + '</span> <button class="lk" id="edmaj">Actualiser</button></h2>' +
-      '<div class="edtabs ed3">' + Object.entries(VUES).map(([k, [l, c]]) => '<button data-vue="' + k + '" style="--tc:' + c + '" aria-pressed="' + (vu === k) + '"><b>' + (k === 'v' ? L.length : k === 'a' ? AA.length : L.length + AA.length) + '</b>' + l + '<small>' + (k === 'v' ? 'examinées par le comité éditorial' : k === 'a' ? 'Bibliothèque Affiche' : 'cumul des deux') + '</small></button>').join('') + '</div>' +
-      '<div class="bar edbar"><div class="segb" id="edan"><button data-an="" aria-pressed="' + !F.an + '">Toutes années</button>' + ans.map(y => '<button data-an="' + y + '" aria-pressed="' + (F.an === y) + '">' + y + '</button>').join('') + '</div><span class="ednote">Année : du comité pour une vidéo, du dépôt pour une affiche.</span></div>' +
+    el.innerHTML = '<div class="ind">' + tete +
+      '<div class="edsticky"><div class="edtabs ed3">' + Object.entries(VUES).map(([k, [l, c]]) => '<button data-vue="' + k + '" style="--tc:' + c + '" aria-pressed="' + (vu === k) + '"><b>' + (k === 'v' ? L.length : k === 'a' ? AA.length : L.length + AA.length) + '</b>' + l + '<small>' + (k === 'v' ? 'examinées par le comité éditorial' : k === 'a' ? 'Bibliothèque Affiche' : 'cumul des deux') + '</small></button>').join('') + '</div>' +
+      '<div class="bar edbar">' + annees_ + '<span class="ednote">Année : du comité pour une vidéo, du dépôt pour une affiche.</span></div></div>' +
       K + '<h2 class="ih">Évolutions ' + badge(vu) + '</h2><div class="edev">' + E + '</div>' + '<h2 class="ih">Détail ' + badge(vu) + '</h2><div class="igrid">' + D + '</div>' +
-      '<h2 class="ih">Tableau de bord des contenus</h2><div class="edtabs"><button data-ty="video" class="v" aria-pressed="' + (F.type === 'video') + '"><b>' + L.length + '</b>Vidéos<small>classées par décision</small></button><button data-ty="affiche" class="a" aria-pressed="' + (F.type === 'affiche') + '"><b>' + AA.length + '</b>Affiches<small>classées par état</small></button></div><div class="bar edbar">' +
-      (F.type === 'video' ? '<div class="segb" id="eddec"><button data-dec="" aria-pressed="' + !F.dec + '">Toutes décisions</button>' + COLS.map(c => '<button data-dec="' + c + '" aria-pressed="' + (F.dec === c) + '">' + c + '</button>').join('') + '</div>' : '') +
-      '<input id="edq" type="search" placeholder="' + (F.type === 'video' ? 'Rechercher une vidéo (titre, éditeur, thème, mot clef)' : 'Rechercher une affiche (titre, éditeur, catégorie)') + '" value="' + esc(F.q) + '"></div>' +
-      '<div id="edtab">' + tableau(L) + '</div></div>' + (v ? '<div class="edov" id="edov">' + ficheContenu(v) + '</div>' : LST ? '<div class="edov" id="edov">' + panneauListe(LST) + '</div>' : '');
+      '<p class="ednote" style="padding:0 18px">Le suivi contenu par contenu (vidéos par décision, affiches par état) est dans « Suivi des contenus ».</p></div>' + fiche;
   }
 
   function init(ctx) {
@@ -295,5 +303,8 @@
     addEventListener('keydown', e => { if (e.key === 'Escape' && (SEL || LST)) { if (SEL && LST) SEL = null; else { SEL = null; LST = null } afficher() } });
   }
 
-  window.EDITO = { init, afficher };
+  // page affichée (indicateurs ou suivi) et retour à l'accueil de l'axe (bouton maison)
+  const page = p => { if (p !== PAGE) { PAGE = p; SEL = null; LST = null } };
+  const accueil = () => { Object.assign(F, { an: '', q: '', dec: '', type: 'video', vue: 'v' }); SEL = null; LST = null };
+  window.EDITO = { init, afficher, page, accueil };
 })();
