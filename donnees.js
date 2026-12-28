@@ -174,6 +174,20 @@
     return l;
   }
 
+  // Axe éditorial : LECTURE SEULE de « TB COMITE-EDITORIAL » (vidéos) et de « Bibliothèque Affiche ».
+  // Aucune écriture n'est prévue ni possible depuis ce code : seulement des GET.
+  async function lireTout(listId, sel) {
+    const L = []; let u = 'https://graph.microsoft.com/v1.0/sites/' + C.siteId + '/lists/' + listId + '/items?$top=999&expand=fields($select=' + sel + ')';
+    while (u) { const j = await appel(u); j.value.forEach(it => L.push({ id: +it.id, web: it.webUrl, cr: it.createdDateTime, f: it.fields || {} })); u = j['@odata.nextLink'] }
+    return L;
+  }
+  const versVideo = ({ id, web, f }) => ({ i: id, web, t: f.Title || '', lib: f['Libell_x00e9_'] || '', th: f['Th_x00e9_me'] || '', ed2: f.Editeurs || '', ed: f.VPS_x0020_Editeur || '',
+    an: f['ann_x00e9_e'] || '', dco: jour(f['DATE_x0020_Comit_x00e9__x0020_']), avis: f.Avis_x0020_ || '', aut: f.Autorisations || '', fin: f.Fin_x0020__x0020_de_x0020_DROITS || '',
+    dec: f.DECISIONS || '', com: f.Commentaire || '', url: f.URL_x0020_ || '', mel: jour(f.VPS_x0020_Mise_x0020_en_x0020_li), mc: f.VPS_x0020_MOTS_x0020_CLEFS_x0020 || '',
+    cat: f['VPS_x0020_Cat_x00e9_gories'] || '', son: f.VPS_x0020_Son || '', st: f.VPS_x0020_SOUS_x0020_TITRE || '', lsf: f.VPS_x0020_LSF || '',
+    lien: f.LIEN && f.LIEN.Url ? f.LIEN.Url : '', sens: f.PublicSensible || '', num: +f['IDNum_x00e9_rique'] || 0 });
+  const versAffiche = ({ id, web, cr, f }) => ({ i: id, url: web, n: f.FileLeafRef || '', t: f.Title || '', st: f.Status || '', cat: f.Format || '', ed: f.Editeurs || '', aut: f.Autorisations || '', cr: jour(cr), dossier: f.ContentType === 'Dossier' });
+
   // Base des prestataires : liste SharePoint « Prestataires VPS » (jamais dans ce dépôt public)
   const PITEMS = () => 'https://graph.microsoft.com/v1.0/sites/' + C.siteId + '/lists/' + C.prestaListId + '/items/';
   const PCHAMPS = ['Title', 'Prenom', 'Nom', 'Telephone', 'Mail', 'SiteWeb', 'Adresse', 'CodePostal', 'Commune', 'Reco', 'Electricien', 'Latitude', 'Longitude', 'Alias', 'Remarque', 'Logo'];
@@ -239,6 +253,16 @@
       ['QuiALaMain'].forEach(k => { if (k in f && !f[k]) f[k] = null });
       await appel(ITEMS() + id + '/fields', { method: 'PATCH', body: JSON.stringify(f) });
       return this.relire(id);
+    },
+    // Axe éditorial, chargé seulement à l'ouverture de l'onglet (lecture seule)
+    async lireEdito() {
+      if (S.demo) { const d = await fetch('demo/edito.json').then(r => r.json()); const m = x => ({ id: x.id, web: x.webUrl, cr: x.createdDateTime, f: x.fields }); return { videos: d.videos.map(x => versVideo(m(x))), affiches: d.affiches.map(x => versAffiche(m(x))) } }
+      if (!C.editoListId) throw new Error('liste du comité éditorial non configurée');
+      const v = await lireTout(C.editoListId, 'Title,Libell_x00e9_,Th_x00e9_me,Editeurs,ann_x00e9_e,DATE_x0020_Comit_x00e9__x0020_,Avis_x0020_,Autorisations,Fin_x0020__x0020_de_x0020_DROITS,DECISIONS,Commentaire,URL_x0020_,VPS_x0020_Mise_x0020_en_x0020_li,VPS_x0020_MOTS_x0020_CLEFS_x0020,VPS_x0020_Editeur,VPS_x0020_Cat_x00e9_gories,VPS_x0020_Son,VPS_x0020_SOUS_x0020_TITRE,VPS_x0020_LSF,LIEN,PublicSensible,IDNum_x00e9_rique');
+      let a = [];
+      if (C.affichesListId) { try { a = (await lireTout(C.affichesListId, 'FileLeafRef,Title,Status,Format,Editeurs,Autorisations,ContentType')).map(versAffiche).filter(x => !x.dossier && /\.[a-z0-9]{2,5}$/i.test(x.n)) } catch (e) { console.warn('VPS affiches : lecture impossible', e) } }
+      // les lignes vides (sans titre ni libellé) sont ignorées
+      return { videos: v.map(versVideo).filter(x => x.t || x.lib), affiches: a };
     },
     get prestaErreur() { return S.prestaErr || '' },
     get prestaEcriture() { return S.demo || !!(C.prestaListId && !S.prestaErr) },

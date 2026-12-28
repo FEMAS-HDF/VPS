@@ -180,7 +180,7 @@ button{cursor:pointer}
  <div><h1>Suivi des accompagnements</h1><div class="snap" id="snap"></div></div>
  <button class="home" id="home" title="Affichage par défaut : étapes en cours, toute la région" aria-label="Affichage par défaut"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></button>
  <nav class="navg" id="tabs" aria-label="Écrans">
-  <div class="tbtns" style="--mc:var(--neon)"><button data-v="carte">Carte</button><button data-v="tableau">Tableau</button><button data-v="kanban">Kanban</button><i class="sep"></i><button data-v="install" title="Pipeline 2 : installations effectives">Installations</button><button data-v="presta" title="Prestataires : carte, contacts et installations">Prestataires</button><i class="sep"></i><button data-v="indic">Indicateurs</button></div>
+  <div class="tbtns" style="--mc:var(--neon)"><button data-v="carte">Carte</button><button data-v="tableau">Tableau</button><button data-v="kanban">Kanban</button><i class="sep"></i><button data-v="install" title="Pipeline 2 : installations effectives">Installations</button><button data-v="presta" title="Prestataires : carte, contacts et installations">Prestataires</button><button data-v="edito" title="Axe éditorial : vidéos du comité éditorial et affiches (lecture seule)">Axe éditorial</button><i class="sep"></i><button data-v="indic">Indicateurs</button></div>
  </nav>
  <div class="amb" id="mode" role="group" aria-label="Ambiance">Ambiance<button data-m="light" aria-label="Clair" title="Clair" aria-pressed="false"></button><button data-m="dark" aria-label="Sombre" title="Sombre" aria-pressed="false"></button></div>
  <button class="inst" id="inst" hidden>Installer sur le bureau</button>
@@ -570,8 +570,22 @@ tr.closed td{color:var(--mute)}
 .pform{display:grid;grid-template-columns:110px minmax(0,1fr);gap:7px 10px;align-items:center;font-size:13px}.pform label{color:var(--mute)}.pform input,.pform select{height:30px;border:1px solid var(--line2);border-radius:8px;background:var(--pan);padding:0 9px;width:100%}
 #pbox .uchips button[aria-pressed=false]{opacity:.65}
 @media (max-width:1100px){#v-presta .side{order:-1}.pleg{display:none}}
+#v-edito .ih .mute{font:300 13px 'Source Sans 3',sans-serif;margin-left:10px}
+.edbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.edbar input{height:32px;border:1px solid var(--line2);border-radius:999px;background:var(--pan);color:var(--ink);padding:0 14px;min-width:280px;font:inherit}
+#v-edito .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.ednote{font-size:12.5px;color:var(--mute);margin:4px 0 8px}
+.edl{display:flex;flex-direction:column;align-items:flex-start;gap:2px}.edl .lk{text-align:left}
+.edkb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:0 18px 18px;align-items:start}.edkb .col{background:var(--soft);border-radius:12px;padding:8px;border-top:3px solid var(--c)}.edkb h4{margin:4px 6px 8px;font:400 14px Outfit,sans-serif}
+.edc{display:block;width:100%;min-height:0!important;height:auto!important;text-align:left;margin-bottom:6px;text-decoration:none;color:inherit}.edcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;padding:0 18px 18px}
+.edov{position:fixed;inset:0;background:color-mix(in srgb,#000 35%,transparent);display:flex;justify-content:flex-end;z-index:50}
+.edf{width:min(560px,100%);height:100%;overflow:auto;background:var(--pan);border-left:4px solid var(--c);padding:18px 20px;box-shadow:-8px 0 24px rgba(0,0,0,.25)}
+.edfh{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.edfh h3{margin:0;font:400 19px/1.3 Outfit,sans-serif}
+.edst{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.edst .tag{border:1px solid var(--c);color:var(--ink);border-radius:999px;padding:1px 10px;font-size:12.5px;background:color-mix(in srgb,var(--c) 14%,transparent)}
+.edkv{display:grid;grid-template-columns:150px minmax(0,1fr);gap:5px 12px;font-size:13.5px;margin-bottom:14px}.edkv span:nth-child(odd){color:var(--mute)}.edkv span{overflow-wrap:anywhere}
+@media (max-width:1100px){#v-edito .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.edkb{grid-template-columns:1fr 1fr}}
+
 </style>
 <section id="v-presta" hidden></section>
+<section id="v-edito" hidden></section>
 
 <section id="v-fiche" hidden><div class="fiche" id="fiche"></div></section>
 
@@ -589,15 +603,16 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<script>window.BUILD='20261228110525';
+<script>window.BUILD='20261228111049';
 // Si une version plus récente est en ligne, on rafraîchit le cache du navigateur puis on recharge (une seule fois)
 fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(async j=>{if(j.v===window.BUILD||sessionStorage.getItem('vps-maj')===j.v)return;sessionStorage.setItem('vps-maj',j.v);
- await Promise.all(['./','index.html','donnees.js','config.js','prestataires.js'].map(u=>fetch(u,{cache:'reload'}).catch(()=>0)));location.reload()}).catch(()=>{});
+ await Promise.all(['./','index.html','donnees.js','config.js','prestataires.js','editorial.js'].map(u=>fetch(u,{cache:'reload'}).catch(()=>0)));location.reload()}).catch(()=>{});
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261228110525"></script>
-<script src="donnees.js?v=20261228110525"></script>
-<script src="prestataires.js?v=20261228110525"></script>
+<script src="config.js?v=20261228111049"></script>
+<script src="donnees.js?v=20261228111049"></script>
+<script src="prestataires.js?v=20261228111049"></script>
+<script src="editorial.js?v=20261228111049"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -1160,14 +1175,14 @@ $('#fiche').addEventListener('click',e=>{const pz=e.target.closest('[data-presta
  const g=e.target.closest('[data-go]');if(g){if(g.dataset.go==='chg'){CE=!CE;ED=false;DONE='';drawFiche();return}if(g.dataset.go==='prop'){CE=true;ED=false;NS=g.dataset.s;DONE='';drawFiche();return}if(g.dataset.go==='edt'){ED=!ED;CE=false;DONE='';drawFiche();return}if(g.dataset.go==='back'){history.length>1?history.back():go('carte');return}const v=vis().sort(order);let k=v.findIndex(x=>x.i===SEL);if(k<0)k=0;const n=v[(k+(g.dataset.go==='next'?1:-1)+v.length)%v.length];if(n){SEL=n.i;NS=null;DONE='';CE=false;ED=false;EK=null;SALL=false;go('fiche-'+n.i)}}});
 
 /* ---------- navigation ---------- */
-const VIEWS=['carte','tableau','kanban','fiche','indic','presta'];let CUR='carte';
+const VIEWS=['carte','tableau','kanban','fiche','indic','presta','edito'];let CUR='carte';
 function go(h){if(location.hash.slice(1)!==h)location.hash=h;else route()}
 function route(){let h=location.hash.slice(1)||(window.VPSCONFIG.apercu?'presta':'carte');const m=h.match(/^fiche-(\d+)$/);if(m){SEL=+m[1];h='fiche'}
  const nm=h==='install'?'ins':'acc';if(h==='install')h='carte';if(!VIEWS.includes(h))h='carte';
  if(nm!==MM){MM=nm;HOV=null;closeBub();if(MM==='ins')SEL=null}
  const tab=h==='carte'&&MM==='ins'?'install':h;
  VIEWS.forEach(v=>$('#v-'+v).hidden=v!==h);$$('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===tab));CUR=h;
- $('#strip').hidden=h==='indic'||h==='fiche'||h==='presta';const pp=(h==='carte'&&MM==='acc')||h==='tableau';$('#pipe').hidden=!pp;$('#exits').hidden=!pp;render();
+ $('#strip').hidden=h==='indic'||h==='fiche'||h==='presta'||h==='edito';const pp=(h==='carte'&&MM==='acc')||h==='tableau';$('#pipe').hidden=!pp;$('#exits').hidden=!pp;render();
  if(h==='carte'&&SEL&&VB0){markSel();focusPin(SEL)}}
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;go(b.dataset.v)});
 addEventListener('hashchange',route);
@@ -1176,10 +1191,11 @@ function render(){if(!D.length)return;const v=vis();drawPipe();drawFilters();if(
  if(CUR==='carte'){drawUchips();drawList(visMap());if(VB)paintCom();box.classList.toggle('ins',MM==='ins');const want=MM==='acc'&&F.st.has('Hors Région')?'fr':'hdf';
  if(want==='fr'&&!GF){fetch('france.json').then(r=>r.json()).then(j=>{GF=j;render()}).catch(()=>{});if(!VB&&G)setGeo('hdf');else drawPins()}
  else if(G&&(!VB||want!==GEO))setGeo(want);else drawPins()}
- if(CUR==='tableau')drawTable(v);if(CUR==='kanban')drawKanban(v);if(CUR==='fiche')drawFiche();if(CUR==='presta')PRESTA.afficher()}
+ if(CUR==='tableau')drawTable(v);if(CUR==='kanban')drawKanban(v);if(CUR==='fiche')drawFiche();if(CUR==='presta')PRESTA.afficher();if(CUR==='edito')EDITO.afficher()}
 
 fetch('geo.json').then(r=>r.json()).catch(()=>null).then(g=>{G=g;return VPSDATA.load(g)}).then(res=>{if(!res)return;D=res.fiches;JR=res.journaux||{};DEPL=res.depl||null;D.forEach(derive);
  PRESTA.init({fiches:()=>D,geo:()=>G,esc,fr,ti:TI,inst:INST,ouvrir:openFiche,demo:()=>VPSDATA.demo,apercu:()=>!!window.VPSCONFIG.apercu,erreur:()=>VPSDATA.prestaErreur,peutEcrire:()=>VPSDATA.prestaEcriture,ecrire:(i,c)=>VPSDATA.ecrirePresta(i,c)},res.prestas);
+ EDITO.init({esc,fr,ti:TI,lire:()=>VPSDATA.lireEdito(),redessiner:()=>{if(CUR==='edito')EDITO.afficher()}});
  $('#snap').textContent=D.length+' fiches'+(res.user?' · '+res.user:'')+(res.demo?' · démo':'');
  if(!G)$('#mleg').textContent='Fond de carte indisponible';route()}).catch(e=>{console.error(e&&e.stack);$('#snap').textContent='Impossible de charger les fiches'+(e&&e.message?' : '+e.message:'')});
 }

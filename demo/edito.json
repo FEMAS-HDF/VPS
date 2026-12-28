@@ -1,0 +1,384 @@
+{
+"videos": [
+{
+"id": 1,
+"webUrl": "",
+"fields": {
+"Title": "#901",
+"Libell_x00e9_": "Vidéo fictive n°1",
+"VPS_x0020_Editeur": "Éditeur Exemple B",
+"DATE_x0020_Comit_x00e9__x0020_": "2025-03-17T00:00:00Z",
+"Avis_x0020_": "VALIDE",
+"DECISIONS": "OK",
+"Autorisations": "OUI",
+"VPS_x0020_Cat_x00e9_gories": "Santé environnementale",
+"Fin_x0020__x0020_de_x0020_DROITS": "Non Défini",
+"VPS_x0020_Mise_x0020_en_x0020_li": "2025-03-17T00:00:00Z",
+"IDNum_x00e9_rique": 901
+}
+},
+{
+"id": 2,
+"webUrl": "",
+"fields": {
+"Title": "#902",
+"Libell_x00e9_": "Vidéo fictive n°2",
+"VPS_x0020_Editeur": "Éditeur Exemple A",
+"DATE_x0020_Comit_x00e9__x0020_": "2024-03-11T00:00:00Z",
+"Avis_x0020_": "VALIDE",
+"DECISIONS": "OK",
+"Autorisations": "OUI",
+"VPS_x0020_Cat_x00e9_gories": "Addiction",
+"Fin_x0020__x0020_de_x0020_DROITS": "15/03/2027",
+"VPS_x0020_Mise_x0020_en_x0020_li": "2024-03-11T00:00:00Z",
+"IDNum_x00e9_rique": 902
+}
+},
+{
+"id": 3,
+"webUrl": "",
+"fields": {
+"Title": "#903",
+"Libell_x00e9_": "Vidéo fictive n°3",
+"VPS_x0020_Editeur": "Éditeur exemple A",
+"DATE_x0020_Comit_x00e9__x0020_": "2025-03-17T00:00:00Z",
+"Avis_x0020_": "NON",
+"DECISIONS": "NON",
+"Autorisations": "OUI",
+"VPS_x0020_Cat_x00e9_gories": "Addiction",
+"Fin_x0020__x0020_de_x0020_DROITS": "Non Défini",
+"VPS_x0020_Mise_x0020_en_x0020_li": null,
+"IDNum_x00e9_rique": 903
+}
+},
+{
+"id": 4,
+"webUrl": "",
+"fields": {
+"Title": "#904",
+"Libell_x00e9_": "Vidéo fictive n°4",
+"VPS_x0020_Editeur": "Éditeur Exemple C",
+"DATE_x0020_Comit_x00e9__x0020_": "2026-11-30T00:00:00Z",
+"Avis_x0020_": "A soumettre",
+"DECISIONS": "NON",
+"Autorisations": "OUI",
+"VPS_x0020_Cat_x00e9_gories": "Alimentation - Endocrino",
+"Fin_x0020__x0020_de_x0020_DROITS": "Non Défini",
+"VPS_x0020_Mise_x0020_en_x0020_li": null,
+"IDNum_x00e9_rique": 904
+}
+},
+{
+"id": 5,
+"webUrl": "",
+"fields": {
+"Title": "#905",
+"Libell_x00e9_": "Vidéo fictive n°5",
+"VPS_x0020_Editeur": "Éditeur Exemple C",
+"DATE_x0020_Comit_x00e9__x0020_": "2025-03-17T00:00:00Z",
+"Avis_x0020_": "VALIDE",
+"DECISIONS": "OK",
+"Autorisations": "OUI",
+"VPS_x0020_Cat_x00e9_gories": "Santé mentale",
+"Fin_x0020__x0020_de_x0020_DROITS": "15/03/2027",
+"VPS_x0020_Mise_x0020_en_x0020_li": "2025-03-17T00:00:00Z",
+"IDNum_x00e9_rique": 905
+}
+},
+{
+"id": 6,
+"webUrl": "",
+"fields": {
+"Title": "#906",
+"Libell_x00e9_": "Vidéo fictive n°6",
+"VPS_x0020_Editeur": "Éditeur Exemple B",
+"DATE_x0020_Comit_x00e9__x0020_": "2024-03-11T00:00:00Z",
+"Avis_x0020_": "VALIDE",
+"DECISIONS": "En attente",
+"Autorisations": "A demander",
+"VPS_x0020_Cat_x00e9_gories": "Santé mentale",
+"Fin_x0020__x0020_de_x0020_DROITS": "Non Défini",
+"VPS_x0020_Mise_x0020_en_x0020_li": null,
+"IDNum_x00e9_rique": 906
+}
+},
+{
+"id": 7,
+"webUrl": "",
+"fields": {
+"Title": "#907",
+"Libell_x00e9_": "Vidéo fictive n°7",
+"VPS_x0020_Editeur": "Éditeur Exemple C",
+"DATE_x0020_Comit_x00e9__x0020_": "2026-11-30T00:00:00Z",
+"Avis_x0020_": "NON",
+"DECISIONS": "RETRAIT",
+"Autorisations": "NON",
+"VPS_x0020_Cat_x00e9_gories": "Addiction",
+"Fin_x0020__x0020_de_x0020_DROITS": "Non Défini",
+"VPS_x0020_Mise_x0020_en_x0020_li": null,
+"IDNum_x00e9_rique": 907
+}
+},
+{
+"id": 8,
+"webUrl": "",
+"fields": {
+"Title": "#908",
+"Libell_x00e9_": "Vidéo fictive n°8",
+"VPS_x0020_Editeur": "Éditeur Exemple B",
+"DATE_x0020_Comit_x00e9__x0020_": "2025-03-17T00:00:00Z",
+"Avis_x0020_": "A soumettre",
+"DECISIONS": "NON",
+"Autorisations": "NON",
+"VPS_x0020_Cat_x00e9_gories": "Santé mentale",
+"Fin_x0020__x0020_de_x0020_DROITS": "Non Défini",
+"VPS_x0020_Mise_x0020_en_x0020_li": null,
+"IDNum_x00e9_rique": 908
+}
+},
+{
+"id": 9,
+"webUrl": "",
+"fields": {
+"Title": "#909",
+"Libell_x00e9_": "Vidéo fictive n°9",
+"VPS_x0020_Editeur": "Éditeur exemple A",
+"DATE_x0020_Comit_x00e9__x0020_": "2026-11-30T00:00:00Z",
+"Avis_x0020_": "VALIDE",
+"DECISIONS": "En attente",
+"Autorisations": "A demander",
+"VPS_x0020_Cat_x00e9_gories": "#Vie affective et sexuelle",
+"Fin_x0020__x0020_de_x0020_DROITS": "Non Défini",
+"VPS_x0020_Mise_x0020_en_x0020_li": null,
+"IDNum_x00e9_rique": 909
+}
+},
+{
+"id": 10,
+"webUrl": "",
+"fields": {
+"Title": "#910",
+"Libell_x00e9_": "Vidéo fictive n°10",
+"VPS_x0020_Editeur": "Éditeur Exemple C",
+"DATE_x0020_Comit_x00e9__x0020_": "2025-12-08T00:00:00Z",
+"Avis_x0020_": "VALIDE",
+"DECISIONS": "OK",
+"Autorisations": "OUI",
+"VPS_x0020_Cat_x00e9_gories": "Santé environnementale",
+"Fin_x0020__x0020_de_x0020_DROITS": "Non Défini",
+"VPS_x0020_Mise_x0020_en_x0020_li": "2025-12-08T00:00:00Z",
+"IDNum_x00e9_rique": 910
+}
+},
+{
+"id": 11,
+"webUrl": "",
+"fields": {
+"Title": "#911",
+"Libell_x00e9_": "Vidéo fictive n°11",
+"VPS_x0020_Editeur": "Éditeur Exemple C",
+"DATE_x0020_Comit_x00e9__x0020_": "2025-12-08T00:00:00Z",
+"Avis_x0020_": "VALIDE",
+"DECISIONS": "OK",
+"Autorisations": "OUI",
+"VPS_x0020_Cat_x00e9_gories": "Santé environnementale",
+"Fin_x0020__x0020_de_x0020_DROITS": "Non Défini",
+"VPS_x0020_Mise_x0020_en_x0020_li": "2025-12-08T00:00:00Z",
+"IDNum_x00e9_rique": 911
+}
+},
+{
+"id": 12,
+"webUrl": "",
+"fields": {
+"Title": "#912",
+"Libell_x00e9_": "Vidéo fictive n°12",
+"VPS_x0020_Editeur": "Éditeur Exemple B",
+"DATE_x0020_Comit_x00e9__x0020_": "2024-03-11T00:00:00Z",
+"Avis_x0020_": "VALIDE",
+"DECISIONS": "En attente",
+"Autorisations": "NON",
+"VPS_x0020_Cat_x00e9_gories": "Santé environnementale",
+"Fin_x0020__x0020_de_x0020_DROITS": "Non Défini",
+"VPS_x0020_Mise_x0020_en_x0020_li": null,
+"IDNum_x00e9_rique": 912
+}
+},
+{
+"id": 13,
+"webUrl": "",
+"fields": {
+"Title": "#913",
+"Libell_x00e9_": "Vidéo fictive n°13",
+"VPS_x0020_Editeur": "Éditeur Exemple A",
+"DATE_x0020_Comit_x00e9__x0020_": "2025-12-08T00:00:00Z",
+"Avis_x0020_": "VALIDE",
+"DECISIONS": "OK",
+"Autorisations": "OUI",
+"VPS_x0020_Cat_x00e9_gories": "Alimentation - Endocrino",
+"Fin_x0020__x0020_de_x0020_DROITS": "Non Défini",
+"VPS_x0020_Mise_x0020_en_x0020_li": "2025-12-08T00:00:00Z",
+"IDNum_x00e9_rique": 913
+}
+},
+{
+"id": 14,
+"webUrl": "",
+"fields": {
+"Title": "#914",
+"Libell_x00e9_": "Vidéo fictive n°14",
+"VPS_x0020_Editeur": "Éditeur Exemple A",
+"DATE_x0020_Comit_x00e9__x0020_": "2025-12-08T00:00:00Z",
+"Avis_x0020_": "A soumettre",
+"DECISIONS": "NON",
+"Autorisations": "NON",
+"VPS_x0020_Cat_x00e9_gories": "Santé mentale",
+"Fin_x0020__x0020_de_x0020_DROITS": "Non Défini",
+"VPS_x0020_Mise_x0020_en_x0020_li": null,
+"IDNum_x00e9_rique": 914
+}
+},
+{
+"id": 15,
+"webUrl": "",
+"fields": {
+"Title": "#915",
+"Libell_x00e9_": "Vidéo fictive n°15",
+"VPS_x0020_Editeur": "Éditeur Exemple A",
+"DATE_x0020_Comit_x00e9__x0020_": "2026-11-30T00:00:00Z",
+"Avis_x0020_": "VALIDE",
+"DECISIONS": "En attente",
+"Autorisations": "OUI",
+"VPS_x0020_Cat_x00e9_gories": "#Vie affective et sexuelle",
+"Fin_x0020__x0020_de_x0020_DROITS": "Non Défini",
+"VPS_x0020_Mise_x0020_en_x0020_li": null,
+"IDNum_x00e9_rique": 915
+}
+},
+{
+"id": 16,
+"webUrl": "",
+"fields": {
+"Title": "#916",
+"Libell_x00e9_": "Vidéo fictive n°16",
+"VPS_x0020_Editeur": "Éditeur exemple A",
+"DATE_x0020_Comit_x00e9__x0020_": "2026-11-30T00:00:00Z",
+"Avis_x0020_": "VALIDE",
+"DECISIONS": "OK",
+"Autorisations": "OUI",
+"VPS_x0020_Cat_x00e9_gories": "Santé mentale",
+"Fin_x0020__x0020_de_x0020_DROITS": "Non Défini",
+"VPS_x0020_Mise_x0020_en_x0020_li": "2026-11-30T00:00:00Z",
+"IDNum_x00e9_rique": 916
+}
+},
+{
+"id": 17,
+"webUrl": "",
+"fields": {
+"Title": "#917",
+"Libell_x00e9_": "Vidéo fictive n°17",
+"VPS_x0020_Editeur": "Éditeur Exemple A",
+"DATE_x0020_Comit_x00e9__x0020_": "2026-11-30T00:00:00Z",
+"Avis_x0020_": "NON",
+"DECISIONS": "NON",
+"Autorisations": "NON",
+"VPS_x0020_Cat_x00e9_gories": "Santé mentale",
+"Fin_x0020__x0020_de_x0020_DROITS": "Non Défini",
+"VPS_x0020_Mise_x0020_en_x0020_li": null,
+"IDNum_x00e9_rique": 917
+}
+},
+{
+"id": 18,
+"webUrl": "",
+"fields": {
+"Title": "#918",
+"Libell_x00e9_": "Vidéo fictive n°18",
+"VPS_x0020_Editeur": "Éditeur Exemple C",
+"DATE_x0020_Comit_x00e9__x0020_": "2024-03-11T00:00:00Z",
+"Avis_x0020_": "A soumettre",
+"DECISIONS": "NON",
+"Autorisations": "OUI",
+"VPS_x0020_Cat_x00e9_gories": "Santé environnementale",
+"Fin_x0020__x0020_de_x0020_DROITS": "Non Défini",
+"VPS_x0020_Mise_x0020_en_x0020_li": null,
+"IDNum_x00e9_rique": 918
+}
+}
+],
+"affiches": [
+{
+"id": 1,
+"webUrl": "",
+"createdDateTime": "2026-02-10T10:00:00Z",
+"fields": {
+"FileLeafRef": "Affiche fictive 1.pdf",
+"Title": "Affiche fictive 1",
+"Status": "Non démarré",
+"Format": "Santé environnementale",
+"Editeurs": "Éditeur Exemple B"
+}
+},
+{
+"id": 2,
+"webUrl": "",
+"createdDateTime": "2026-03-10T10:00:00Z",
+"fields": {
+"FileLeafRef": "Affiche fictive 2.pdf",
+"Title": "Affiche fictive 2",
+"Status": "Refusé",
+"Format": "Alimentation - Endocrino",
+"Editeurs": "Éditeur Exemple A"
+}
+},
+{
+"id": 3,
+"webUrl": "",
+"createdDateTime": "2026-04-10T10:00:00Z",
+"fields": {
+"FileLeafRef": "Affiche fictive 3.pdf",
+"Title": "Affiche fictive 3",
+"Status": "Non démarré",
+"Format": "Santé mentale",
+"Editeurs": "Éditeur Exemple A"
+}
+},
+{
+"id": 4,
+"webUrl": "",
+"createdDateTime": "2026-05-10T10:00:00Z",
+"fields": {
+"FileLeafRef": "Affiche fictive 4.pdf",
+"Title": "Affiche fictive 4",
+"Status": "Approuvé",
+"Format": "Santé environnementale",
+"Editeurs": "Éditeur Exemple A"
+}
+},
+{
+"id": 5,
+"webUrl": "",
+"createdDateTime": "2026-06-10T10:00:00Z",
+"fields": {
+"FileLeafRef": "Affiche fictive 5.pdf",
+"Title": "Affiche fictive 5",
+"Status": "Approuvé",
+"Format": "Addiction",
+"Editeurs": "Éditeur Exemple B"
+}
+},
+{
+"id": 6,
+"webUrl": "",
+"createdDateTime": "2026-07-10T10:00:00Z",
+"fields": {
+"FileLeafRef": "Affiche fictive 6.pdf",
+"Title": "Affiche fictive 6",
+"Status": "Refusé",
+"Format": "#Vie affective et sexuelle",
+"Editeurs": "Éditeur exemple A"
+}
+}
+]
+}
