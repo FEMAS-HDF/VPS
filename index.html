@@ -619,7 +619,7 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<script>window.BUILD='20261228141637';
+<script>window.BUILD='20261228145413';
 // Mises à jour : on vérifie au chargement, puis toutes les minutes et à chaque retour sur la fenêtre.
 // Nouvelle version : rechargement automatique, sauf si une saisie est en cours (un bandeau propose alors de recharger).
 (function(){let vu='';
@@ -633,10 +633,10 @@ tr.closed td{color:var(--mute)}
 })();
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261228141637"></script>
-<script src="donnees.js?v=20261228141637"></script>
-<script src="prestataires.js?v=20261228141637"></script>
-<script src="editorial.js?v=20261228141637"></script>
+<script src="config.js?v=20261228145413"></script>
+<script src="donnees.js?v=20261228145413"></script>
+<script src="prestataires.js?v=20261228145413"></script>
+<script src="editorial.js?v=20261228145413"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -699,7 +699,7 @@ function derive(r){
  if(!r.act){r.rs='';return}
  const rel=pd(r.rel),old=r.last?days(r.last):null;
  if(rel&&rel<TODAY)r.rs='late';
- else if(!rel&&r.q&&r.q!=='Moi'&&old!=null&&old>21)r.rs='late';
+ else if(!rel&&r.q&&r.q!=='Moi'&&old!=null&&old>42)r.rs='late';
  else if(!rel)r.rs='none';
  else if((rel-TODAY)/864e5<=7)r.rs='soon';
  else r.rs='ok';
