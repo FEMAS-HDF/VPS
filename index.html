@@ -617,16 +617,24 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<script>window.BUILD='20261228140652';
-// Si une version plus récente est en ligne, on rafraîchit le cache du navigateur puis on recharge (une seule fois)
-fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(async j=>{if(j.v===window.BUILD||sessionStorage.getItem('vps-maj')===j.v)return;sessionStorage.setItem('vps-maj',j.v);
- await Promise.all(['./','index.html'].map(u=>fetch(u,{cache:'reload'}).catch(()=>0)));const u=new URL(location.href);u.searchParams.set('v',j.v);location.replace(u)}).catch(()=>{});
+<script>window.BUILD='20261228140730';
+// Mises à jour : on vérifie au chargement, puis toutes les minutes et à chaque retour sur la fenêtre.
+// Nouvelle version : rechargement automatique, sauf si une saisie est en cours (un bandeau propose alors de recharger).
+(function(){let vu='';
+ const saisie=()=>{const a=document.activeElement;return a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='search'||!!document.querySelector('.edrow,.edp,#esave,#apply:not([disabled])')};
+ const recharger=async v=>{await Promise.all(['./','index.html'].map(u=>fetch(u,{cache:'reload'}).catch(()=>0)));const u=new URL(location.href);u.searchParams.set('v',v);location.replace(u)};
+ const bandeau=v=>{if(document.getElementById('majb'))return;const b=document.createElement('button');b.id='majb';b.textContent='Nouvelle version de l\'appli disponible · Recharger';b.style.cssText='position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:99;padding:8px 18px;border-radius:999px;border:0;background:var(--s4,#4C86FF);color:#fff;font:500 14px Outfit,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);cursor:pointer';b.onclick=()=>recharger(v);document.body.appendChild(b)};
+ const verif=()=>fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(!j.v||j.v===window.BUILD||j.v===vu)return;
+   if(sessionStorage.getItem('vps-maj')===j.v){vu=j.v;bandeau(j.v);return} // déjà tenté : le cache résiste, on laisse la main
+   if(saisie()){bandeau(j.v);return}sessionStorage.setItem('vps-maj',j.v);recharger(j.v)}).catch(()=>{});
+ verif();setInterval(verif,60000);addEventListener('focus',verif);document.addEventListener('visibilitychange',()=>{if(!document.hidden)verif()});
+})();
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261228140652"></script>
-<script src="donnees.js?v=20261228140652"></script>
-<script src="prestataires.js?v=20261228140652"></script>
-<script src="editorial.js?v=20261228140652"></script>
+<script src="config.js?v=20261228140730"></script>
+<script src="donnees.js?v=20261228140730"></script>
+<script src="prestataires.js?v=20261228140730"></script>
+<script src="editorial.js?v=20261228140730"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
