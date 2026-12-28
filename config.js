@@ -8,5 +8,6 @@ window.VPSCONFIG = {
   listId: '162e71b8-87e2-4e01-86f0-7cea9da57925',            // liste « Suivi accompagnements VPS »
   lieuxListId: '7e6f482c-7693-40db-bb10-30c93541333d',       // liste « Lieux de diffusion VPS » (adresses rattachées aux fiches)
   prestaListId: '0bfda979-97bb-4cfd-94b4-365064e38d48',      // liste « Prestataires VPS » (base des prestataires)
+  deplPath: '01- PILOTAGE PROJET/1- PROJET VPS/deplacements-vps.json', // déplacements VPS (notes de frais), dans la bibliothèque Documents du site
   scopes: ['User.Read', 'Sites.ReadWrite.All']
 };

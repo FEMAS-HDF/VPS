@@ -151,7 +151,15 @@
       try { prestas = await lirePrestas() }
       catch (e) { console.warn('VPS prestataires : lecture impossible', e); S.prestaErr = 'Base des prestataires illisible : ' + (e.message || e) }
     }
-    return { lignes, lieux, prestas, user: compte.username };
+    // Déplacements VPS (fichier JSON du site VPS-shp, tiré des notes de frais) : facultatif
+    let depl = null;
+    if (C.deplPath) {
+      try {
+        const rep = await fetch('https://graph.microsoft.com/v1.0/sites/' + C.siteId + '/drive/root:/' + C.deplPath.split('/').map(encodeURIComponent).join('/') + ':/content', { headers: { Authorization: 'Bearer ' + jeton } });
+        if (rep.ok) depl = await rep.json(); else console.warn('VPS déplacements : lecture impossible', rep.status);
+      } catch (e) { console.warn('VPS déplacements : erreur', e) }
+    }
+    return { lignes, lieux, prestas, depl, user: compte.username };
   }
 
   // Lieu de diffusion → { n, a, cp, c, ne, rm, x, yy, fx, fy }
@@ -269,7 +277,7 @@
       const parFiche = {};
       (g.lieux || []).forEach(it => { const f = it.fields || {}; const k = +f.FicheID; if (!k) return; (parFiche[k] = parFiche[k] || []).push(versLieu(f, ctx)) });
       fiches.forEach(r => { if (parFiche[r.i]) r.lieux = parFiche[r.i].sort((a, b) => (a.c + a.n).localeCompare(b.c + b.n)) });
-      return { fiches, journaux, prestas: g.prestas.map(f => versPresta(f.id, f, ctx)), user: g.user };
+      return { fiches, journaux, prestas: g.prestas.map(f => versPresta(f.id, f, ctx)), depl: g.depl, user: g.user };
     }
   };
 })();

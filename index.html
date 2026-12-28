@@ -505,6 +505,7 @@ tr.closed td{color:var(--mute)}
 .igrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 @media (max-width:1100px){.igrid{grid-template-columns:1fr}}
 .ip{padding:14px 16px}.ip h3{margin:0 0 10px;font-size:19px}
+.hb.hbw{grid-template-columns:70px minmax(0,1fr) max-content}
 .hb{display:grid;grid-template-columns:minmax(110px,max-content) minmax(0,1fr) 40px;gap:7px 10px;align-items:center;font-size:14px}
 .hb .tr{height:12px;border-radius:6px;background:var(--soft);overflow:hidden}
 .hb .tr i{display:block;height:100%;border-radius:6px;background:var(--c);box-shadow:0 0 8px var(--c)}
@@ -588,15 +589,15 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<script>window.BUILD='20261228104357';
+<script>window.BUILD='20261228110525';
 // Si une version plus récente est en ligne, on rafraîchit le cache du navigateur puis on recharge (une seule fois)
 fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(async j=>{if(j.v===window.BUILD||sessionStorage.getItem('vps-maj')===j.v)return;sessionStorage.setItem('vps-maj',j.v);
  await Promise.all(['./','index.html','donnees.js','config.js','prestataires.js'].map(u=>fetch(u,{cache:'reload'}).catch(()=>0)));location.reload()}).catch(()=>{});
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261228104357"></script>
-<script src="donnees.js?v=20261228104357"></script>
-<script src="prestataires.js?v=20261228104357"></script>
+<script src="config.js?v=20261228110525"></script>
+<script src="donnees.js?v=20261228110525"></script>
+<script src="prestataires.js?v=20261228110525"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -682,7 +683,7 @@ const DEP=r=>r.d||(r.cp||'').slice(0,2)||'';
 const HIT=(k,r,o)=>{const v=FD[k].g(r);return Array.isArray(v)?v.includes(o):v===o};
 const NRM=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const idx=r=>{if(r._q)return r._q;const all=[r.t,r.c,r.d,r.cp,r.ty,r.s,r.p,r.q&&QL(r.q),r.ct,r.ars,r.pr,r.id,r.it,r.ao,r.ps,(r.y||[]).join(' '),r.sv.join(' '),JR[r.i]||''].join(' ');const n=NRM(all);return r._q=n+' '+n.replace(/[\s.\-]/g,'')};
-let JR={};
+let JR={},DEPL=null;
 function base(skip){const SK=[].concat(skip||[]);const q0=NRM(F.q).trim();const qs=/^[\d\s.\-+]+$/.test(q0)?[q0.replace(/[\s.\-]/g,'')].filter(Boolean):q0.split(/\s+/).filter(Boolean);return D.filter(r=>{
  if(!SK.includes('st')&&!qs.length&&!F.st.has(r.s))return false;
  for(const k in FD){if(SK.includes(k))continue;if(F[k].size&&![...F[k]].some(o=>HIT(k,r,o)))return false}
@@ -839,12 +840,21 @@ function drawRA(){const y=RAY,cur=y===TODAY.getFullYear(),y0=2023;const RW=Math.
  const bQu='<div class="pan rab"><div class="rbh"><h3>Qualitatif · sorties</h3><span class="sub">'+out.length+' fiches actives en '+y+' (accompagnements et inscriptions) passées en Pépinière ou Sans suite</span></div><div class="qv">'+
   (out.length?out.sort((a,b)=>a.s.localeCompare(b.s)||a.t.localeCompare(b.t)).map(r=>'<button data-i="'+r.i+'" style="--c:'+(r.s==='Pépinière'?'var(--sP)':'var(--sS)')+'"><b>'+esc(r.t)+'</b><span class="tag2">'+esc(r.s)+'</span><br>'+esc((r.ps||r.sv[0]||'aucun motif écrit').slice(0,220))+'</button>').join(''):'<span class="mute">Aucune sortie</span>')+'</div>'+
   '<p class="note">Motif = point de situation, sinon dernière ligne du Suivi. Clic : ouvrir la fiche.</p></div>';
+ // déplacements (notes de frais codées AD / VPS)
+ let bDp='';
+ if(DEPL&&DEPL.trajets){const T=DEPL.trajets,yrs=[...new Set(T.map(t=>+t.d.slice(0,4)))].sort(),TY=T.filter(t=>+t.d.slice(0,4)===y);
+  const km=a=>Math.round(a.reduce((s,t)=>s+(+t.km||0),0)),VI=D.filter(r=>!HR(r)&&r.j&&r.j.VisiteSite&&YR(r.j.VisiteSite)===y),dd=new Set(TY.map(t=>t.d));
+  const vT=VI.filter(r=>dd.has(String(r.j.VisiteSite).slice(0,10))).length,mx=Math.max(1,...yrs.map(k=>km(T.filter(t=>+t.d.slice(0,4)===k))));
+  bDp='<div class="pan rab"><div class="rbh"><h3>Déplacements</h3><span class="sub">notes de frais codées AD / VPS · mise à jour '+esc(fr(DEPL.maj))+'</span></div>'+
+  '<div class="rk2">'+K(TY.length,'déplacements en '+y,RC.a)+K(km(TY).toLocaleString('fr-FR')+' km','parcourus en '+y,RC.b)+K(TY.length?Math.round(km(TY)/TY.length)+' km':'—','par déplacement',RC.c)+K(VI.length?vT+' / '+VI.length:'—','visites '+y+' avec trajet le jour même',RC.d)+'</div>'+
+  '<div class="hb hbw" style="margin-top:12px">'+yrs.map(k=>{const a=T.filter(t=>+t.d.slice(0,4)===k),n=km(a);return '<span>'+k+(k===y?' ◂':'')+'</span><span class="tr"><i style="width:'+(n/mx*100).toFixed(1)+'%;--c:'+(k===y?RC.a:RC.b)+'"></i></span><b>'+a.length+' · '+n.toLocaleString('fr-FR')+' km</b>'}).join('')+'</div>'+
+  '<p class="note">'+esc(DEPL.note||'')+' 2022 : à partir de septembre. Les trajets partagés avec un autre projet comptent selon leur code dans la note de frais.</p></div>'}
  // fiabilité
  const TT=D.filter(r=>isT(r)&&r.p!=='Inscription'),miss=[['Installation','date d\'installation'],['DepotDS','date de dépôt FIR'],['PrimoContact','date de primo contact']].map(([k,l])=>l+' : '+TT.filter(r=>!(r.j&&r.j[k])).length+'/'+TT.length);
  const CRa=TT.filter(r=>r.j&&r.j.VisiteSite&&+String(r.j.VisiteSite).slice(0,4)>=2024);
  const dq='<div class="dq"><b>Fiabilité des données</b> — fiches Terminé (Financé) sans '+miss.join(' · ')+' · CR envoyé (visites depuis 2024, pas de CR avant) : '+CRa.filter(r=>!r.j.CREnvoye).length+'/'+CRa.length+' · sans montant de devis : '+TT.filter(r=>!(+r.dv>0)).length+' · Terminé sans nombre d\'écrans : '+D.filter(r=>isT(r)&&!(+r.ne>0)).length+'. Mises en service et délais sous-estimés tant que ces dates manquent.</div>';
  $('#ra').innerHTML='<div class="rah"><h2>Rapport d\'activité</h2><div class="yrs">'+ys.map(k=>'<button data-y="'+k+'" aria-pressed="'+(k===y)+'">'+k+'</button>').join('')+'</div><span class="lk2">calculé à partir des fiches, au '+fr(TODAY)+'</span></div>'+
-  '<div class="rag">'+b1+bEv+bCo+bDe+bPa+bMo+bUs+bQu+'</div>'+dq}
+  '<div class="rag">'+b1+bEv+bCo+bDe+bDp+bPa+bMo+bUs+bQu+'</div>'+dq}
 addEventListener('resize',()=>{clearTimeout(window._rat);window._rat=setTimeout(()=>{if(CUR==='indic')drawRA()},200)});
 $('#ra').addEventListener('click',e=>{const b=e.target.closest('[data-y]');if(b){RAY=+b.dataset.y;drawRA();return}if(e.target.closest('[data-x]')){RAS=null;drawRA();return}const t=e.target.closest('.rt1[data-t]');if(t){RAS=RAS===t.dataset.t?null:t.dataset.t;drawRA();return}const q=e.target.closest('.qv [data-i],.rad-l [data-i]');if(q)openFiche(+q.dataset.i)});
 
@@ -1168,7 +1178,7 @@ function render(){if(!D.length)return;const v=vis();drawPipe();drawFilters();if(
  else if(G&&(!VB||want!==GEO))setGeo(want);else drawPins()}
  if(CUR==='tableau')drawTable(v);if(CUR==='kanban')drawKanban(v);if(CUR==='fiche')drawFiche();if(CUR==='presta')PRESTA.afficher()}
 
-fetch('geo.json').then(r=>r.json()).catch(()=>null).then(g=>{G=g;return VPSDATA.load(g)}).then(res=>{if(!res)return;D=res.fiches;JR=res.journaux||{};D.forEach(derive);
+fetch('geo.json').then(r=>r.json()).catch(()=>null).then(g=>{G=g;return VPSDATA.load(g)}).then(res=>{if(!res)return;D=res.fiches;JR=res.journaux||{};DEPL=res.depl||null;D.forEach(derive);
  PRESTA.init({fiches:()=>D,geo:()=>G,esc,fr,ti:TI,inst:INST,ouvrir:openFiche,demo:()=>VPSDATA.demo,apercu:()=>!!window.VPSCONFIG.apercu,erreur:()=>VPSDATA.prestaErreur,peutEcrire:()=>VPSDATA.prestaEcriture,ecrire:(i,c)=>VPSDATA.ecrirePresta(i,c)},res.prestas);
  $('#snap').textContent=D.length+' fiches'+(res.user?' · '+res.user:'')+(res.demo?' · démo':'');
  if(!G)$('#mleg').textContent='Fond de carte indisponible';route()}).catch(e=>{console.error(e&&e.stack);$('#snap').textContent='Impossible de charger les fiches'+(e&&e.message?' : '+e.message:'')});
