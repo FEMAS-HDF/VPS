@@ -12,8 +12,8 @@
   const pc = (n, d) => d ? Math.round(n / d * 100) + ' %' : '—';
   const sur = u => /^https:\/\//i.test(u || '') ? u : '';
 
-  // Couleurs des types (identiques partout) : vidéos cyan, affiches bleu, cumul néon
-  const TV = 'var(--s1)', TA = 'var(--s4)', TC = 'var(--neon)';
+  // Couleurs des types (identiques partout, choix de Seb) : tous les médias bleu, vidéos vert, affiches cyan
+  const TV = 'var(--neon)', TA = 'var(--s1)', TC = 'var(--s4)';
   const VUES = { c: ['Tous les médias', TC], v: ['Vidéos', TV], a: ['Affiches', TA] };
 
   // Valeurs normalisées (affichage seulement)
