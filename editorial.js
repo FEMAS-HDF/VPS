@@ -82,6 +82,35 @@
       '</div>';
   }
 
+  // Courbes d'évolution, avec les mêmes graphiques que l'onglet Indicateurs
+  function evolutions() {
+    const W = Math.max(320, ($('#v-edito').clientWidth || 1000) - 36), WH = W > 1100 ? Math.floor((W - 12) / 2) - 34 : W - 34;
+    const ans = [...new Set(V.map(annee).filter(Boolean))].sort(), cur = F.an ? ans.indexOf(F.an) : -1;
+    const par = f => ans.map(y => V.filter(v => annee(v) === y && f(v)).length);
+    const exa = par(() => true), fav = par(v => v.av === 'Validé'), ok = par(v => v.dc === 'OK');
+    const mel = ans.map(y => V.filter(v => (v.mel || '').startsWith(y)).length);
+    const a0 = A.map(a => (a.cr || '').slice(0, 4)).filter(Boolean).sort()[0] || '9999';
+    const aff = ans.map(y => y < a0 ? null : A.filter(a => (a.cr || '').startsWith(y)).length); // avant la création de la bibliothèque : pas de point
+    const tx = (a, b) => a.map((n, i) => b[i] ? Math.round(n / b[i] * 100) : null);
+    // séances : celles de l'année choisie, sinon les 12 dernières
+    const se = [...new Set(V.map(v => v.dco).filter(d => d && (!F.an || d.startsWith(F.an))))].sort();
+    const ses = F.an ? se : se.slice(-12);
+    const lab = d => d.slice(8, 10) + '/' + d.slice(5, 7) + (F.an ? '' : '/' + d.slice(2, 4));
+    return '<h2 class="ih">Évolutions</h2><div class="edev">' +
+      '<div class="pan ip"><h3>Contenus par année</h3>' + X.gLines(ans, [
+        { l: 'Vidéos examinées', v: exa, c: 'var(--s1)' }, { l: 'Avis favorables', v: fav, c: 'var(--neon)' },
+        { l: 'Décisions OK', v: ok, c: 'var(--s3)' }, { l: 'Mises en ligne VPS', v: mel, c: 'var(--s4)' },
+        { l: 'Affiches déposées (bibliothèque depuis ' + (a0 === '9999' ? '—' : a0) + ')', v: aff, c: 'var(--red)' }], { w: WH, cur }) + '</div>' +
+      '<div class="pan ip"><h3>Taux de validation par année (%)</h3>' + X.gLines(ans, [
+        { l: 'Avis favorables / vidéos examinées', v: tx(fav, exa), c: 'var(--neon)' },
+        { l: 'Décisions OK / vidéos examinées', v: tx(ok, exa), c: 'var(--s3)' }], { w: WH, cur }) + '</div>' +
+      '<div class="pan ip ewide"><h3>' + (F.an ? 'Séances du comité en ' + F.an : '12 dernières séances du comité') + '</h3>' + (ses.length ? X.gBars(ses.map(lab), [
+        { l: 'Vidéos examinées', v: ses.map(d => V.filter(v => v.dco === d).length), c: 'var(--s1)' },
+        { l: 'Avis favorables', v: ses.map(d => V.filter(v => v.dco === d && v.av === 'Validé').length), c: 'var(--neon)' },
+        { l: 'Décisions OK', v: ses.map(d => V.filter(v => v.dco === d && v.dc === 'OK').length), c: 'var(--s3)' }], { w: W - 34, lab: ses.length <= 14 }) : '<p class="ednote">Aucune séance datée.</p>') + '</div>' +
+      '</div>';
+  }
+
   function tableau(L) {
     const q = sansAcc(F.q).split(' ').filter(Boolean);
     if (F.type === 'affiche') {
@@ -117,7 +146,7 @@
     const v = SEL && V.find(x => x.i === SEL);
     el.innerHTML = '<div class="ind"><h2 class="ih">Axe éditorial <span class="mute">vidéos du comité éditorial et affiches · lecture seule</span></h2>' +
       '<div class="bar edbar"><div class="segb" id="edan"><button data-an="" aria-pressed="' + !F.an + '">Toutes années</button>' + ans.map(y => '<button data-an="' + y + '" aria-pressed="' + (F.an === y) + '">' + y + '</button>').join('') + '</div></div>' +
-      kpis(L) + grille(L) +
+      kpis(L) + evolutions() + '<h2 class="ih">Détail</h2>' + grille(L) +
       '<h2 class="ih">Tableau de bord des contenus</h2><div class="bar edbar"><div class="segb" id="edty"><button data-ty="video" aria-pressed="' + (F.type === 'video') + '">Vidéos</button><button data-ty="affiche" aria-pressed="' + (F.type === 'affiche') + '">Affiches</button></div>' +
       (F.type === 'video' ? '<div class="segb" id="eddec"><button data-dec="" aria-pressed="' + !F.dec + '">Toutes décisions</button>' + COLS.map(c => '<button data-dec="' + c + '" aria-pressed="' + (F.dec === c) + '">' + c + '</button>').join('') + '</div>' : '') +
       '<input id="edq" type="search" placeholder="Rechercher (titre, éditeur, thème, mot clef)" value="' + esc(F.q) + '"></div>' +

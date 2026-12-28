@@ -574,6 +574,7 @@ tr.closed td{color:var(--mute)}
 #v-edito .ih .mute{font:300 13px 'Source Sans 3',sans-serif;margin-left:10px}
 .edbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.edbar input{height:32px;border:1px solid var(--line2);border-radius:999px;background:var(--pan);color:var(--ink);padding:0 14px;min-width:280px;font:inherit}
 #v-edito .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.ednote{font-size:12.5px;color:var(--mute);margin:4px 0 8px}
+.edev{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 18px}.edev .ewide{grid-column:1/-1}@media (max-width:1100px){.edev{grid-template-columns:1fr}}
 .edl{display:flex;flex-direction:column;align-items:flex-start;gap:2px}.edl .lk{text-align:left}
 .edkb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:0 18px 18px;align-items:start}.edkb .col{background:var(--soft);border-radius:12px;padding:8px;border-top:3px solid var(--c)}.edkb h4{margin:4px 6px 8px;font:400 14px Outfit,sans-serif}
 .edc{display:block;width:100%;min-height:0!important;height:auto!important;text-align:left;margin-bottom:6px;text-decoration:none;color:inherit}.edcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;padding:0 18px 18px}
@@ -604,16 +605,16 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<script>window.BUILD='20261228112033';
+<script>window.BUILD='20261228112407';
 // Si une version plus récente est en ligne, on rafraîchit le cache du navigateur puis on recharge (une seule fois)
 fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(async j=>{if(j.v===window.BUILD||sessionStorage.getItem('vps-maj')===j.v)return;sessionStorage.setItem('vps-maj',j.v);
  await Promise.all(['./','index.html','donnees.js','config.js','prestataires.js','editorial.js'].map(u=>fetch(u,{cache:'reload'}).catch(()=>0)));location.reload()}).catch(()=>{});
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261228112033"></script>
-<script src="donnees.js?v=20261228112033"></script>
-<script src="prestataires.js?v=20261228112033"></script>
-<script src="editorial.js?v=20261228112033"></script>
+<script src="config.js?v=20261228112407"></script>
+<script src="donnees.js?v=20261228112407"></script>
+<script src="prestataires.js?v=20261228112407"></script>
+<script src="editorial.js?v=20261228112407"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -1195,7 +1196,7 @@ function render(){if(!D.length)return;const v=vis();drawPipe();drawFilters();if(
 
 fetch('geo.json').then(r=>r.json()).catch(()=>null).then(g=>{G=g;return VPSDATA.load(g)}).then(res=>{if(!res)return;D=res.fiches;JR=res.journaux||{};DEPL=res.depl||null;D.forEach(derive);
  PRESTA.init({fiches:()=>D,geo:()=>G,esc,fr,ti:TI,inst:INST,ouvrir:openFiche,demo:()=>VPSDATA.demo,apercu:()=>!!window.VPSCONFIG.apercu,erreur:()=>VPSDATA.prestaErreur,peutEcrire:()=>VPSDATA.prestaEcriture,ecrire:(i,c)=>VPSDATA.ecrirePresta(i,c)},res.prestas);
- EDITO.init({esc,fr,ti:TI,lire:()=>VPSDATA.lireEdito(),redessiner:()=>{if(CUR==='edito')EDITO.afficher()}});
+ EDITO.init({esc,fr,ti:TI,gLines,gBars,lire:()=>VPSDATA.lireEdito(),redessiner:()=>{if(CUR==='edito')EDITO.afficher()}});
  $('#snap').textContent=D.length+' fiches'+(res.user?' · '+res.user:'')+(res.demo?' · démo':'');
  if(!G)$('#mleg').textContent='Fond de carte indisponible';route()}).catch(e=>{console.error(e&&e.stack);$('#snap').textContent='Impossible de charger les fiches'+(e&&e.message?' : '+e.message:'')});
 }
