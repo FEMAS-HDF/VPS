@@ -16,6 +16,7 @@
   const AUT = v => { const k = sansAcc(v); return k === 'oui' ? 'Oui' : k === 'non' ? 'Non' : k === 'a demander' ? 'À demander' : k ? 'Autre' : 'Non renseigné' };
   const CA = { 'Validé': 'var(--s6)', 'OK': 'var(--s6)', 'Oui': 'var(--s6)', 'Non': 'var(--red)', 'En attente': 'var(--s3)', 'À soumettre': 'var(--s3)', 'À demander': 'var(--s3)', 'Retrait': 'var(--sS)', 'Autre': 'var(--s1)', 'Non renseigné': 'var(--sS)' };
   const COLS = ['En attente', 'OK', 'Non', 'Retrait'];
+  const AC = { 'Approuvé': 'var(--s6)', 'Terminé': 'var(--s6)', 'Refusé': 'var(--red)', 'Demande de révision': 'var(--s3)', 'Non démarré': 'var(--sS)', 'Non renseigné': 'var(--sS)' };
 
   // Regroupe des libellés proches (« Santé publique France » / « Santé Publique France ») sous la variante la plus fréquente
   function grouper(listes) {
@@ -73,7 +74,6 @@
     const ans = Object.keys(parAn).sort();
     const auj = new Date().toISOString().slice(0, 10), dans6 = new Date(Date.now() + 183 * 864e5).toISOString().slice(0, 10);
     const droits = L.filter(v => v.dc === 'OK' && v.fd && v.fd >= auj && v.fd <= dans6).sort((a, b) => a.fd.localeCompare(b.fd));
-    const AC = { 'Approuvé': 'var(--s6)', 'Terminé': 'var(--s6)', 'Refusé': 'var(--red)', 'Demande de révision': 'var(--s3)', 'Non démarré': 'var(--sS)', 'Non renseigné': 'var(--sS)' };
     const affE = compte(F.an ? A.filter(a => (a.cr || '').startsWith(F.an)) : A, a => a.st || 'Non renseigné', null, 'affst:').map(r => Object.assign(r, { c: AC[r.l] || 'var(--s1)' }));
     return '<div class="igrid">' +
       bars('Avis du comité', compte(L, v => v.av, ['Validé', 'Non', 'À soumettre', 'Non renseigné'], 'avis:')) +
@@ -120,14 +120,20 @@
   function tableau(L) {
     const q = sansAcc(F.q).split(' ').filter(Boolean);
     if (F.type === 'affiche') {
-      const R = A.filter(a => !q.length || q.every(w => sansAcc([a.t, a.n, a.ed, a.cat].join(' ')).includes(w))).sort((a, b) => String(b.cr).localeCompare(String(a.cr)));
-      return '<div class="edcards">' + R.slice(0, 120).map(a => '<a class="card edc" target="_blank" rel="noopener" href="' + esc(sur(a.url)) + '" style="--c:' + (CA[a.st === 'Approuvé' ? 'OK' : a.st === 'Refusé' ? 'Non' : 'En attente']) + '"><b>' + esc(a.t || a.n) + '</b><div class="m">' + esc([a.ed, a.cat].filter(Boolean).join(' · ') || a.n) + '</div><div class="r">' + esc(a.st || 'État non renseigné') + ' · ' + esc(X.fr(a.cr)) + '</div></a>').join('') + (R.length > 120 ? '<p class="ednote">120 premières affiches sur ' + R.length + ', affiner la recherche.</p>' : '') + '</div>';
+      const AA = F.an ? A.filter(a => (a.cr || '').startsWith(F.an)) : A;
+      const R = AA.filter(a => !q.length || q.every(w => sansAcc([a.t, a.n, a.ed, a.cat].join(' ')).includes(w)));
+      const etat = a => a.st || 'Non renseigné';
+      const cols = ['Non démarré', 'Demande de révision', 'Approuvé', 'Terminé', 'Refusé', 'Non renseigné'].filter(c => R.some(a => etat(a) === c));
+      return '<div class="kb edkb aff" style="grid-template-columns:repeat(' + Math.max(1, cols.length) + ',minmax(0,1fr))">' + cols.map(c => { const C = R.filter(a => etat(a) === c).sort((a, b) => String(b.cr).localeCompare(String(a.cr)));
+        return '<div class="col" style="--c:' + (AC[c] || 'var(--s1)') + '"><h4>' + esc(c) + ' <span class="mute">' + C.length + '</span></h4>' + C.slice(0, 40).map(a => { const ext = (a.n.split('.').pop() || '').toUpperCase();
+          return '<a class="card edc" target="_blank" rel="noopener" href="' + esc(sur(a.url)) + '" style="--c:' + (AC[c] || 'var(--s1)') + '"><span class="edtype a">' + (ext === 'MP4' ? 'Affiche vidéo' : 'Affiche') + ' · ' + esc(ext) + '</span><b>' + esc(a.t || a.n.replace(/\.[^.]+$/, '')) + '</b><div class="m">' + esc([a.ed, a.cat].filter(Boolean).join(' · ')) + '</div><div class="r">Déposée le ' + esc(X.fr(a.cr)) + '</div></a>' }).join('') +
+          (C.length > 40 ? '<p class="ednote">40 plus récentes sur ' + C.length + '</p>' : '') + '</div>' }).join('') + '</div>';
     }
     const R = L.filter(v => (!F.dec || v.dc === F.dec) && (!q.length || q.every(w => sansAcc([v.t, v.lib, edit(v), v.cat, v.th, v.mc, v.com].join(' ')).includes(w))));
     const tri = (a, b) => String(b.dco).localeCompare(String(a.dco)) || b.num - a.num;
     return '<div class="kb edkb">' + COLS.map(c => { const C = R.filter(v => v.dc === c).sort(tri);
       return '<div class="col" style="--c:' + CA[c] + '"><h4>' + c + ' <span class="mute">' + C.length + '</span></h4>' + C.slice(0, 40).map(v =>
-        '<button class="card edc" data-ev="' + v.i + '" style="--c:' + CA[v.dc] + '"><b>' + esc(v.lib || v.t) + '</b><div class="m">' + esc([edit(v), cats(v).slice(0, 2).join(', ')].filter(Boolean).join(' · ')) + '</div><div class="r">' + (v.dco ? 'Comité du ' + esc(X.fr(v.dco)) : 'Sans date de comité') + ' · avis ' + esc(v.av.toLowerCase()) + '</div></button>').join('') +
+        '<button class="card edc" data-ev="' + v.i + '" style="--c:' + CA[v.dc] + '"><span class="edtype v">Vidéo' + (v.t ? ' · ' + esc(v.t) : '') + '</span><b>' + esc(v.lib || v.t) + '</b><div class="m">' + esc([edit(v), cats(v).slice(0, 2).join(', ')].filter(Boolean).join(' · ')) + '</div><div class="r">' + (v.dco ? 'Comité du ' + esc(X.fr(v.dco)) : 'Sans date de comité') + ' · avis ' + esc(v.av.toLowerCase()) + '</div></button>').join('') +
         (C.length > 40 ? '<p class="ednote">40 plus récentes sur ' + C.length + '</p>' : '') + '</div>' }).join('') + '</div>';
   }
 
@@ -177,9 +183,9 @@
     el.innerHTML = '<div class="ind"><h2 class="ih">Contenus <span class="mute">vidéos du comité éditorial et affiches · lecture seule · lu en direct dans SharePoint à ' + new Date(LU).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + '</span> <button class="lk" id="edmaj">Actualiser</button></h2>' +
       '<div class="bar edbar"><div class="segb" id="edan"><button data-an="" aria-pressed="' + !F.an + '">Toutes années</button>' + ans.map(y => '<button data-an="' + y + '" aria-pressed="' + (F.an === y) + '">' + y + '</button>').join('') + '</div></div>' +
       kpis(L) + evolutions() + '<h2 class="ih">Détail</h2>' + grille(L) +
-      '<h2 class="ih">Tableau de bord des contenus</h2><div class="bar edbar"><div class="segb" id="edty"><button data-ty="video" aria-pressed="' + (F.type === 'video') + '">Vidéos</button><button data-ty="affiche" aria-pressed="' + (F.type === 'affiche') + '">Affiches</button></div>' +
+      '<h2 class="ih">Tableau de bord des contenus</h2><div class="edtabs"><button data-ty="video" class="v" aria-pressed="' + (F.type === 'video') + '"><b>' + L.length + '</b>Vidéos<small>examinées par le comité éditorial · classées par décision</small></button><button data-ty="affiche" class="a" aria-pressed="' + (F.type === 'affiche') + '"><b>' + (F.an ? A.filter(a => (a.cr || '').startsWith(F.an)).length : A.length) + '</b>Affiches<small>de la Bibliothèque Affiche · classées par état</small></button></div><div class="bar edbar">' +
       (F.type === 'video' ? '<div class="segb" id="eddec"><button data-dec="" aria-pressed="' + !F.dec + '">Toutes décisions</button>' + COLS.map(c => '<button data-dec="' + c + '" aria-pressed="' + (F.dec === c) + '">' + c + '</button>').join('') + '</div>' : '') +
-      '<input id="edq" type="search" placeholder="Rechercher (titre, éditeur, thème, mot clef)" value="' + esc(F.q) + '"></div>' +
+      '<input id="edq" type="search" placeholder="' + (F.type === 'video' ? 'Rechercher une vidéo (titre, éditeur, thème, mot clef)' : 'Rechercher une affiche (titre, éditeur, catégorie)') + '" value="' + esc(F.q) + '"></div>' +
       '<div id="edtab">' + tableau(L) + '</div></div>' + (v ? '<div class="edov" id="edov">' + ficheContenu(v) + '</div>' : LST ? '<div class="edov" id="edov">' + panneauListe(LST) + '</div>' : '');
   }
 

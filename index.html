@@ -574,6 +574,8 @@ tr.closed td{color:var(--mute)}
 #v-edito .ih .mute{font:300 13px 'Source Sans 3',sans-serif;margin-left:10px}
 .edbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.edbar input{height:32px;border:1px solid var(--line2);border-radius:999px;background:var(--pan);color:var(--ink);padding:0 14px;min-width:280px;font:inherit}
 #v-edito .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.ednote{font-size:12.5px;color:var(--mute);margin:4px 0 8px}
+.edtabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 18px 4px}.edtabs button{all:unset;cursor:pointer;display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:baseline;padding:10px 16px;border-radius:12px;background:var(--pan);border:1px solid var(--line);border-top:3px solid var(--tc);font:400 17px Outfit,sans-serif;opacity:.6}.edtabs button b{grid-row:span 2;font:200 32px/1 Outfit,sans-serif;color:var(--tc)}.edtabs button small{font:300 12.5px 'Source Sans 3',sans-serif;color:var(--mute)}.edtabs .v{--tc:var(--s1)}.edtabs .a{--tc:var(--s4)}.edtabs button[aria-pressed=true]{opacity:1;box-shadow:0 0 0 1px var(--tc),0 4px 14px color-mix(in srgb,var(--tc) 20%,transparent)}
+.edtype{display:inline-block;font:500 10.5px Outfit,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:1px 7px;border-radius:999px;margin-bottom:3px}.edtype.v{color:var(--s1);background:color-mix(in srgb,var(--s1) 14%,transparent)}.edtype.a{color:var(--s4);background:color-mix(in srgb,var(--s4) 14%,transparent)}.edkb.aff .col{background:color-mix(in srgb,var(--s4) 6%,var(--soft))}
 .edk{cursor:pointer}.edk:hover{color:var(--ink);text-decoration:underline}#v-edito .kpi{text-align:left}
 .edrs{display:flex;flex-direction:column}.edr{all:unset;cursor:pointer;display:grid;grid-template-columns:78px minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:7px 4px;border-top:1px solid var(--line);font-size:13.5px}.edr:hover{background:var(--soft)}.edr .d{color:var(--mute);font-size:12.5px;font-variant-numeric:tabular-nums}.edr small{display:block;color:var(--mute);font-size:12px}.edr .tag{border:1px solid var(--c);border-radius:999px;padding:0 8px;font-size:12px;background:color-mix(in srgb,var(--c) 14%,transparent)}
 .edev{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 18px}.edev .ewide{grid-column:1/-1}@media (max-width:1100px){.edev{grid-template-columns:1fr}}
@@ -607,16 +609,16 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<script>window.BUILD='20261228114236';
+<script>window.BUILD='20261228114806';
 // Si une version plus récente est en ligne, on rafraîchit le cache du navigateur puis on recharge (une seule fois)
 fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(async j=>{if(j.v===window.BUILD||sessionStorage.getItem('vps-maj')===j.v)return;sessionStorage.setItem('vps-maj',j.v);
  await Promise.all(['./','index.html'].map(u=>fetch(u,{cache:'reload'}).catch(()=>0)));const u=new URL(location.href);u.searchParams.set('v',j.v);location.replace(u)}).catch(()=>{});
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261228114236"></script>
-<script src="donnees.js?v=20261228114236"></script>
-<script src="prestataires.js?v=20261228114236"></script>
-<script src="editorial.js?v=20261228114236"></script>
+<script src="config.js?v=20261228114806"></script>
+<script src="donnees.js?v=20261228114806"></script>
+<script src="prestataires.js?v=20261228114806"></script>
+<script src="editorial.js?v=20261228114806"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
