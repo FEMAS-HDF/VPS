@@ -1,4 +1,4 @@
-// Onglet « Axe éditorial » : contenus examinés par le comité éditorial (vidéos) et affiches.
+// Onglet « Contenus » : contenus examinés par le comité éditorial (vidéos) et affiches.
 // LECTURE SEULE : la liste « TB COMITE-EDITORIAL » et la bibliothèque « Bibliothèque Affiche » ne sont jamais modifiées.
 // Les regroupements (casse, accents, variantes d'éditeurs ou de catégories) ne servent qu'à l'affichage.
 (function () {
@@ -140,11 +140,11 @@
   function afficher() {
     const el = $('#v-edito'); if (!el) return;
     if (ETAT === 'vide') { charger(); return }
-    if (ETAT === 'charge') { el.innerHTML = '<div class="ind"><h2 class="ih">Axe éditorial</h2><p class="ednote" style="padding:0 18px">Chargement des contenus…</p></div>'; return }
-    if (ETAT === 'err') { el.innerHTML = '<div class="ind"><h2 class="ih">Axe éditorial</h2><p class="ednote" style="padding:0 18px">Contenus illisibles : ' + esc(ERR) + '</p></div>'; return }
+    if (ETAT === 'charge') { el.innerHTML = '<div class="ind"><h2 class="ih">Contenus</h2><p class="ednote" style="padding:0 18px">Chargement des contenus…</p></div>'; return }
+    if (ETAT === 'err') { el.innerHTML = '<div class="ind"><h2 class="ih">Contenus</h2><p class="ednote" style="padding:0 18px">Contenus illisibles : ' + esc(ERR) + '</p></div>'; return }
     const L = filtrees(), ans = [...new Set(V.map(annee).filter(Boolean))].sort();
     const v = SEL && V.find(x => x.i === SEL);
-    el.innerHTML = '<div class="ind"><h2 class="ih">Axe éditorial <span class="mute">vidéos du comité éditorial et affiches · lecture seule</span></h2>' +
+    el.innerHTML = '<div class="ind"><h2 class="ih">Contenus <span class="mute">vidéos du comité éditorial et affiches · lecture seule</span></h2>' +
       '<div class="bar edbar"><div class="segb" id="edan"><button data-an="" aria-pressed="' + !F.an + '">Toutes années</button>' + ans.map(y => '<button data-an="' + y + '" aria-pressed="' + (F.an === y) + '">' + y + '</button>').join('') + '</div></div>' +
       kpis(L) + evolutions() + '<h2 class="ih">Détail</h2>' + grille(L) +
       '<h2 class="ih">Tableau de bord des contenus</h2><div class="bar edbar"><div class="segb" id="edty"><button data-ty="video" aria-pressed="' + (F.type === 'video') + '">Vidéos</button><button data-ty="affiche" aria-pressed="' + (F.type === 'affiche') + '">Affiches</button></div>' +

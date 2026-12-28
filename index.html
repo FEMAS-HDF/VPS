@@ -180,7 +180,7 @@ button{cursor:pointer}
  <div><h1>Suivi des accompagnements</h1><div class="snap" id="snap"></div></div>
  <button class="home" id="home" title="Affichage par défaut : étapes en cours, toute la région" aria-label="Affichage par défaut"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></button>
  <nav class="navg" id="tabs" aria-label="Écrans">
-  <div class="tbtns" style="--mc:var(--neon)"><button data-v="carte">Carte</button><button data-v="tableau">Tableau</button><button data-v="kanban">Kanban</button><i class="sep"></i><button data-v="install" title="Pipeline 2 : installations effectives">Installations</button><button data-v="presta" title="Prestataires : carte, contacts et installations">Prestataires</button><button data-v="edito" title="Axe éditorial : vidéos du comité éditorial et affiches (lecture seule)">Axe éditorial</button><i class="sep"></i><button data-v="indic">Indicateurs</button></div>
+  <div class="tbtns" style="--mc:var(--neon)"><button data-v="carte">Carte</button><button data-v="tableau">Tableau</button><button data-v="kanban">Kanban</button><i class="sep"></i><button data-v="install" title="Pipeline 2 : installations effectives">Installations</button><button data-v="presta" title="Prestataires : carte, contacts et installations">Prestataires</button><button data-v="edito" title="Contenus : vidéos du comité éditorial et affiches (lecture seule)">Contenus</button><i class="sep"></i><button data-v="indic">Indicateurs</button></div>
  </nav>
  <div class="amb" id="mode" role="group" aria-label="Ambiance">Ambiance<button data-m="light" aria-label="Clair" title="Clair" aria-pressed="false"></button><button data-m="dark" aria-label="Sombre" title="Sombre" aria-pressed="false"></button></div>
  <button class="inst" id="inst" hidden>Installer sur le bureau</button>
@@ -605,16 +605,16 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<script>window.BUILD='20261228112713';
+<script>window.BUILD='20261228113222';
 // Si une version plus récente est en ligne, on rafraîchit le cache du navigateur puis on recharge (une seule fois)
 fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(async j=>{if(j.v===window.BUILD||sessionStorage.getItem('vps-maj')===j.v)return;sessionStorage.setItem('vps-maj',j.v);
  await Promise.all(['./','index.html'].map(u=>fetch(u,{cache:'reload'}).catch(()=>0)));const u=new URL(location.href);u.searchParams.set('v',j.v);location.replace(u)}).catch(()=>{});
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261228112713"></script>
-<script src="donnees.js?v=20261228112713"></script>
-<script src="prestataires.js?v=20261228112713"></script>
-<script src="editorial.js?v=20261228112713"></script>
+<script src="config.js?v=20261228113222"></script>
+<script src="donnees.js?v=20261228113222"></script>
+<script src="prestataires.js?v=20261228113222"></script>
+<script src="editorial.js?v=20261228113222"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
