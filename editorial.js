@@ -72,7 +72,7 @@
     return '<div class="igrid">' +
       bars('Avis du comité', compte(L, v => v.av, ['Validé', 'Non', 'À soumettre', 'Non renseigné'])) +
       bars('Décision finale', compte(L, v => v.dc, ['OK', 'En attente', 'Non', 'Retrait', 'Non renseigné'])) +
-      bars('Avis favorable mais pas OK : pourquoi', raisons, ecart.length + ' vidéos validées par le comité sans décision OK') +
+      bars('Écart entre avis du comité et décision finale', raisons, ecart.length + ' vidéos à l\'avis favorable sans décision OK, par motif') +
       bars('Autorisations des éditeurs', compte(L, v => v.au, ['Oui', 'À demander', 'Non', 'Autre', 'Non renseigné'])) +
       bars('Vidéos examinées par année de comité', ans.map(y => ({ l: (y === '?' ? 'Sans date' : y) + ' · ' + parAn[y].ok + ' OK', n: parAn[y].n, c: 'var(--s1)' }))) +
       bars('Principaux éditeurs', grouper(L.map(v => edit(v) ? [edit(v)] : [])).slice(0, 10).map(r => Object.assign(r, { c: 'var(--s4)' }))) +
