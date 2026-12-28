@@ -619,7 +619,7 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<script>window.BUILD='20261228145413';
+<script>window.BUILD='20261228145608';
 // Mises à jour : on vérifie au chargement, puis toutes les minutes et à chaque retour sur la fenêtre.
 // Nouvelle version : rechargement automatique, sauf si une saisie est en cours (un bandeau propose alors de recharger).
 (function(){let vu='';
@@ -633,10 +633,10 @@ tr.closed td{color:var(--mute)}
 })();
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261228145413"></script>
-<script src="donnees.js?v=20261228145413"></script>
-<script src="prestataires.js?v=20261228145413"></script>
-<script src="editorial.js?v=20261228145413"></script>
+<script src="config.js?v=20261228145608"></script>
+<script src="donnees.js?v=20261228145608"></script>
+<script src="prestataires.js?v=20261228145608"></script>
+<script src="editorial.js?v=20261228145608"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -1110,7 +1110,7 @@ function drawFiche(){let r=D.find(x=>x.i===SEL);if(!r){r=D.filter(x=>x.act).sort
  const rail=[...STEPS,EXITS[0]];
  $('#fiche').style.setProperty('--c',col(r.s));
  $('#fiche').innerHTML=
- '<div class="pan fhead"><div class="fh"><div class="ft"><h2>'+esc(r.t)+'</h2><div class="m">'+[r.ty,r.c&&(r.c+(r.d?' ('+r.d+')':'')),r.p&&'Parcours '+r.p,r.id&&(r.it||'Identifiant')+' '+r.id].filter(Boolean).map(esc).join(' · ')+'</div></div><div class="nav"><button data-go="edt" class="chgb'+(ED?' on':'')+'">Modifier</button><button data-go="chg" class="chgb'+(CE?' on':'')+'">Changer d\'étape</button><button data-go="prev">← Précédente</button><button data-go="next">Suivante →</button><button data-go="back">Retour</button></div></div>'+
+ '<div class="pan fhead"><div class="fh"><div class="ft"><h2>'+esc(r.t)+'</h2><div class="m">'+[r.ty,r.c&&(r.c+(r.d?' ('+r.d+')':'')),r.p&&'Parcours '+r.p,r.id&&(r.it||'Identifiant')+' '+r.id].filter(Boolean).map(esc).join(' · ')+'</div></div><div class="nav"><button data-go="edt" class="chgb'+(ED?' on':'')+'">Modifier</button><button data-go="chg" class="chgb'+(CE?' on':'')+'">Changer d\'étape</button><button data-go="prev">← Précédente</button><button data-go="next">Suivante →</button><button data-go="map" title="Voir cette fiche sur la carte">Carte</button><button data-go="back">Retour</button></div></div>'+
  '<div class="railw" style="--cn:'+col(r.s)+'"><div class="rail">'+rail.map((x,j)=>{const c=term?(j<5?'done':'now'):(i>=0&&j<i?'done':j===i?'now':'');return '<div class="'+c+'" style="--c:var('+x.v+')'+(/^4/.test(x.k)?';--on:#fff':'')+'">'+x.s+'</div>'}).join('')+'</div></div>'+
  '<div class="jrow"><div class="metro">'+metro(r)+'</div></div>'+
  (exit?'<div class="exitb">Fiche sortie du pipeline : <b>'+esc(short(r.s))+'</b></div>':'')+'</div>'+
@@ -1195,7 +1195,7 @@ $('#fiche').addEventListener('click',e=>{const pz=e.target.closest('[data-presta
    const av=short(r.s);ecrire(e.target,r,{Statut:ns,QuiALaMain:q||null,ProchaineRelance:nr||null},fr(TODAY)+' : Passage en '+short(ns),'Étape : '+esc(av)+' → '+esc(short(ns))+'.',true);return}
   DONE='Simulé : '+esc(short(r.s))+' → '+esc(short(ns))+'. Dans l\'appli, ce bouton écrirait ces champs et la ligne du Suivi en un seul geste.';
   (LOG[r.i]=LOG[r.i]||[]).unshift(fr(TODAY)+' : Passage en '+short(ns));r.s=ns;r.q=q||undefined;r.rel=nr||undefined;derive(r);NS=null;render();return}
- const g=e.target.closest('[data-go]');if(g){if(g.dataset.go==='chg'){CE=!CE;ED=false;DONE='';drawFiche();return}if(g.dataset.go==='prop'){CE=true;ED=false;NS=g.dataset.s;DONE='';drawFiche();return}if(g.dataset.go==='edt'){ED=!ED;CE=false;DONE='';drawFiche();return}if(g.dataset.go==='back'){history.length>1?history.back():go('carte');return}const v=vis().sort(order);let k=v.findIndex(x=>x.i===SEL);if(k<0)k=0;const n=v[(k+(g.dataset.go==='next'?1:-1)+v.length)%v.length];if(n){SEL=n.i;NS=null;DONE='';CE=false;ED=false;EK=null;SALL=false;go('fiche-'+n.i)}}});
+ const g=e.target.closest('[data-go]');if(g){if(g.dataset.go==='chg'){CE=!CE;ED=false;DONE='';drawFiche();return}if(g.dataset.go==='prop'){CE=true;ED=false;NS=g.dataset.s;DONE='';drawFiche();return}if(g.dataset.go==='edt'){ED=!ED;CE=false;DONE='';drawFiche();return}if(g.dataset.go==='map'){const i=SEL;go('carte');setTimeout(()=>{SEL=i;markSel();focusPin(i)},60);return}if(g.dataset.go==='back'){history.length>1?history.back():go('carte');return}const v=vis().sort(order);let k=v.findIndex(x=>x.i===SEL);if(k<0)k=0;const n=v[(k+(g.dataset.go==='next'?1:-1)+v.length)%v.length];if(n){SEL=n.i;NS=null;DONE='';CE=false;ED=false;EK=null;SALL=false;go('fiche-'+n.i)}}});
 
 /* ---------- navigation ---------- */
 const VIEWS=['carte','tableau','kanban','fiche','indic','presta','edito'];let CUR='carte';
