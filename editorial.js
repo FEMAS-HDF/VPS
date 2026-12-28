@@ -4,7 +4,7 @@
 // Trois visions : Vidéos, Affiches, Vidéos + affiches (cumul). Année : comité pour une vidéo, dépôt pour une affiche.
 (function () {
   let X = null, V = [], A = [], ETAT = 'vide', ERR = '', SEL = null, LST = null, LU = 0;
-  const F = { an: '', q: '', dec: '', type: 'video', vue: 'v' };
+  const F = { an: '', q: '', dec: '', type: 'tout', vue: 'c' };
   let PAGE = 'ind'; // 'ind' = indicateurs des contenus, 'suivi' = suivi des contenus (colonnes)
   const $ = s => document.querySelector(s);
   const sansAcc = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -14,7 +14,7 @@
 
   // Couleurs des types (identiques partout) : vidéos cyan, affiches bleu, cumul néon
   const TV = 'var(--s1)', TA = 'var(--s4)', TC = 'var(--neon)';
-  const VUES = { v: ['Vidéos', TV], a: ['Affiches', TA], c: ['Vidéos + affiches', TC] };
+  const VUES = { c: ['Tous les médias', TC], v: ['Vidéos', TV], a: ['Affiches', TA] };
 
   // Valeurs normalisées (affichage seulement)
   const AVIS = v => { const k = sansAcc(v); return k === 'valide' ? 'Validé' : k === 'non' ? 'Non' : k.startsWith('a soumettre') ? 'À soumettre' : 'Non renseigné' };
@@ -24,6 +24,9 @@
   const COLS = ['En attente', 'OK', 'Non', 'Retrait'];
   const AC = { 'Approuvé': 'var(--s6)', 'Terminé': 'var(--s6)', 'Refusé': 'var(--red)', 'Demande de révision': 'var(--s3)', 'Non démarré': 'var(--sS)', 'Non renseigné': 'var(--sS)' };
   const ETATS = ['Non démarré', 'Demande de révision', 'Approuvé', 'Terminé', 'Refusé', 'Non renseigné'];
+  // Statut commun aux deux types (vision « tous les médias »)
+  const SC = ['En cours', 'Validé', 'Refusé', 'Retrait', 'Non renseigné'];
+  const CS = { 'En cours': 'var(--s3)', 'Validé': 'var(--s6)', 'Refusé': 'var(--red)', 'Retrait': 'var(--sS)', 'Non renseigné': 'var(--sS)' };
 
   const cle = t => sansAcc(t).replace(/[#.]/g, '').trim();
   // Regroupe des libellés proches (« Santé publique France » / « Santé Publique France ») sous la variante la plus fréquente
@@ -184,9 +187,23 @@
       bars('c', 'thèmes les plus traités', grouper([...L.map(cats), ...AA.map(a => decoupe(a.cat))]).slice(0, 10).map(r => Object.assign(r, { c: TC, k: 'cth:' + r.l })));
   }
 
+  const statV = v => v.dc === 'OK' ? 'Validé' : v.dc === 'Non' ? 'Refusé' : v.dc === 'En attente' ? 'En cours' : v.dc === 'Retrait' ? 'Retrait' : 'Non renseigné';
+  const statA = a => aVal(a) ? 'Validé' : aRef(a) ? 'Refusé' : aEnc(a) ? 'En cours' : 'Non renseigné';
+  const carteV = v => '<button class="card edc" data-ev="' + v.i + '" style="--c:' + CA[v.dc] + '"><span class="edtype v">Vidéo' + (v.t ? ' · ' + esc(v.t) : '') + '</span><b>' + esc(v.lib || v.t) + '</b><div class="m">' + esc([edit(v), cats(v).slice(0, 2).join(', ')].filter(Boolean).join(' · ')) + '</div><div class="r">' + (v.dco ? 'Comité du ' + esc(X.fr(v.dco)) : 'Sans date de comité') + ' · décision ' + esc(v.dc.toLowerCase()) + '</div></button>';
+  const carteA = a => { const ext = (a.n.split('.').pop() || '').toUpperCase(); return '<a class="card edc" target="_blank" rel="noopener" href="' + esc(sur(a.url)) + '" style="--c:' + (AC[etat(a)] || TA) + '"><span class="edtype a">' + (ext === 'MP4' ? 'Affiche vidéo' : 'Affiche') + ' · ' + esc(ext) + '</span><b>' + esc(a.t || a.n.replace(/\.[^.]+$/, '')) + '</b><div class="m">' + esc([a.ed, a.cat].filter(Boolean).join(' · ')) + '</div><div class="r">Déposée le ' + esc(X.fr(a.cr)) + ' · ' + esc(etat(a).toLowerCase()) + '</div></a>' };
+  const chercheV = (v, q) => !q.length || q.every(w => sansAcc([v.t, v.lib, edit(v), v.cat, v.th, v.mc, v.com].join(' ')).includes(w));
+  const chercheA = (a, q) => !q.length || q.every(w => sansAcc([a.t, a.n, a.ed, a.cat].join(' ')).includes(w));
+
   // ---------- tableau de bord ----------
   function tableau(L) {
     const q = sansAcc(F.q).split(' ').filter(Boolean);
+    if (F.type === 'tout') {
+      // tous les médias : vidéos et affiches mêlées, du plus récent au plus ancien, rangées par statut commun
+      const R = [...L.filter(v => chercheV(v, q)).map(v => ({ d: v.dco || '', s: statV(v), h: carteV(v) })), ...affiches().filter(a => chercheA(a, q)).map(a => ({ d: a.cr || '', s: statA(a), h: carteA(a) }))];
+      const cols = SC.filter(c => R.some(x => x.s === c));
+      return '<div class="kb edkb" style="grid-template-columns:repeat(' + Math.max(1, cols.length) + ',minmax(0,1fr))">' + cols.map(c => { const C = R.filter(x => x.s === c).sort((a, b) => b.d.localeCompare(a.d));
+        return '<div class="col" style="--c:' + CS[c] + '"><h4>' + c + ' <span class="mute">' + C.length + '</span></h4>' + C.slice(0, 40).map(x => x.h).join('') + (C.length > 40 ? '<p class="ednote">40 plus récents sur ' + C.length + '</p>' : '') + '</div>' }).join('') + '</div>';
+    }
     if (F.type === 'affiche') {
       const R = affiches().filter(a => !q.length || q.every(w => sansAcc([a.t, a.n, a.ed, a.cat].join(' ')).includes(w)));
       const cols = ETATS.filter(c => R.some(a => etat(a) === c));
@@ -265,9 +282,9 @@
     const annees_ = '<div class="segb" id="edan"><button data-an="" aria-pressed="' + !F.an + '">Toutes années</button>' + ans.map(y => '<button data-an="' + y + '" aria-pressed="' + (F.an === y) + '">' + y + '</button>').join('') + '</div>';
     const fiche = v ? '<div class="edov" id="edov">' + ficheContenu(v) + '</div>' : LST ? '<div class="edov" id="edov">' + panneauListe(LST) + '</div>' : '';
     if (PAGE === 'suivi') {
-      el.innerHTML = '<div class="ind">' + tete + '<div class="edsticky"><div class="edtabs"><button data-ty="video" class="v" aria-pressed="' + (F.type === 'video') + '"><b>' + L.length + '</b>Vidéos<small>classées par décision du comité</small></button><button data-ty="affiche" class="a" aria-pressed="' + (F.type === 'affiche') + '"><b>' + AA.length + '</b>Affiches<small>classées par état</small></button></div>' +
+      el.innerHTML = '<div class="ind">' + tete + '<div class="edsticky"><div class="edtabs ed3"><button data-ty="tout" style="--tc:' + TC + '" aria-pressed="' + (F.type === 'tout') + '"><b>' + (L.length + AA.length) + '</b>Tous les médias<small>vidéos et affiches · par statut</small></button><button data-ty="video" class="v" aria-pressed="' + (F.type === 'video') + '"><b>' + L.length + '</b>Vidéos<small>classées par décision du comité</small></button><button data-ty="affiche" class="a" aria-pressed="' + (F.type === 'affiche') + '"><b>' + AA.length + '</b>Affiches<small>classées par état</small></button></div>' +
         '<div class="bar edbar">' + annees_ + (F.type === 'video' ? '<div class="segb" id="eddec"><button data-dec="" aria-pressed="' + !F.dec + '">Toutes décisions</button>' + COLS.map(c => '<button data-dec="' + c + '" aria-pressed="' + (F.dec === c) + '">' + c + '</button>').join('') + '</div>' : '') +
-        '<input id="edq" type="search" placeholder="' + (F.type === 'video' ? 'Rechercher une vidéo (titre, éditeur, thème, mot clef)' : 'Rechercher une affiche (titre, éditeur, catégorie)') + '" value="' + esc(F.q) + '"></div></div>' +
+        '<input id="edq" type="search" placeholder="' + (F.type === 'video' ? 'Rechercher une vidéo (titre, éditeur, thème, mot clef)' : F.type === 'affiche' ? 'Rechercher une affiche (titre, éditeur, catégorie)' : 'Rechercher un média (titre, éditeur, thème)') + '" value="' + esc(F.q) + '"></div></div>' +
         '<div id="edtab">' + tableau(L) + '</div></div>' + fiche;
       return;
     }
@@ -275,7 +292,7 @@
     const E = vu === 'v' ? evoV() : vu === 'a' ? evoA() : evoC();
     const D = vu === 'v' ? detailV(L) : vu === 'a' ? detailA(AA) : detailC(L, AA);
     el.innerHTML = '<div class="ind">' + tete +
-      '<div class="edsticky"><div class="edtabs ed3">' + Object.entries(VUES).map(([k, [l, c]]) => '<button data-vue="' + k + '" style="--tc:' + c + '" aria-pressed="' + (vu === k) + '"><b>' + (k === 'v' ? L.length : k === 'a' ? AA.length : L.length + AA.length) + '</b>' + l + '<small>' + (k === 'v' ? 'examinées par le comité éditorial' : k === 'a' ? 'Bibliothèque Affiche' : 'cumul des deux') + '</small></button>').join('') + '</div>' +
+      '<div class="edsticky"><div class="edtabs ed3">' + Object.entries(VUES).map(([k, [l, c]]) => '<button data-vue="' + k + '" style="--tc:' + c + '" aria-pressed="' + (vu === k) + '"><b>' + (k === 'v' ? L.length : k === 'a' ? AA.length : L.length + AA.length) + '</b>' + l + '<small>' + (k === 'v' ? 'examinées par le comité éditorial' : k === 'a' ? 'Bibliothèque Affiche' : 'vidéos et affiches') + '</small></button>').join('') + '</div>' +
       '<div class="bar edbar">' + annees_ + '<span class="ednote">Année : du comité pour une vidéo, du dépôt pour une affiche.</span></div></div>' +
       K + '<h2 class="ih">Évolutions ' + badge(vu) + '</h2><div class="edev">' + E + '</div>' + '<h2 class="ih">Détail ' + badge(vu) + '</h2><div class="igrid">' + D + '</div>' +
       '<p class="ednote" style="padding:0 18px">Le suivi contenu par contenu (vidéos par décision, affiches par état) est dans « Suivi des contenus ».</p></div>' + fiche;
@@ -290,8 +307,8 @@
       if (!b) return;
       if (b.id === 'edov' && e.target !== b) return;
       if (b.dataset.an !== undefined) F.an = b.dataset.an;
-      else if (b.dataset.vue) { F.vue = b.dataset.vue; if (F.vue !== 'c') F.type = F.vue === 'a' ? 'affiche' : 'video' }
-      else if (b.dataset.ty) F.type = b.dataset.ty;
+      else if (b.dataset.vue) { F.vue = b.dataset.vue; F.type = F.vue === 'a' ? 'affiche' : F.vue === 'v' ? 'video' : 'tout' }
+      else if (b.dataset.ty) { F.type = b.dataset.ty; F.vue = F.type === 'affiche' ? 'a' : F.type === 'video' ? 'v' : 'c' }
       else if (b.dataset.dec !== undefined) F.dec = b.dataset.dec;
       else if (b.dataset.ev) SEL = +b.dataset.ev;
       else if (b.dataset.lk) { LST = selection(b.dataset.lk); SEL = null }
@@ -305,6 +322,6 @@
 
   // page affichée (indicateurs ou suivi) et retour à l'accueil de l'axe (bouton maison)
   const page = p => { if (p !== PAGE) { PAGE = p; SEL = null; LST = null } };
-  const accueil = () => { Object.assign(F, { an: '', q: '', dec: '', type: 'video', vue: 'v' }); SEL = null; LST = null };
+  const accueil = () => { Object.assign(F, { an: '', q: '', dec: '', type: 'tout', vue: 'c' }); SEL = null; LST = null };
   window.EDITO = { init, afficher, page, accueil };
 })();

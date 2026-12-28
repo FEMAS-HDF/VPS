@@ -177,7 +177,7 @@ button{cursor:pointer}
 </style>
 <header class="top">
  <img id="logo" src="logo-clair.png" alt="VidéoPrev Santé">
- <div><h1>Pilotage VPS</h1><div class="snap" id="snap"></div></div>
+ <div class="ttl"><h1>Pilotage VPS</h1><div class="snap" id="snap"></div></div>
  <button class="home" id="home" title="Affichage par défaut : étapes en cours, toute la région" aria-label="Affichage par défaut"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></button>
  <nav class="navg" id="tabs" aria-label="Écrans">
   <div class="axes" id="axes" role="group" aria-label="Axe"><button data-ax="acc" title="Axe accompagnement : équipes, installations, prestataires">Accompagnement</button><button data-ax="edi" title="Axe contenus éditoriaux : vidéos du comité et affiches">Contenus éditoriaux</button></div>
@@ -577,6 +577,7 @@ tr.closed td{color:var(--mute)}
 #v-edito .ih .mute{font:300 13px 'Source Sans 3',sans-serif;margin-left:10px}
 .edbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.edbar input{height:32px;border:1px solid var(--line2);border-radius:999px;background:var(--pan);color:var(--ink);padding:0 14px;min-width:280px;font:inherit}
 #v-edito .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.ednote{font-size:12.5px;color:var(--mute);margin:4px 0 8px}
+.top .ttl{width:250px;flex:none;min-width:0}.top .ttl .snap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top .home{margin-left:0!important;flex:none}.top .navg{flex:1;justify-content:flex-start}.top .axes{flex:none}.top #mode{margin-left:auto}
 .axes{display:flex;gap:2px;margin-right:8px;border-radius:999px;padding:2px;border:1px solid var(--line2);background:var(--pan)}.axes button{border:0;background:none;border-radius:999px;padding:3px 12px;min-height:26px;font:500 12.5px Outfit,sans-serif;letter-spacing:.03em;color:var(--mute);text-transform:uppercase}.axes button[aria-pressed=true]{color:var(--ink);background:color-mix(in srgb,var(--neon) 22%,transparent);box-shadow:inset 0 0 0 1px var(--neon)}
 .navg{display:flex;align-items:center;flex-wrap:wrap;gap:6px}.home[data-axe=edi]{box-shadow:0 0 0 2px var(--s4)}
 .edsticky{position:sticky;top:0;z-index:6;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:8px 0 6px;margin:0 0 4px}
@@ -616,16 +617,16 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<script>window.BUILD='20261228134910';
+<script>window.BUILD='20261228140041';
 // Si une version plus récente est en ligne, on rafraîchit le cache du navigateur puis on recharge (une seule fois)
 fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(async j=>{if(j.v===window.BUILD||sessionStorage.getItem('vps-maj')===j.v)return;sessionStorage.setItem('vps-maj',j.v);
  await Promise.all(['./','index.html'].map(u=>fetch(u,{cache:'reload'}).catch(()=>0)));const u=new URL(location.href);u.searchParams.set('v',j.v);location.replace(u)}).catch(()=>{});
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261228134910"></script>
-<script src="donnees.js?v=20261228134910"></script>
-<script src="prestataires.js?v=20261228134910"></script>
-<script src="editorial.js?v=20261228134910"></script>
+<script src="config.js?v=20261228140041"></script>
+<script src="donnees.js?v=20261228140041"></script>
+<script src="prestataires.js?v=20261228140041"></script>
+<script src="editorial.js?v=20261228140041"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
