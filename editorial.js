@@ -79,13 +79,13 @@
   const items = (vue, tous) => { const L = tous ? V : filtrees(), AA = tous ? A : affiches(); return [...(vue !== 'a' ? L.map(itV) : []), ...(vue !== 'v' ? AA.map(itA) : [])] };
   function bars(vue, t, rows, note) {
     const mx = Math.max(1, ...rows.map(r => r.n));
-    return '<div class="pan ip"><h3>' + badge(vue) + t + '</h3>' + (note ? '<p class="ednote">' + note + '</p>' : '') + '<div class="hb">' + (rows.length ? rows.map(r => { const k = r.k ? ' data-lk="' + esc(r.k) + '" class="edk" title="Voir les contenus concernés"' : ''; return '<span' + k + '>' + esc(r.l) + '</span><span' + (r.k ? ' data-lk="' + esc(r.k) + '"' : '') + ' class="tr' + (r.k ? ' edk' : '') + '"><i style="width:' + (r.n / mx * 100).toFixed(1) + '%;--c:' + (r.c || 'var(--s1)') + '"></i></span><b' + k + '>' + r.n + '</b>' }).join('') : '<span class="mute">Aucun contenu</span><span></span><b></b>') + '</div></div>';
+    return '<div class="pan ip"><h3>' + t + '</h3>' + (note ? '<p class="ednote">' + note + '</p>' : '') + '<div class="hb">' + (rows.length ? rows.map(r => { const k = r.k ? ' data-lk="' + esc(r.k) + '" class="edk" title="Voir les contenus concernés"' : ''; return '<span' + k + '>' + esc(r.l) + '</span><span' + (r.k ? ' data-lk="' + esc(r.k) + '"' : '') + ' class="tr' + (r.k ? ' edk' : '') + '"><i style="width:' + (r.n / mx * 100).toFixed(1) + '%;--c:' + (r.c || 'var(--s1)') + '"></i></span><b' + k + '>' + r.n + '</b>' }).join('') : '<span class="mute">Aucun contenu</span><span></span><b></b>') + '</div></div>';
   }
   const compte = (L, f, ordre, pre, C, def) => { const m = {}; L.forEach(v => { const k = f(v); m[k] = (m[k] || 0) + 1 }); return (ordre || Object.keys(m).sort((a, b) => m[b] - m[a])).filter(k => m[k]).map(k => ({ l: k, n: m[k], c: (C && C[k]) || def || 'var(--s1)', k: pre ? pre + k : '' })) };
   const raison = v => v.dc === 'Retrait' ? 'Retirée ensuite' : v.au === 'Non' ? 'Autorisation refusée' : v.au === 'À demander' ? 'Autorisation à demander' : v.dc === 'En attente' ? 'Décision en attente' : v.dc === 'Non' ? 'Décision finale négative' : 'Autre';
   const taille = () => { const W = Math.max(320, ($('#v-edito').clientWidth || 1000) - 36); return { W, WH: W > 1100 ? Math.floor((W - 12) / 2) - 34 : W - 34 } };
   const tx = (a, b) => a.map((n, i) => n != null && b[i] ? Math.round(n / b[i] * 100) : null);
-  const graph = (vue, t, html, large) => '<div class="pan ip' + (large ? ' ewide' : '') + '"><h3>' + badge(vue) + t + '</h3>' + html + '</div>';
+  const graph = (vue, t, html, large) => '<div class="pan ip' + (large ? ' ewide' : '') + '"><h3>' + t + '</h3>' + html + '</div>';
   const NOMS = { c: ['médias', 'Médias'], v: ['vidéos', 'Vidéos'], a: ['affiches', 'Affiches'] };
 
   // 1. Tuiles : les 8 mêmes chiffres dans le même ordre pour chaque vision
@@ -103,7 +103,7 @@
       ['Retraits ou sans statut', nb('Retrait') + nb('Non renseigné'), nb('Retrait') + ' retraits · ' + nb('Non renseigné') + ' sans statut', SCC['Retrait'], 's:~'],
       ['Autorisations à demander', I.filter(x => x.au === 'À demander').length, 'auprès des éditeurs', AUC['À demander'], 'au:À demander'],
       ['Éditeurs', eds, 'éditeurs différents', GRIS, 's:*']];
-    return '<div class="kpis">' + k.map(([l, v, s, cc, lk]) => '<button class="kpi" data-lk="' + esc(lk) + '" title="Voir les contenus concernés" style="--c:' + cc + '"><b>' + v + '</b><span>' + badge(vue) + l + '<small>' + s + '</small></span></button>').join('') + '</div>';
+    return '<div class="kpis">' + k.map(([l, v, s, cc, lk]) => '<button class="kpi" data-lk="' + esc(lk) + '" title="Voir les contenus concernés" style="--c:' + cc + '"><b>' + v + '</b><span>' + l + '<small>' + s + '</small></span></button>').join('') + '</div>';
   }
 
   // 2. Évolutions : les 3 mêmes graphiques pour chaque vision
@@ -137,7 +137,7 @@
       h += bars('v', 'avis du comité', compte(L, v => v.av, ['Validé', 'Non', 'À soumettre', 'Non renseigné'], 'avis:', { 'Validé': c, 'Non': SCC['Refusé'], 'À soumettre': SCC['En cours'], 'Non renseigné': SCC['Non renseigné'] })) +
         bars('v', 'écart entre avis du comité et décision finale', compte(ecart, raison, null, 'ec:', null, c), ecart.length + ' vidéos à l\'avis favorable sans décision OK, par motif') +
         bars('v', 'mises en ligne VPS', [{ l: 'Mises en ligne', n: L.filter(v => v.mel).length, c, k: 'mel:' }]) +
-        '<div class="pan ip"><h3>' + badge('v') + 'droits qui expirent dans les 6 mois</h3>' + (droits.length ? '<div class="edl">' + droits.slice(0, 12).map(v => '<button class="lk" data-ev="' + v.i + '">' + esc(X.fr(v.fd)) + ' · ' + esc(v.lib || v.t) + '</button>').join('') + '</div>' : '<p class="ednote">Aucune vidéo OK dont les droits expirent d\'ici 6 mois.</p>') + '</div>';
+        '<div class="pan ip"><h3>droits qui expirent dans les 6 mois</h3>' + (droits.length ? '<div class="edl">' + droits.slice(0, 12).map(v => '<button class="lk" data-ev="' + v.i + '">' + esc(X.fr(v.fd)) + ' · ' + esc(v.lib || v.t) + '</button>').join('') + '</div>' : '<p class="ednote">Aucune vidéo OK dont les droits expirent d\'ici 6 mois.</p>') + '</div>';
     }
     if (vue === 'a') h += bars('a', 'formats', compte(affiches(), fmt, null, 'fmt:', null, c)) + bars('a', 'état détaillé', compte(affiches(), etat, ETATS, 'etat:', Object.assign({}, AC, { 'Approuvé': c, 'Terminé': c })));
     return h;
@@ -234,7 +234,7 @@
       return;
     }
     const K = kpis(vu), E = evolutions(vu), D = detail(vu);
-    el.innerHTML = '<div class="ind">' + tete +
+    el.innerHTML = '<div class="ind edvis" style="--vc:' + VUES[vu][1] + '">' + tete +
       '<div class="edsticky"><div class="edtabs ed3">' + Object.entries(VUES).map(([k, [l, c]]) => '<button data-vue="' + k + '" style="--tc:' + c + '" aria-pressed="' + (vu === k) + '"><b>' + (k === 'v' ? L.length : k === 'a' ? AA.length : L.length + AA.length) + '</b>' + l + '<small>' + (k === 'v' ? 'examinées par le comité éditorial' : k === 'a' ? 'Bibliothèque Affiche' : 'vidéos et affiches') + '</small></button>').join('') + '</div>' +
       '<div class="bar edbar">' + annees_ + '<span class="ednote">Année : du comité pour une vidéo, du dépôt pour une affiche.</span></div></div>' +
       K + '<h2 class="ih">Évolutions ' + badge(vu) + '</h2><div class="edev">' + E + '</div>' + '<h2 class="ih">Détail ' + badge(vu) + '</h2><div class="igrid">' + D + '</div>' +
@@ -257,7 +257,13 @@
       else if (b.dataset.lk) { LST = selection(b.dataset.lk); SEL = null }
       else if (b.id === 'edback') SEL = null;
       else { SEL = null; LST = null }
+      // changement d'onglet ou d'année : on reste exactement au même endroit de la page
+      const garde = b.dataset.vue || b.dataset.ty || b.dataset.an !== undefined;
+      const pos = [];
+      if (garde) for (let n = el; n; n = n.parentElement) if (n.scrollTop) pos.push([n, n.scrollTop]);
+      const sy = scrollY;
       afficher();
+      if (garde) { pos.forEach(([n, t]) => { n.scrollTop = t }); if (sy) scrollTo(0, sy) }
     });
     el.addEventListener('input', e => { if (e.target.id !== 'edq') return; F.q = e.target.value; const t = $('#edtab'); if (t) t.innerHTML = tableau(filtrees()) });
     addEventListener('keydown', e => { if (e.key === 'Escape' && (SEL || LST)) { if (SEL && LST) SEL = null; else { SEL = null; LST = null } afficher() } });
