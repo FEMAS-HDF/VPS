@@ -547,7 +547,7 @@ tr.closed td{color:var(--mute)}
 .ih{margin:22px 0 0;font:400 22px Outfit,sans-serif}
 .rab .note{font-size:12.5px;color:var(--mute);margin:8px 0 0}
 </style>
-<section id="v-indic" hidden><div class="ind"><div id="ra"></div><h2 class="ih">Pilotage courant</h2><div class="kpis" id="kpis"></div><div class="igrid" id="igrid"></div></div></section>
+<section id="v-indic" hidden><div class="ind"><h2 class="ih" style="margin-top:0">Pilotage courant</h2><div class="kpis" id="kpis"></div><div class="igrid" id="igrid"></div><div id="ra" style="margin-top:28px"></div></div></section>
 
 <style>
 .prc{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:5px;margin-left:7px;font:500 11.5px Outfit,sans-serif;color:#1A1200;background:var(--s3);vertical-align:1px}
@@ -604,16 +604,16 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<script>window.BUILD='20261228111912';
+<script>window.BUILD='20261228112033';
 // Si une version plus récente est en ligne, on rafraîchit le cache du navigateur puis on recharge (une seule fois)
 fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(async j=>{if(j.v===window.BUILD||sessionStorage.getItem('vps-maj')===j.v)return;sessionStorage.setItem('vps-maj',j.v);
  await Promise.all(['./','index.html','donnees.js','config.js','prestataires.js','editorial.js'].map(u=>fetch(u,{cache:'reload'}).catch(()=>0)));location.reload()}).catch(()=>{});
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261228111912"></script>
-<script src="donnees.js?v=20261228111912"></script>
-<script src="prestataires.js?v=20261228111912"></script>
-<script src="editorial.js?v=20261228111912"></script>
+<script src="config.js?v=20261228112033"></script>
+<script src="donnees.js?v=20261228112033"></script>
+<script src="prestataires.js?v=20261228112033"></script>
+<script src="editorial.js?v=20261228112033"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
