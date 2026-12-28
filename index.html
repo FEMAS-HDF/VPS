@@ -120,6 +120,8 @@ button{cursor:pointer}
 .fiche .fcols{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
 .fiche .col{display:grid;gap:10px;align-content:start}
 .fiche .chgb{border-color:color-mix(in srgb,var(--c) 60%,var(--line2))!important;background:color-mix(in srgb,var(--c) 12%,var(--pan))!important}
+.fiche .nvb{border-color:color-mix(in srgb,var(--s1) 70%,var(--line2))!important;background:color-mix(in srgb,var(--s1) 16%,var(--pan))!important}
+.fiche .nvs{width:10px}
 .fiche .chgb.on{background:var(--c)!important;color:light-dark(#fff,#06120A)}
 .fiche .chgp .frow{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);align-items:center}
 .fiche .chgp .c{display:grid;gap:8px}
@@ -619,7 +621,7 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<script>window.BUILD='20261228145608';
+<script>window.BUILD='20261228145752';
 // Mises à jour : on vérifie au chargement, puis toutes les minutes et à chaque retour sur la fenêtre.
 // Nouvelle version : rechargement automatique, sauf si une saisie est en cours (un bandeau propose alors de recharger).
 (function(){let vu='';
@@ -633,10 +635,10 @@ tr.closed td{color:var(--mute)}
 })();
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261228145608"></script>
-<script src="donnees.js?v=20261228145608"></script>
-<script src="prestataires.js?v=20261228145608"></script>
-<script src="editorial.js?v=20261228145608"></script>
+<script src="config.js?v=20261228145752"></script>
+<script src="donnees.js?v=20261228145752"></script>
+<script src="prestataires.js?v=20261228145752"></script>
+<script src="editorial.js?v=20261228145752"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -1110,7 +1112,7 @@ function drawFiche(){let r=D.find(x=>x.i===SEL);if(!r){r=D.filter(x=>x.act).sort
  const rail=[...STEPS,EXITS[0]];
  $('#fiche').style.setProperty('--c',col(r.s));
  $('#fiche').innerHTML=
- '<div class="pan fhead"><div class="fh"><div class="ft"><h2>'+esc(r.t)+'</h2><div class="m">'+[r.ty,r.c&&(r.c+(r.d?' ('+r.d+')':'')),r.p&&'Parcours '+r.p,r.id&&(r.it||'Identifiant')+' '+r.id].filter(Boolean).map(esc).join(' · ')+'</div></div><div class="nav"><button data-go="edt" class="chgb'+(ED?' on':'')+'">Modifier</button><button data-go="chg" class="chgb'+(CE?' on':'')+'">Changer d\'étape</button><button data-go="prev">← Précédente</button><button data-go="next">Suivante →</button><button data-go="map" title="Voir cette fiche sur la carte">Carte</button><button data-go="back">Retour</button></div></div>'+
+ '<div class="pan fhead"><div class="fh"><div class="ft"><h2>'+esc(r.t)+'</h2><div class="m">'+[r.ty,r.c&&(r.c+(r.d?' ('+r.d+')':'')),r.p&&'Parcours '+r.p,r.id&&(r.it||'Identifiant')+' '+r.id].filter(Boolean).map(esc).join(' · ')+'</div></div><div class="nav"><button data-go="back" class="nvb" title="Revenir à l'écran précédent">← Retour</button><button data-go="map" class="nvb" title="Voir cette fiche sur la carte">◎ Carte</button><span class="nvs"></span><button data-go="edt" class="chgb'+(ED?' on':'')+'">Modifier</button><button data-go="chg" class="chgb'+(CE?' on':'')+'">Changer d\'étape</button><button data-go="prev">← Précédente</button><button data-go="next">Suivante →</button></div></div>'+
  '<div class="railw" style="--cn:'+col(r.s)+'"><div class="rail">'+rail.map((x,j)=>{const c=term?(j<5?'done':'now'):(i>=0&&j<i?'done':j===i?'now':'');return '<div class="'+c+'" style="--c:var('+x.v+')'+(/^4/.test(x.k)?';--on:#fff':'')+'">'+x.s+'</div>'}).join('')+'</div></div>'+
  '<div class="jrow"><div class="metro">'+metro(r)+'</div></div>'+
  (exit?'<div class="exitb">Fiche sortie du pipeline : <b>'+esc(short(r.s))+'</b></div>':'')+'</div>'+
