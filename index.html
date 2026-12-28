@@ -605,16 +605,16 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<script>window.BUILD='20261228112531';
+<script>window.BUILD='20261228112713';
 // Si une version plus récente est en ligne, on rafraîchit le cache du navigateur puis on recharge (une seule fois)
 fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(async j=>{if(j.v===window.BUILD||sessionStorage.getItem('vps-maj')===j.v)return;sessionStorage.setItem('vps-maj',j.v);
- await Promise.all(['./','index.html','donnees.js','config.js','prestataires.js','editorial.js'].map(u=>fetch(u,{cache:'reload'}).catch(()=>0)));location.reload()}).catch(()=>{});
+ await Promise.all(['./','index.html'].map(u=>fetch(u,{cache:'reload'}).catch(()=>0)));const u=new URL(location.href);u.searchParams.set('v',j.v);location.replace(u)}).catch(()=>{});
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261228112531"></script>
-<script src="donnees.js?v=20261228112531"></script>
-<script src="prestataires.js?v=20261228112531"></script>
-<script src="editorial.js?v=20261228112531"></script>
+<script src="config.js?v=20261228112713"></script>
+<script src="donnees.js?v=20261228112713"></script>
+<script src="prestataires.js?v=20261228112713"></script>
+<script src="editorial.js?v=20261228112713"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
