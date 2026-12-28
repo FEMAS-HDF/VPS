@@ -603,16 +603,16 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<script>window.BUILD='20261228111605';
+<script>window.BUILD='20261228111741';
 // Si une version plus récente est en ligne, on rafraîchit le cache du navigateur puis on recharge (une seule fois)
 fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(async j=>{if(j.v===window.BUILD||sessionStorage.getItem('vps-maj')===j.v)return;sessionStorage.setItem('vps-maj',j.v);
  await Promise.all(['./','index.html','donnees.js','config.js','prestataires.js','editorial.js'].map(u=>fetch(u,{cache:'reload'}).catch(()=>0)));location.reload()}).catch(()=>{});
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261228111605"></script>
-<script src="donnees.js?v=20261228111605"></script>
-<script src="prestataires.js?v=20261228111605"></script>
-<script src="editorial.js?v=20261228111605"></script>
+<script src="config.js?v=20261228111741"></script>
+<script src="donnees.js?v=20261228111741"></script>
+<script src="prestataires.js?v=20261228111741"></script>
+<script src="editorial.js?v=20261228111741"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -862,8 +862,7 @@ function drawRA(){const y=RAY,cur=y===TODAY.getFullYear(),y0=2023;const RW=Math.
   const vT=VI.filter(r=>dd.has(String(r.j.VisiteSite).slice(0,10))).length,mx=Math.max(1,...yrs.map(k=>km(T.filter(t=>+t.d.slice(0,4)===k))));
   bDp='<div class="pan rab"><div class="rbh"><h3>Déplacements</h3><span class="sub">notes de frais codées AD / VPS · mise à jour '+esc(fr(DEPL.maj))+'</span></div>'+
   '<div class="rk2">'+K(TY.length,'déplacements en '+y,RC.a)+K(km(TY).toLocaleString('fr-FR')+' km','parcourus en '+y,RC.b)+K(TY.length?Math.round(km(TY)/TY.length)+' km':'—','par déplacement',RC.c)+K(VI.length?vT+' / '+VI.length:'—','visites '+y+' avec trajet le jour même',RC.d)+'</div>'+
-  '<div class="hb hbw" style="margin-top:12px">'+yrs.map(k=>{const a=T.filter(t=>+t.d.slice(0,4)===k),n=km(a);return '<span>'+k+(k===y?' ◂':'')+'</span><span class="tr"><i style="width:'+(n/mx*100).toFixed(1)+'%;--c:'+(k===y?RC.a:RC.b)+'"></i></span><b>'+a.length+' trajets — '+n.toLocaleString('fr-FR')+' km</b>'}).join('')+'</div>'+
-  '<p class="note">'+esc(DEPL.note||'')+' 2022 : à partir de septembre. Les trajets partagés avec un autre projet comptent selon leur code dans la note de frais.</p></div>'}
+  '<div class="hb hbw" style="margin-top:12px">'+yrs.map(k=>{const a=T.filter(t=>+t.d.slice(0,4)===k),n=km(a);return '<span>'+k+(k===y?' ◂':'')+'</span><span class="tr"><i style="width:'+(n/mx*100).toFixed(1)+'%;--c:'+(k===y?RC.a:RC.b)+'"></i></span><b>'+a.length+' trajets — '+n.toLocaleString('fr-FR')+' km</b>'}).join('')+'</div>'+'</div>'}
  // fiabilité
  const TT=D.filter(r=>isT(r)&&r.p!=='Inscription'),miss=[['Installation','date d\'installation'],['DepotDS','date de dépôt FIR'],['PrimoContact','date de primo contact']].map(([k,l])=>l+' : '+TT.filter(r=>!(r.j&&r.j[k])).length+'/'+TT.length);
  const CRa=TT.filter(r=>r.j&&r.j.VisiteSite&&+String(r.j.VisiteSite).slice(0,4)>=2024);
