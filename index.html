@@ -588,15 +588,15 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<script>window.BUILD='20261222162602';
+<script>window.BUILD='20261228104357';
 // Si une version plus récente est en ligne, on rafraîchit le cache du navigateur puis on recharge (une seule fois)
 fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(async j=>{if(j.v===window.BUILD||sessionStorage.getItem('vps-maj')===j.v)return;sessionStorage.setItem('vps-maj',j.v);
  await Promise.all(['./','index.html','donnees.js','config.js','prestataires.js'].map(u=>fetch(u,{cache:'reload'}).catch(()=>0)));location.reload()}).catch(()=>{});
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261222162602"></script>
-<script src="donnees.js?v=20261222162602"></script>
-<script src="prestataires.js?v=20261222162602"></script>
+<script src="config.js?v=20261228104357"></script>
+<script src="donnees.js?v=20261228104357"></script>
+<script src="prestataires.js?v=20261228104357"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -818,10 +818,10 @@ function drawRA(){const y=RAY,cur=y===TODAY.getFullYear(),y0=2023;const RW=Math.
   K(cy.e?eur(cy.moy):'—','moyenne '+y+' ('+cy.n+' projets, '+cy.e+' écrans)',RC.a)+K(ca.e?eur(ca.moy):'—','moyenne toutes années ('+ca.n+' projets)',RC.b)+K(cy.n?cy.sup+' / '+cy.n:'—','projets '+y+' au-dessus du forfait',RC.c)+'</div>'+gCout(DVall,y,WH)+
   '<p class="note">Année du devis = devis reçu, sinon attestation, sinon dépôt FIR. Survol d\'un point : la structure.</p></div>';
  // délais
- const PR=[['PrimoContact','VisioPresentation','Contact → visio'],['PrimoContact','VisiteSite','Contact → visite'],['VisiteSite','DevisRecu','Visite → devis'],['PrimoContact','DevisRecu','Contact → devis'],['DevisRecu','DepotDS','Devis → dépôt FIR'],['DepotDS','Installation','Dépôt FIR → installation'],['PrimoContact','Installation','Contact → installation'],['Installation','PriseEnMain','Installation → prise en main'],['PrimoContact','OuvertureDroits','Contact → droits (Inscription)']];
- const dl=(a,b,f)=>D.filter(r=>!HR(r)&&r.j&&r.j[a]&&r.j[b]&&f(r,b)).map(r=>DJ(r.j[a],r.j[b])).filter(x=>x>=0);
- const dr=PR.map(([a,b,l])=>{const v=dl(a,b,(r,k)=>jY(r,k,y)),w=dl(a,b,()=>1);return{l:l+' ('+v.length+')',y:medn(v),a:medn(w),n:v.length}});
- const bDe='<div class="pan rab"><div class="rbh"><h3>Délais du parcours</h3><span class="sub">médiane entre deux jalons · (n) fiches en '+y+'</span></div>'+gDelais(dr,y,WH)+'<p class="note">Année = date du second jalon. Barre pâle : moins de 3 fiches.</p></div>';
+ const PR=[['PrimoContact','VisioPresentation','Contact → visio'],['PrimoContact','VisiteSite','Contact → visite'],['VisiteSite','CREnvoye','Visite → CR',2024],['VisiteSite','DevisRecu','Visite → devis'],['PrimoContact','DevisRecu','Contact → devis'],['DevisRecu','DepotDS','Devis → dépôt FIR'],['DepotDS','Installation','Dépôt FIR → installation'],['PrimoContact','Installation','Contact → installation'],['Installation','PriseEnMain','Installation → prise en main'],['PrimoContact','OuvertureDroits','Contact → droits (Inscription)']];
+ const dl=(a,b,f,m)=>D.filter(r=>!HR(r)&&r.j&&r.j[a]&&r.j[b]&&(!m||+String(r.j[a]).slice(0,4)>=m)&&f(r,b)).map(r=>DJ(r.j[a],r.j[b])).filter(x=>x>=0);
+ const dr=PR.map(([a,b,l,m])=>{const v=dl(a,b,(r,k)=>jY(r,k,y),m),w=dl(a,b,()=>1,m);return{l:l+' ('+v.length+')',y:medn(v),a:medn(w),n:v.length}});
+ const bDe='<div class="pan rab"><div class="rbh"><h3>Délais du parcours</h3><span class="sub">médiane entre deux jalons · (n) fiches en '+y+'</span></div>'+gDelais(dr,y,WH)+'<p class="note">Année = date du second jalon. Barre pâle : moins de 3 fiches. Visite → CR : visites depuis 2024 seulement (pas de compte rendu avant).</p></div>';
  // parcours
  const FN=[['PrimoContact','Primo contact'],['VisioPresentation','Visio'],['VisiteSite','Visite sur site'],['DevisRecu','Devis reçu'],['AttestationEnvoyee','Attestation'],['DepotDS','Dépôt FIR'],['Installation','Installation'],['PriseEnMain','Prise en main']];
  const fv=FN.map(([k,l])=>({l,n:FIN.filter(r=>r.j&&r.j[k]).length})),f0=Math.max(1,FIN.length);
@@ -841,7 +841,8 @@ function drawRA(){const y=RAY,cur=y===TODAY.getFullYear(),y0=2023;const RW=Math.
   '<p class="note">Motif = point de situation, sinon dernière ligne du Suivi. Clic : ouvrir la fiche.</p></div>';
  // fiabilité
  const TT=D.filter(r=>isT(r)&&r.p!=='Inscription'),miss=[['Installation','date d\'installation'],['DepotDS','date de dépôt FIR'],['PrimoContact','date de primo contact']].map(([k,l])=>l+' : '+TT.filter(r=>!(r.j&&r.j[k])).length+'/'+TT.length);
- const dq='<div class="dq"><b>Fiabilité des données</b> — fiches Terminé (Financé) sans '+miss.join(' · ')+' · sans montant de devis : '+TT.filter(r=>!(+r.dv>0)).length+' · Terminé sans nombre d\'écrans : '+D.filter(r=>isT(r)&&!(+r.ne>0)).length+'. Mises en service et délais sous-estimés tant que ces dates manquent.</div>';
+ const CRa=TT.filter(r=>r.j&&r.j.VisiteSite&&+String(r.j.VisiteSite).slice(0,4)>=2024);
+ const dq='<div class="dq"><b>Fiabilité des données</b> — fiches Terminé (Financé) sans '+miss.join(' · ')+' · CR envoyé (visites depuis 2024, pas de CR avant) : '+CRa.filter(r=>!r.j.CREnvoye).length+'/'+CRa.length+' · sans montant de devis : '+TT.filter(r=>!(+r.dv>0)).length+' · Terminé sans nombre d\'écrans : '+D.filter(r=>isT(r)&&!(+r.ne>0)).length+'. Mises en service et délais sous-estimés tant que ces dates manquent.</div>';
  $('#ra').innerHTML='<div class="rah"><h2>Rapport d\'activité</h2><div class="yrs">'+ys.map(k=>'<button data-y="'+k+'" aria-pressed="'+(k===y)+'">'+k+'</button>').join('')+'</div><span class="lk2">calculé à partir des fiches, au '+fr(TODAY)+'</span></div>'+
   '<div class="rag">'+b1+bEv+bCo+bDe+bPa+bMo+bUs+bQu+'</div>'+dq}
 addEventListener('resize',()=>{clearTimeout(window._rat);window._rat=setTimeout(()=>{if(CUR==='indic')drawRA()},200)});
