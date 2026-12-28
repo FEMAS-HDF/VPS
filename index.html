@@ -603,16 +603,16 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<script>window.BUILD='20261228111331';
+<script>window.BUILD='20261228111605';
 // Si une version plus récente est en ligne, on rafraîchit le cache du navigateur puis on recharge (une seule fois)
 fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(async j=>{if(j.v===window.BUILD||sessionStorage.getItem('vps-maj')===j.v)return;sessionStorage.setItem('vps-maj',j.v);
  await Promise.all(['./','index.html','donnees.js','config.js','prestataires.js','editorial.js'].map(u=>fetch(u,{cache:'reload'}).catch(()=>0)));location.reload()}).catch(()=>{});
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261228111331"></script>
-<script src="donnees.js?v=20261228111331"></script>
-<script src="prestataires.js?v=20261228111331"></script>
-<script src="editorial.js?v=20261228111331"></script>
+<script src="config.js?v=20261228111605"></script>
+<script src="donnees.js?v=20261228111605"></script>
+<script src="prestataires.js?v=20261228111605"></script>
+<script src="editorial.js?v=20261228111605"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -869,7 +869,7 @@ function drawRA(){const y=RAY,cur=y===TODAY.getFullYear(),y0=2023;const RW=Math.
  const CRa=TT.filter(r=>r.j&&r.j.VisiteSite&&+String(r.j.VisiteSite).slice(0,4)>=2024);
  const dq='<div class="dq"><b>Fiabilité des données</b> — fiches Terminé (Financé) sans '+miss.join(' · ')+' · CR envoyé (visites depuis 2024, pas de CR avant) : '+CRa.filter(r=>!r.j.CREnvoye).length+'/'+CRa.length+' · sans montant de devis : '+TT.filter(r=>!(+r.dv>0)).length+' · Terminé sans nombre d\'écrans : '+D.filter(r=>isT(r)&&!(+r.ne>0)).length+'. Mises en service et délais sous-estimés tant que ces dates manquent.</div>';
  $('#ra').innerHTML='<div class="rah"><h2>Rapport d\'activité</h2><div class="yrs">'+ys.map(k=>'<button data-y="'+k+'" aria-pressed="'+(k===y)+'">'+k+'</button>').join('')+'</div><span class="lk2">calculé à partir des fiches, au '+fr(TODAY)+'</span></div>'+
-  '<div class="rag">'+b1+bEv+bCo+bDe+bDp+bPa+bMo+bUs+bQu+'</div>'+dq}
+  '<div class="rag">'+b1+bEv+bCo+bDe+bPa+bMo+bUs+bQu+bDp+'</div>'+dq}
 addEventListener('resize',()=>{clearTimeout(window._rat);window._rat=setTimeout(()=>{if(CUR==='indic')drawRA()},200)});
 $('#ra').addEventListener('click',e=>{const b=e.target.closest('[data-y]');if(b){RAY=+b.dataset.y;drawRA();return}if(e.target.closest('[data-x]')){RAS=null;drawRA();return}const t=e.target.closest('.rt1[data-t]');if(t){RAS=RAS===t.dataset.t?null:t.dataset.t;drawRA();return}const q=e.target.closest('.qv [data-i],.rad-l [data-i]');if(q)openFiche(+q.dataset.i)});
 
