@@ -65,126 +65,82 @@
   const affiches = () => A.filter(a => !F.an || anA(a) === F.an);
   const per = () => F.an ? ' · ' + F.an : ' · toutes années';
 
-  // ---------- briques communes ----------
+  // ---------- trame commune aux trois visions (mêmes blocs, même ordre, mêmes couleurs) ----------
+  // Couleur de la vision (bleu, vert, cyan) pour les volumes ; couleurs d'état fixes pour les statuts.
   const badge = vue => '<span class="edvb" style="--c:' + VUES[vue][1] + '">' + VUES[vue][0] + '</span>';
+  const SCC = { 'Validé': 'var(--s6)', 'En cours': 'var(--s3)', 'Refusé': 'var(--red)', 'Retrait': 'var(--sS)', 'Non renseigné': 'var(--sS)' };
+  const AUC = { 'Oui': 'var(--s6)', 'À demander': 'var(--s3)', 'Non': 'var(--red)', 'Autre': 'var(--sS)', 'Non renseigné': 'var(--sS)' };
+  // Règle de couleur (identique dans les trois visions) : couleur de la vision = validé / positif ; gris = volume total ; ambre = en cours ; rouge = refusé
+  const S_ = vue => Object.assign({}, SCC, { 'Validé': VUES[vue][1] }), U_ = vue => Object.assign({}, AUC, { 'Oui': VUES[vue][1] });
+  const GRIS = 'var(--sS)';
+  // Élément commun : une vidéo ou une affiche, avec date, statut, autorisation, éditeur et thèmes
+  const itV = v => ({ t: 'v', o: v, d: v.dco || '', s: statV(v), au: v.au, ed: edit(v), th: cats(v) });
+  const itA = a => ({ t: 'a', o: a, d: a.cr || '', s: statA(a), au: a.au, ed: a.ed || '', th: decoupe(a.cat) });
+  const items = (vue, tous) => { const L = tous ? V : filtrees(), AA = tous ? A : affiches(); return [...(vue !== 'a' ? L.map(itV) : []), ...(vue !== 'v' ? AA.map(itA) : [])] };
   function bars(vue, t, rows, note) {
     const mx = Math.max(1, ...rows.map(r => r.n));
     return '<div class="pan ip"><h3>' + badge(vue) + t + '</h3>' + (note ? '<p class="ednote">' + note + '</p>' : '') + '<div class="hb">' + (rows.length ? rows.map(r => { const k = r.k ? ' data-lk="' + esc(r.k) + '" class="edk" title="Voir les contenus concernés"' : ''; return '<span' + k + '>' + esc(r.l) + '</span><span' + (r.k ? ' data-lk="' + esc(r.k) + '"' : '') + ' class="tr' + (r.k ? ' edk' : '') + '"><i style="width:' + (r.n / mx * 100).toFixed(1) + '%;--c:' + (r.c || 'var(--s1)') + '"></i></span><b' + k + '>' + r.n + '</b>' }).join('') : '<span class="mute">Aucun contenu</span><span></span><b></b>') + '</div></div>';
   }
-  const compte = (L, f, ordre, pre, C) => { const m = {}; L.forEach(v => { const k = f(v); m[k] = (m[k] || 0) + 1 }); return (ordre || Object.keys(m).sort((a, b) => m[b] - m[a])).filter(k => m[k]).map(k => ({ l: k, n: m[k], c: (C || CA)[k] || 'var(--s1)', k: pre ? pre + k : '' })) };
+  const compte = (L, f, ordre, pre, C, def) => { const m = {}; L.forEach(v => { const k = f(v); m[k] = (m[k] || 0) + 1 }); return (ordre || Object.keys(m).sort((a, b) => m[b] - m[a])).filter(k => m[k]).map(k => ({ l: k, n: m[k], c: (C && C[k]) || def || 'var(--s1)', k: pre ? pre + k : '' })) };
   const raison = v => v.dc === 'Retrait' ? 'Retirée ensuite' : v.au === 'Non' ? 'Autorisation refusée' : v.au === 'À demander' ? 'Autorisation à demander' : v.dc === 'En attente' ? 'Décision en attente' : v.dc === 'Non' ? 'Décision finale négative' : 'Autre';
-  const tuiles = (vue, k) => '<div class="kpis">' + k.map(([l, n, s, c, lk]) => '<button class="kpi" data-lk="' + esc(lk) + '" title="Voir les contenus concernés" style="--c:' + c + '"><b>' + n + '</b><span>' + badge(vue) + l + '<small>' + s + '</small></span></button>').join('') + '</div>';
   const taille = () => { const W = Math.max(320, ($('#v-edito').clientWidth || 1000) - 36); return { W, WH: W > 1100 ? Math.floor((W - 12) / 2) - 34 : W - 34 } };
   const tx = (a, b) => a.map((n, i) => n != null && b[i] ? Math.round(n / b[i] * 100) : null);
-  const a0 = () => A.map(anA).filter(Boolean).sort()[0] || '9999';
-  const serieV = (ans, f) => ans.map(y => futur(y) ? null : V.filter(v => annee(v) === y && f(v)).length);
-  const serieA = (ans, f) => ans.map(y => futur(y) || y < a0() ? null : A.filter(a => anA(a) === y && f(a)).length); // avant la création de la bibliothèque : pas de point
-  const somme = (a, b) => a.map((n, i) => n == null && b[i] == null ? null : (n || 0) + (b[i] || 0));
   const graph = (vue, t, html, large) => '<div class="pan ip' + (large ? ' ewide' : '') + '"><h3>' + badge(vue) + t + '</h3>' + html + '</div>';
+  const NOMS = { c: ['médias', 'Médias'], v: ['vidéos', 'Vidéos'], a: ['affiches', 'Affiches'] };
 
-  // ---------- vision Vidéos ----------
-  function kpisV(L) {
-    const seances = new Set(L.map(v => v.dco).filter(Boolean)).size, val = L.filter(v => v.av === 'Validé').length, ok = L.filter(v => v.dc === 'OK').length;
-    return tuiles('v', [
-      ['Vidéos examinées', L.length, seances + ' séances du comité', TV, 'k:tout'],
-      ['Avis favorables', val, pc(val, L.length) + ' des vidéos examinées', 'var(--s6)', 'avis:Validé'],
-      ['Décisions OK', ok, pc(ok, L.length) + ' · validées et diffusables', 'var(--s2)', 'dec:OK'],
-      ['En attente', L.filter(v => v.dc === 'En attente').length, 'décision non arrêtée', 'var(--s3)', 'dec:En attente'],
-      ['Mises en ligne VPS', L.filter(v => v.mel).length, 'date de mise en ligne renseignée', TA, 'k:mel'],
-      ['Autorisations à demander', L.filter(v => v.au === 'À demander').length, 'auprès des éditeurs', 'var(--s3)', 'aut:À demander'],
-      ['Refusées', L.filter(v => v.dc === 'Non').length, 'décision finale négative', 'var(--red)', 'dec:Non'],
-      ['Retraits', L.filter(v => v.dc === 'Retrait').length, 'vidéos retirées', 'var(--sS)', 'dec:Retrait']]);
-  }
-  function evoV() {
-    const { W, WH } = taille(), ans = annees(), cur = F.an ? ans.indexOf(F.an) : -1;
-    const exa = serieV(ans, () => true), fav = serieV(ans, v => v.av === 'Validé'), ok = serieV(ans, v => v.dc === 'OK');
-    const mel = ans.map(y => futur(y) ? null : V.filter(v => (v.mel || '').startsWith(y)).length);
-    const se = [...new Set(V.map(v => v.dco).filter(d => d && (!F.an || d.startsWith(F.an))))].sort(), ses = F.an ? se : se.slice(-12);
-    const lab = d => d.slice(8, 10) + '/' + d.slice(5, 7) + (F.an ? '' : '/' + d.slice(2, 4));
-    return graph('v', 'par année de comité', X.gLines(ans, [{ l: 'Vidéos examinées', v: exa, c: TV }, { l: 'Avis favorables', v: fav, c: TC }, { l: 'Décisions OK', v: ok, c: 'var(--s3)' }, { l: 'Mises en ligne VPS', v: mel, c: TA }], { w: WH, cur })) +
-      graph('v', 'taux de validation par année (%)', X.gLines(ans, [{ l: 'Avis favorables / examinées', v: tx(fav, exa), c: TC }, { l: 'Décisions OK / examinées', v: tx(ok, exa), c: 'var(--s3)' }], { w: WH, cur })) +
-      graph('v', F.an ? 'séances du comité en ' + F.an : '12 dernières séances du comité', ses.length ? X.gBars(ses.map(lab), [
-        { l: 'Vidéos examinées', v: ses.map(d => V.filter(v => v.dco === d).length), c: TV },
-        { l: 'Avis favorables', v: ses.map(d => V.filter(v => v.dco === d && v.av === 'Validé').length), c: TC },
-        { l: 'Décisions OK', v: ses.map(d => V.filter(v => v.dco === d && v.dc === 'OK').length), c: 'var(--s3)' }], { w: W - 34, lab: ses.length <= 14 }) : '<p class="ednote">' + (F.an && futur(F.an) ? 'Aucune séance pour l\'instant en ' + F.an + '.' : 'Aucune séance datée.') + '</p>', true);
-  }
-  function detailV(L) {
-    const ecart = L.filter(v => v.av === 'Validé' && v.dc !== 'OK');
-    const parAn = {}; L.forEach(v => { const y = annee(v) || '?'; parAn[y] = parAn[y] || { n: 0, ok: 0 }; parAn[y].n++; if (v.dc === 'OK') parAn[y].ok++ });
-    const auj = new Date().toISOString().slice(0, 10), dans6 = new Date(Date.now() + 183 * 864e5).toISOString().slice(0, 10);
-    const droits = L.filter(v => v.dc === 'OK' && v.fd && v.fd >= auj && v.fd <= dans6).sort((a, b) => a.fd.localeCompare(b.fd));
-    return bars('v', 'avis du comité', compte(L, v => v.av, ['Validé', 'Non', 'À soumettre', 'Non renseigné'], 'avis:')) +
-      bars('v', 'décision finale', compte(L, v => v.dc, ['OK', 'En attente', 'Non', 'Retrait', 'Non renseigné'], 'dec:')) +
-      bars('v', 'écart entre avis du comité et décision finale', compte(ecart, raison, null, 'ec:'), ecart.length + ' vidéos à l\'avis favorable sans décision OK, par motif') +
-      bars('v', 'autorisations des éditeurs', compte(L, v => v.au, ['Oui', 'À demander', 'Non', 'Autre', 'Non renseigné'], 'aut:')) +
-      bars('v', 'examinées par année de comité', Object.keys(parAn).sort().map(y => ({ l: (y === '?' ? 'Sans date' : y) + ' · ' + parAn[y].ok + ' OK', n: parAn[y].n, c: TV, k: 'an:' + y }))) +
-      bars('v', 'principaux éditeurs', grouper(L.map(v => edit(v) ? [edit(v)] : [])).slice(0, 10).map(r => Object.assign(r, { c: TV, k: 'ed:' + r.l }))) +
-      bars('v', 'thèmes les plus traités', grouper(L.map(cats)).slice(0, 10).map(r => Object.assign(r, { c: TC, k: 'th:' + r.l }))) +
-      '<div class="pan ip"><h3>' + badge('v') + 'droits qui expirent dans les 6 mois</h3>' + (droits.length ? '<div class="edl">' + droits.slice(0, 12).map(v => '<button class="lk" data-ev="' + v.i + '">' + esc(X.fr(v.fd)) + ' · ' + esc(v.lib || v.t) + '</button>').join('') + '</div>' : '<p class="ednote">Aucune vidéo OK dont les droits expirent d\'ici 6 mois.</p>') + '</div>';
+  // 1. Tuiles : les 8 mêmes chiffres dans le même ordre pour chaque vision
+  function kpis(vue) {
+    const I = items(vue), n = I.length, c = VUES[vue][1], nm = NOMS[vue];
+    const nb = s => I.filter(x => x.s === s).length, val = nb('Validé');
+    const eds = grouper(I.map(x => x.ed ? [x.ed] : [])).length;
+    const sous = vue === 'c' ? filtrees().length + ' vidéos · ' + affiches().length + ' affiches' : vue === 'v' ? new Set(filtrees().map(v => v.dco).filter(Boolean)).size + ' séances du comité' : 'dans la Bibliothèque Affiche';
+    const k = [
+      [nm[1] + (vue === 'v' ? ' examinées' : vue === 'a' ? ' déposées' : ''), n, sous, GRIS, 's:*'],
+      ['Validés', val, vue === 'v' ? 'décision OK' : vue === 'a' ? 'approuvées ou terminées' : 'vidéos OK + affiches approuvées', c, 's:Validé'],
+      ['Taux de validation', pc(val, n), 'validés / ' + nm[0], c, 's:Validé'],
+      ['En cours', nb('En cours'), vue === 'v' ? 'décision en attente' : vue === 'a' ? 'non démarrées ou en révision' : 'en attente ou en révision', SCC['En cours'], 's:En cours'],
+      ['Refusés', nb('Refusé'), vue === 'v' ? 'décision non' : vue === 'a' ? 'état refusé' : 'vidéos non + affiches refusées', SCC['Refusé'], 's:Refusé'],
+      ['Retraits ou sans statut', nb('Retrait') + nb('Non renseigné'), nb('Retrait') + ' retraits · ' + nb('Non renseigné') + ' sans statut', SCC['Retrait'], 's:~'],
+      ['Autorisations à demander', I.filter(x => x.au === 'À demander').length, 'auprès des éditeurs', AUC['À demander'], 'au:À demander'],
+      ['Éditeurs', eds, 'éditeurs différents', GRIS, 's:*']];
+    return '<div class="kpis">' + k.map(([l, v, s, cc, lk]) => '<button class="kpi" data-lk="' + esc(lk) + '" title="Voir les contenus concernés" style="--c:' + cc + '"><b>' + v + '</b><span>' + badge(vue) + l + '<small>' + s + '</small></span></button>').join('') + '</div>';
   }
 
-  // ---------- vision Affiches ----------
-  function kpisA(AA) {
-    const val = AA.filter(aVal).length;
-    return tuiles('a', [
-      ['Affiches déposées', AA.length, F.an ? 'déposées en ' + F.an : 'dans la Bibliothèque Affiche', TA, 'aff:tout'],
-      ['Approuvées', val, pc(val, AA.length) + ' des affiches (approuvé ou terminé)', 'var(--s6)', 'aval:'],
-      ['Refusées', AA.filter(aRef).length, pc(AA.filter(aRef).length, AA.length) + ' des affiches', 'var(--red)', 'aref:'],
-      ['En cours', AA.filter(aEnc).length, 'non démarrées ou en révision', 'var(--s3)', 'aenc:'],
-      ['État non renseigné', AA.filter(a => !a.st).length, 'à compléter dans la bibliothèque', 'var(--sS)', 'affst:Non renseigné'],
-      ['Affiches vidéo', AA.filter(a => fmt(a).startsWith('Affiche vidéo')).length, 'format MP4', TV, 'afmt:Affiche vidéo (MP4)'],
-      ['Autorisations à demander', AA.filter(a => a.au === 'À demander').length, 'auprès des éditeurs', 'var(--s3)', 'aaut:À demander'],
-      ['Éditeurs', grouper(AA.map(a => a.ed ? [a.ed] : [])).length, 'éditeurs différents', TC, 'aff:tout']]);
-  }
-  function evoA() {
-    const { W, WH } = taille(), ans = annees(), cur = F.an ? ans.indexOf(F.an) : -1;
-    const dep = serieA(ans, () => true), val = serieA(ans, aVal), ref = serieA(ans, aRef);
+  // 2. Évolutions : les 3 mêmes graphiques pour chaque vision
+  function evolutions(vue) {
+    const { W, WH } = taille(), ans = annees(), cur = F.an ? ans.indexOf(F.an) : -1, c = VUES[vue][1], I = items(vue, true), nm = NOMS[vue];
+    const debut = vue === 'a' ? (A.map(anA).filter(Boolean).sort()[0] || '9999') : '0'; // affiches : pas de point avant la création de la bibliothèque
+    const serie = f => ans.map(y => futur(y) || y < debut ? null : I.filter(x => x.d.startsWith(y) && f(x)).length);
+    const tot = serie(() => true), val = serie(x => x.s === 'Validé'), ref = serie(x => x.s === 'Refusé'), enc = serie(x => x.s === 'En cours');
     const mois = []; if (F.an) for (let m = 1; m <= 12; m++) mois.push(F.an + '-' + String(m).padStart(2, '0')); else { const d = new Date(); for (let k = 11; k >= 0; k--) { const x = new Date(d.getFullYear(), d.getMonth() - k, 1); mois.push(x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0')) } }
     const lm = m => ['janv', 'févr', 'mars', 'avr', 'mai', 'juin', 'juil', 'août', 'sept', 'oct', 'nov', 'déc'][+m.slice(5) - 1] + (F.an ? '' : ' ' + m.slice(2, 4));
-    return graph('a', 'par année de dépôt (bibliothèque depuis ' + (a0() === '9999' ? '—' : a0()) + ')', X.gLines(ans, [{ l: 'Affiches déposées', v: dep, c: TA }, { l: 'Approuvées', v: val, c: 'var(--s6)' }, { l: 'Refusées', v: ref, c: 'var(--red)' }], { w: WH, cur })) +
-      graph('a', 'taux d\'approbation par année (%)', X.gLines(ans, [{ l: 'Approuvées / déposées', v: tx(val, dep), c: 'var(--s6)' }, { l: 'Refusées / déposées', v: tx(ref, dep), c: 'var(--red)' }], { w: WH, cur })) +
-      graph('a', F.an ? 'dépôts par mois en ' + F.an : 'dépôts des 12 derniers mois', X.gBars(mois.map(lm), [
-        { l: 'Affiches déposées', v: mois.map(m => A.filter(a => (a.cr || '').startsWith(m)).length), c: TA },
-        { l: 'Approuvées', v: mois.map(m => A.filter(a => (a.cr || '').startsWith(m) && aVal(a)).length), c: 'var(--s6)' }], { w: W - 34, lab: true }), true);
-  }
-  function detailA(AA) {
-    return bars('a', 'état', compte(AA, etat, ETATS, 'affst:', AC)) +
-      bars('a', 'autorisations des éditeurs', compte(AA, a => a.au, ['Oui', 'À demander', 'Non', 'Autre', 'Non renseigné'], 'aaut:')) +
-      bars('a', 'formats', compte(AA, fmt, null, 'afmt:').map(r => Object.assign(r, { c: TA }))) +
-      bars('a', 'principaux éditeurs', grouper(AA.map(a => a.ed ? [a.ed] : [])).slice(0, 10).map(r => Object.assign(r, { c: TA, k: 'aed:' + r.l }))) +
-      bars('a', 'catégories les plus présentes', grouper(AA.map(a => decoupe(a.cat))).slice(0, 10).map(r => Object.assign(r, { c: TC, k: 'ath:' + r.l })));
+    const parMois = f => mois.map(m => I.filter(x => x.d.startsWith(m) && f(x)).length);
+    return graph(vue, nm[0] + ' par année', X.gLines(ans, [{ l: nm[1], v: tot, c: GRIS }, { l: 'Validés', v: val, c }, { l: 'En cours', v: enc, c: SCC['En cours'] }, { l: 'Refusés', v: ref, c: SCC['Refusé'] }], { w: WH, cur })) +
+      graph(vue, 'taux par année (%)', X.gLines(ans, [{ l: 'Validés / ' + nm[0], v: tx(val, tot), c }, { l: 'Refusés / ' + nm[0], v: tx(ref, tot), c: SCC['Refusé'] }], { w: WH, cur })) +
+      graph(vue, (F.an ? nm[0] + ' par mois en ' + F.an : nm[0] + ' des 12 derniers mois') + ' <span class="mute">(' + (vue === 'v' ? 'mois du comité' : vue === 'a' ? 'mois du dépôt' : 'vidéo : mois du comité · affiche : mois du dépôt') + ')</span>', X.gBars(mois.map(lm), [{ l: nm[1], v: parMois(() => true), c: GRIS }, { l: 'Validés', v: parMois(x => x.s === 'Validé'), c }], { w: W - 34, lab: true }), true);
   }
 
-  // ---------- vision Vidéos + affiches ----------
-  function kpisC(L, AA) {
-    const n = L.length + AA.length, val = L.filter(v => v.dc === 'OK').length + AA.filter(aVal).length, ref = L.filter(v => v.dc === 'Non').length + AA.filter(aRef).length;
-    const enc = L.filter(v => v.dc === 'En attente').length + AA.filter(aEnc).length, aut = L.filter(v => v.au === 'À demander').length + AA.filter(a => a.au === 'À demander').length;
-    const eds = grouper([...L.map(v => edit(v) ? [edit(v)] : []), ...AA.map(a => a.ed ? [a.ed] : [])]).length;
-    return tuiles('c', [
-      ['Contenus', n, L.length + ' vidéos · ' + AA.length + ' affiches', TC, 'c:tout'],
-      ['Validés', val, pc(val, n) + ' · vidéos OK + affiches approuvées', 'var(--s6)', 'c:val'],
-      ['Refusés', ref, pc(ref, n) + ' · vidéos non + affiches refusées', 'var(--red)', 'c:ref'],
-      ['En cours', enc, 'vidéos en attente + affiches en cours', 'var(--s3)', 'c:enc'],
-      ['Part des vidéos', pc(L.length, n), L.length + ' contenus', TV, 'k:tout'],
-      ['Part des affiches', pc(AA.length, n), AA.length + ' contenus', TA, 'aff:tout'],
-      ['Autorisations à demander', aut, 'vidéos et affiches', 'var(--s3)', 'c:aut'],
-      ['Éditeurs', eds, 'éditeurs différents', TC, 'c:tout']]);
-  }
-  function evoC() {
-    const { WH } = taille(), ans = annees(), cur = F.an ? ans.indexOf(F.an) : -1;
-    const v = serieV(ans, () => true), a = serieA(ans, () => true), vo = serieV(ans, x => x.dc === 'OK'), ao = serieA(ans, aVal);
-    return graph('c', 'contenus par année', X.gLines(ans, [{ l: 'Vidéos examinées', v, c: TV }, { l: 'Affiches déposées', v: a, c: TA }, { l: 'Total', v: somme(v, a), c: TC }], { w: WH, cur })) +
-      graph('c', 'contenus validés par année', X.gLines(ans, [{ l: 'Vidéos OK', v: vo, c: TV }, { l: 'Affiches approuvées', v: ao, c: TA }, { l: 'Total validés', v: somme(vo, ao), c: TC }], { w: WH, cur })) +
-      graph('c', 'taux de validation par année (%)', X.gLines(ans, [{ l: 'Vidéos', v: tx(vo, v), c: TV }, { l: 'Affiches', v: tx(ao, a), c: TA }, { l: 'Ensemble', v: tx(somme(vo, ao), somme(v, a)), c: TC }], { w: WH, cur }));
-  }
-  function detailC(L, AA) {
-    const two = (t, nv, na, kv, ka) => bars('c', t, [{ l: 'Vidéos', n: nv, c: TV, k: kv }, { l: 'Affiches', n: na, c: TA, k: ka }]);
-    return two('répartition des contenus', L.length, AA.length, 'k:tout', 'aff:tout') +
-      two('contenus validés', L.filter(v => v.dc === 'OK').length, AA.filter(aVal).length, 'dec:OK', 'aval:') +
-      two('contenus refusés', L.filter(v => v.dc === 'Non').length, AA.filter(aRef).length, 'dec:Non', 'aref:') +
-      two('contenus en cours', L.filter(v => v.dc === 'En attente').length, AA.filter(aEnc).length, 'dec:En attente', 'aenc:') +
-      bars('c', 'principaux éditeurs', grouper([...L.map(v => edit(v) ? [edit(v)] : []), ...AA.map(a => a.ed ? [a.ed] : [])]).slice(0, 10).map(r => Object.assign(r, { c: TC, k: 'ced:' + r.l }))) +
-      bars('c', 'thèmes les plus traités', grouper([...L.map(cats), ...AA.map(a => decoupe(a.cat))]).slice(0, 10).map(r => Object.assign(r, { c: TC, k: 'cth:' + r.l })));
+  // 3. Détail : les 5 mêmes blocs pour chaque vision, puis les blocs propres à la vision
+  function detail(vue) {
+    const I = items(vue), c = VUES[vue][1], nm = NOMS[vue];
+    const parAn = {}; I.forEach(x => { const y = x.d.slice(0, 4) || 'Sans date'; parAn[y] = (parAn[y] || 0) + 1 });
+    let h = bars(vue, 'statut', compte(I, x => x.s, ['Validé', 'En cours', 'Refusé', 'Retrait', 'Non renseigné'], 's:', S_(vue))) +
+      bars(vue, 'autorisations des éditeurs', compte(I, x => x.au, ['Oui', 'À demander', 'Non', 'Autre', 'Non renseigné'], 'au:', U_(vue))) +
+      bars(vue, nm[0] + ' par année', Object.keys(parAn).sort().map(y => ({ l: y, n: parAn[y], c, k: 'y:' + y }))) +
+      bars(vue, 'principaux éditeurs', grouper(I.map(x => x.ed ? [x.ed] : [])).slice(0, 10).map(r => Object.assign(r, { c, k: 'ed:' + r.l }))) +
+      bars(vue, 'thèmes les plus traités', grouper(I.map(x => x.th)).slice(0, 10).map(r => Object.assign(r, { c, k: 'th:' + r.l })));
+    if (vue === 'c') h += bars('c', 'répartition par type', [{ l: 'Vidéos', n: filtrees().length, c: TV, k: 'type:v' }, { l: 'Affiches', n: affiches().length, c: TA, k: 'type:a' }]);
+    if (vue === 'v') {
+      const L = filtrees(), ecart = L.filter(v => v.av === 'Validé' && v.dc !== 'OK');
+      const auj = new Date().toISOString().slice(0, 10), dans6 = new Date(Date.now() + 183 * 864e5).toISOString().slice(0, 10);
+      const droits = L.filter(v => v.dc === 'OK' && v.fd && v.fd >= auj && v.fd <= dans6).sort((a, b) => a.fd.localeCompare(b.fd));
+      h += bars('v', 'avis du comité', compte(L, v => v.av, ['Validé', 'Non', 'À soumettre', 'Non renseigné'], 'avis:', { 'Validé': c, 'Non': SCC['Refusé'], 'À soumettre': SCC['En cours'], 'Non renseigné': SCC['Non renseigné'] })) +
+        bars('v', 'écart entre avis du comité et décision finale', compte(ecart, raison, null, 'ec:', null, c), ecart.length + ' vidéos à l\'avis favorable sans décision OK, par motif') +
+        bars('v', 'mises en ligne VPS', [{ l: 'Mises en ligne', n: L.filter(v => v.mel).length, c, k: 'mel:' }]) +
+        '<div class="pan ip"><h3>' + badge('v') + 'droits qui expirent dans les 6 mois</h3>' + (droits.length ? '<div class="edl">' + droits.slice(0, 12).map(v => '<button class="lk" data-ev="' + v.i + '">' + esc(X.fr(v.fd)) + ' · ' + esc(v.lib || v.t) + '</button>').join('') + '</div>' : '<p class="ednote">Aucune vidéo OK dont les droits expirent d\'ici 6 mois.</p>') + '</div>';
+    }
+    if (vue === 'a') h += bars('a', 'formats', compte(affiches(), fmt, null, 'fmt:', null, c)) + bars('a', 'état détaillé', compte(affiches(), etat, ETATS, 'etat:', Object.assign({}, AC, { 'Approuvé': c, 'Terminé': c })));
+    return h;
   }
 
   const statV = v => v.dc === 'OK' ? 'Validé' : v.dc === 'Non' ? 'Refusé' : v.dc === 'En attente' ? 'En cours' : v.dc === 'Retrait' ? 'Retrait' : 'Non renseigné';
@@ -222,39 +178,28 @@
 
   // ---------- traçabilité : contenus derrière un chiffre ----------
   function selection(k) {
-    const i = k.indexOf(':'), t = k.slice(0, i), x = k.slice(i + 1), L = filtrees(), AA = affiches(), p = per();
-    if (t === 'k') return x === 'mel' ? { ti: 'Vidéos mises en ligne VPS' + p, rg: 'Vidéos avec une date « VPS Mise en ligne ».', v: L.filter(v => v.mel) } : { ti: 'Vidéos examinées' + p, rg: 'Vidéos de TB COMITE-EDITORIAL' + (F.an ? ' passées en comité en ' + F.an : '') + '.', v: L };
+    const i = k.indexOf(':'), t = k.slice(0, i), x = k.slice(i + 1), vue = F.vue, I = items(vue), p = per(), nm = NOMS[vue][1];
+    const out = (ti, rg, f) => { const R = I.filter(f); return { ti: nm + ' · ' + ti + p, rg, v: R.filter(y => y.t === 'v').map(y => y.o), a: R.filter(y => y.t === 'a').map(y => y.o) } };
+    const RG = vue === 'c' ? 'Vidéos de TB COMITE-EDITORIAL et affiches de la Bibliothèque Affiche.' : vue === 'v' ? 'Vidéos de TB COMITE-EDITORIAL.' : 'Affiches de la Bibliothèque Affiche.';
+    if (t === 's') return x === '*' ? out('tous', RG, () => true) : x === '~' ? out('retraits ou sans statut', RG, y => y.s === 'Retrait' || y.s === 'Non renseigné') : out('statut ' + x.toLowerCase(), RG + ' Vidéo : décision (OK, en attente, non, retrait) ; affiche : état (approuvé ou terminé, non démarré ou en révision, refusé).', y => y.s === x);
+    if (t === 'au') return out('autorisation : ' + x, RG + ' Champ « Autorisations ».', y => y.au === x);
+    if (t === 'y') return out('année ' + x, RG + ' Année du comité (vidéo) ou du dépôt (affiche).', y => (y.d.slice(0, 4) || 'Sans date') === x);
+    if (t === 'ed') return out('éditeur : ' + x, RG + ' Variantes d\'écriture regroupées.', y => cle(y.ed) === cle(x));
+    if (t === 'th') return out('thème : ' + x, RG + ' Variantes d\'écriture regroupées.', y => y.th.some(c => cle(c) === cle(x)));
+    if (t === 'type') return out(x === 'v' ? 'vidéos' : 'affiches', RG, y => y.t === x);
+    const L = filtrees(), AA = affiches();
     if (t === 'avis') return { ti: 'Vidéos · avis du comité : ' + x + p, rg: 'Champ « Avis » (variantes de casse regroupées).', v: L.filter(v => v.av === x) };
-    if (t === 'dec') return { ti: 'Vidéos · décision : ' + x + p, rg: 'Champ « DECISIONS » (variantes de casse regroupées).', v: L.filter(v => v.dc === x) };
-    if (t === 'aut') return { ti: 'Vidéos · autorisation : ' + x + p, rg: 'Champ « Autorisations ».', v: L.filter(v => v.au === x) };
     if (t === 'ec') return { ti: 'Vidéos à l\'avis favorable sans décision OK : ' + x + p, rg: 'Avis = VALIDE et DECISIONS différent de OK, classées par motif.', v: L.filter(v => v.av === 'Validé' && v.dc !== 'OK' && raison(v) === x) };
-    if (t === 'an') return { ti: 'Vidéos passées en comité en ' + x, rg: 'Année de la « DATE Comité ».', v: V.filter(v => annee(v) === x) };
-    if (t === 'ed') return { ti: 'Vidéos · éditeur : ' + x + p, rg: 'Champ « VPS Editeur », sinon « Editeurs » (variantes regroupées).', v: L.filter(v => cle(edit(v)) === cle(x)) };
-    if (t === 'th') return { ti: 'Vidéos · thème : ' + x + p, rg: 'Champ « VPS Catégories », sinon « Thème » (variantes regroupées).', v: L.filter(v => cats(v).some(c => cle(c) === cle(x))) };
-    const AR = 'Bibliothèque Affiche' + (F.an ? ', affiches déposées en ' + F.an : '') + '.';
-    if (t === 'aff') return { ti: 'Affiches' + p, rg: AR, a: AA };
-    if (t === 'affst') return { ti: 'Affiches · état : ' + x + p, rg: 'Champ « État » · ' + AR, a: AA.filter(a => etat(a) === x) };
-    if (t === 'aval') return { ti: 'Affiches approuvées' + p, rg: 'État « Approuvé » ou « Terminé » · ' + AR, a: AA.filter(aVal) };
-    if (t === 'aref') return { ti: 'Affiches refusées' + p, rg: 'État « Refusé » · ' + AR, a: AA.filter(aRef) };
-    if (t === 'aenc') return { ti: 'Affiches en cours' + p, rg: 'État « Non démarré » ou « Demande de révision » · ' + AR, a: AA.filter(aEnc) };
-    if (t === 'aaut') return { ti: 'Affiches · autorisation : ' + x + p, rg: 'Champ « Autorisations » · ' + AR, a: AA.filter(a => a.au === x) };
-    if (t === 'afmt') return { ti: 'Affiches · format : ' + x + p, rg: 'Extension du fichier · ' + AR, a: AA.filter(a => fmt(a) === x) };
-    if (t === 'aed') return { ti: 'Affiches · éditeur : ' + x + p, rg: 'Champ « Editeurs » (variantes regroupées) · ' + AR, a: AA.filter(a => cle(a.ed) === cle(x)) };
-    if (t === 'ath') return { ti: 'Affiches · catégorie : ' + x + p, rg: 'Champ « Catégories » (variantes regroupées) · ' + AR, a: AA.filter(a => decoupe(a.cat).some(c => cle(c) === cle(x))) };
-    const CR = 'Vidéos de TB COMITE-EDITORIAL et affiches de la Bibliothèque Affiche.';
-    if (t === 'c') {
-      const m = { tout: ['Contenus', () => true, () => true], val: ['Contenus validés', v => v.dc === 'OK', aVal], ref: ['Contenus refusés', v => v.dc === 'Non', aRef], enc: ['Contenus en cours', v => v.dc === 'En attente', aEnc], aut: ['Contenus · autorisation à demander', v => v.au === 'À demander', a => a.au === 'À demander'] }[x];
-      return m ? { ti: m[0] + p, rg: CR, v: L.filter(m[1]), a: AA.filter(m[2]) } : null;
-    }
-    if (t === 'ced') return { ti: 'Contenus · éditeur : ' + x + p, rg: CR + ' Variantes d\'écriture regroupées.', v: L.filter(v => cle(edit(v)) === cle(x)), a: AA.filter(a => cle(a.ed) === cle(x)) };
-    if (t === 'cth') return { ti: 'Contenus · thème : ' + x + p, rg: CR + ' Variantes d\'écriture regroupées.', v: L.filter(v => cats(v).some(c => cle(c) === cle(x))), a: AA.filter(a => decoupe(a.cat).some(c => cle(c) === cle(x))) };
+    if (t === 'mel') return { ti: 'Vidéos mises en ligne VPS' + p, rg: 'Vidéos avec une date « VPS Mise en ligne ».', v: L.filter(v => v.mel) };
+    if (t === 'fmt') return { ti: 'Affiches · format : ' + x + p, rg: 'Extension du fichier.', a: AA.filter(a => fmt(a) === x) };
+    if (t === 'etat') return { ti: 'Affiches · état : ' + x + p, rg: 'Champ « État » de la Bibliothèque Affiche.', a: AA.filter(a => etat(a) === x) };
     return null;
   }
   function panneauListe(s) {
     const tri = (a, b) => String(b.dco).localeCompare(String(a.dco)) || b.num - a.num;
     const rv = (s.v || []).slice().sort(tri).map(v => '<button class="edr" data-ev="' + v.i + '"><span class="d">' + esc(v.dco ? X.fr(v.dco) : '—') + '</span><span class="n"><span class="edtype v">Vidéo</span> ' + esc(v.lib || v.t) + '<small>' + esc([v.t, edit(v)].filter(Boolean).join(' · ')) + '</small></span><span class="tag" style="--c:' + CA[v.dc] + '">' + esc(v.dc) + '</span></button>');
     const ra = (s.a || []).slice().sort((a, b) => String(b.cr).localeCompare(String(a.cr))).map(a => '<a class="edr" target="_blank" rel="noopener" href="' + esc(sur(a.url)) + '"><span class="d">' + esc(X.fr(a.cr)) + '</span><span class="n"><span class="edtype a">Affiche</span> ' + esc(a.t || a.n) + '<small>' + esc([a.ed, fmt(a)].filter(Boolean).join(' · ')) + '</small></span><span class="tag" style="--c:' + (AC[etat(a)] || TA) + '">' + esc(etat(a)) + '</span></a>');
-    const n = rv.length + ra.length, both = s.v && s.a;
+    const n = rv.length + ra.length, both = rv.length && ra.length;
     return '<div class="edf"><div class="edfh"><h3>' + esc(s.ti) + ' <span class="mute">' + n + '</span></h3><button class="btn" id="edclose">Fermer</button></div><p class="ednote">' + esc(s.rg) + ' Un clic ouvre la fiche de la vidéo ou le fichier de l\'affiche.</p>' +
       (both ? '<p class="ednote">' + rv.length + ' vidéos · ' + ra.length + ' affiches</p>' : '') + '<div class="edrs">' + ([...rv, ...ra].join('') || '<p class="ednote">Aucun contenu.</p>') + '</div></div>';
   }
@@ -288,9 +233,7 @@
         '<div id="edtab">' + tableau(L) + '</div></div>' + fiche;
       return;
     }
-    const K = vu === 'v' ? kpisV(L) : vu === 'a' ? kpisA(AA) : kpisC(L, AA);
-    const E = vu === 'v' ? evoV() : vu === 'a' ? evoA() : evoC();
-    const D = vu === 'v' ? detailV(L) : vu === 'a' ? detailA(AA) : detailC(L, AA);
+    const K = kpis(vu), E = evolutions(vu), D = detail(vu);
     el.innerHTML = '<div class="ind">' + tete +
       '<div class="edsticky"><div class="edtabs ed3">' + Object.entries(VUES).map(([k, [l, c]]) => '<button data-vue="' + k + '" style="--tc:' + c + '" aria-pressed="' + (vu === k) + '"><b>' + (k === 'v' ? L.length : k === 'a' ? AA.length : L.length + AA.length) + '</b>' + l + '<small>' + (k === 'v' ? 'examinées par le comité éditorial' : k === 'a' ? 'Bibliothèque Affiche' : 'vidéos et affiches') + '</small></button>').join('') + '</div>' +
       '<div class="bar edbar">' + annees_ + '<span class="ednote">Année : du comité pour une vidéo, du dépôt pour une affiche.</span></div></div>' +
