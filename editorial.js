@@ -2,7 +2,7 @@
 // LECTURE SEULE : la liste « TB COMITE-EDITORIAL » et la bibliothèque « Bibliothèque Affiche » ne sont jamais modifiées.
 // Les regroupements (casse, accents, variantes d'éditeurs ou de catégories) ne servent qu'à l'affichage.
 (function () {
-  let X = null, V = [], A = [], ETAT = 'vide', ERR = '', SEL = null, LST = null;
+  let X = null, V = [], A = [], ETAT = 'vide', ERR = '', SEL = null, LST = null, LU = 0;
   const F = { an: '', q: '', dec: '', type: 'video' };
   const $ = s => document.querySelector(s);
   const sansAcc = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -30,7 +30,7 @@
 
   async function charger() {
     ETAT = 'charge'; X.redessiner();
-    try { const r = await X.lire(); V = r.videos.map(v => Object.assign(v, { av: AVIS(v.avis), dc: DEC(v.dec), au: AUT(v.aut), fd: fin(v.fin) })); A = r.affiches; ETAT = 'ok' }
+    try { const r = await X.lire(); V = r.videos.map(v => Object.assign(v, { av: AVIS(v.avis), dc: DEC(v.dec), au: AUT(v.aut), fd: fin(v.fin) })); A = r.affiches; ETAT = 'ok'; LU = Date.now() }
     catch (e) { ERR = e.message || String(e); ETAT = 'err' }
     X.redessiner();
   }
@@ -169,12 +169,12 @@
 
   function afficher() {
     const el = $('#v-edito'); if (!el) return;
-    if (ETAT === 'vide') { charger(); return }
+    if (ETAT === 'vide' || (ETAT === 'ok' && Date.now() - LU > 15 * 60e3)) { charger(); return }
     if (ETAT === 'charge') { el.innerHTML = '<div class="ind"><h2 class="ih">Contenus</h2><p class="ednote" style="padding:0 18px">Chargement des contenus…</p></div>'; return }
     if (ETAT === 'err') { el.innerHTML = '<div class="ind"><h2 class="ih">Contenus</h2><p class="ednote" style="padding:0 18px">Contenus illisibles : ' + esc(ERR) + '</p></div>'; return }
     const L = filtrees(), ans = annees();
     const v = SEL && V.find(x => x.i === SEL);
-    el.innerHTML = '<div class="ind"><h2 class="ih">Contenus <span class="mute">vidéos du comité éditorial et affiches · lecture seule</span></h2>' +
+    el.innerHTML = '<div class="ind"><h2 class="ih">Contenus <span class="mute">vidéos du comité éditorial et affiches · lecture seule · lu en direct dans SharePoint à ' + new Date(LU).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + '</span> <button class="lk" id="edmaj">Actualiser</button></h2>' +
       '<div class="bar edbar"><div class="segb" id="edan"><button data-an="" aria-pressed="' + !F.an + '">Toutes années</button>' + ans.map(y => '<button data-an="' + y + '" aria-pressed="' + (F.an === y) + '">' + y + '</button>').join('') + '</div></div>' +
       kpis(L) + evolutions() + '<h2 class="ih">Détail</h2>' + grille(L) +
       '<h2 class="ih">Tableau de bord des contenus</h2><div class="bar edbar"><div class="segb" id="edty"><button data-ty="video" aria-pressed="' + (F.type === 'video') + '">Vidéos</button><button data-ty="affiche" aria-pressed="' + (F.type === 'affiche') + '">Affiches</button></div>' +
@@ -187,6 +187,7 @@
     X = ctx;
     const el = $('#v-edito');
     el.addEventListener('click', e => {
+      if (e.target.id === 'edmaj') { charger(); return }
       const b = e.target.closest('[data-an],[data-ty],[data-dec],[data-ev],[data-lk],#edclose,#edback,#edov');
       if (!b) return;
       if (b.id === 'edov' && e.target !== b) return;
