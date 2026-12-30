@@ -1,0 +1,57 @@
+# Consignes pour toute IA ou tout développeur qui reprend ce dépôt
+
+Ce fichier suffit pour travailler sur l'appli sans autre contexte. Lire aussi `README.md` (vue d'ensemble), `docs/donnees.md` (listes et champs) et `docs/modele-crm.md` (processus, charte, indicateurs).
+
+## L'appli en bref
+- « Pilotage VPS » : CRM de la FEMAS Hauts-de-France pour le projet VidéoPrev Santé.
+- Page web statique, sans serveur ni base. Elle est servie par GitHub Pages à https://apps.femas-hdf.fr/VPS/.
+- Elle lit et écrit des listes SharePoint par Microsoft Graph, avec le compte Microsoft 365 de la personne connectée (MSAL 2.39 embarqué, application Entra « Suivi accompagnements VPS »).
+- Deux axes :
+  - **Accompagnement** (lecture et écriture) : Carte, Tableau, Kanban, Installations, Prestataires, Indicateurs, Fiche.
+  - **Contenus éditoriaux** (lecture seule) : Indicateurs, Suivi des contenus.
+
+## Règles absolues
+1. **Aucune donnée réelle dans le dépôt** (il est public) : ni noms, ni contacts, ni fiches, ni exports. `demo/*.json` est entièrement fictif. Les identifiants de `config.js` (client, locataire, site, listes) ne sont pas des secrets.
+2. **TB COMITE-EDITORIAL et la Bibliothèque Affiche sont en lecture seule** : uniquement des GET, jamais d'écriture, quel que soit le besoin.
+3. **On n'efface jamais l'historique** : le champ Suivi (`HistoriquePlanner`) reçoit une ligne datée en tête (`jj/mm/aa : texte`) ; une ligne existante n'est modifiée que sur demande explicite. On ne supprime aucune fiche depuis l'appli.
+4. **Seuls les champs modifiés sont écrits**, après relecture de l'élément ; les dates sont écrites à midi UTC (pas de décalage de jour).
+5. **Sécurité** : la CSP de `index.html` n'autorise que `graph.microsoft.com` et `login.microsoftonline.com` (plus les polices Google). Tout texte venu des données passe par `esc()`. Seuls les liens `https://` sont cliquables. Seuls les comptes @femas-hdf.fr sont acceptés.
+6. **Pas de dépendance externe** au chargement : pas de CDN pour le code, les bibliothèques sont dans `lib/`.
+
+## Carte des fichiers
+| Fichier | Contenu |
+|---|---|
+| `index.html` | Interface : styles principaux, en-tête, vues Carte, Tableau, Kanban, Installations, Indicateurs, Fiche. Graphiques SVG maison (`gLines`, `gBars`). Logique d'état et de rendu (`render()`). |
+| `responsive.css` | Tablette (≤ 1100 px) et téléphone (≤ 700 px). |
+| `config.js` | Identifiants publics (`window.VPSCONFIG`). |
+| `donnees.js` | Connexion MSAL, lecture paginée Graph, conversion des champs SharePoint vers les objets de l'appli (`versFiche`, `versVideo`, `versAffiche`), écritures (`ecrire`, `insererSuivi`, `remplacerSuivi`), mode démo. Expose `window.VPSDATA`. |
+| `editorial.js` | Module de l'axe Contenus (`window.EDITO`) : trame commune des trois visions (Tous les médias, Vidéos, Affiches), kanban, listes au clic. |
+| `prestataires.js` | Volet Prestataires : carte, aires d'influence, installations, rapprochement par nom ou alias. |
+| `geo.json`, `france.json`, `proj.json` | Fonds de carte HDF et France, projection lat/long → carte. |
+| `publier.sh` | Publication : version dans `version.json`, `?v=` sur les scripts et `responsive.css`, commit, push. |
+| `tests/verif.py` | Contrôle automatique (Playwright) du mode démo : erreurs JS, débordements, vues. |
+| `docs/` | Documentation de référence (données, modèle de CRM et charte). |
+
+## Travailler
+- Essayer en local : `python3 -m http.server 5173`, puis http://localhost:5173/?demo (données fictives, aucune connexion, aucune écriture).
+- Avant toute publication :
+  1. `node --check donnees.js editorial.js prestataires.js config.js` ;
+  2. `python3 tests/verif.py` (serveur local lancé) ;
+  3. regarder l'écran concerné en clair, en sombre et sur téléphone.
+- Publier : `./publier.sh "message en français"`. Les appli ouvertes se rechargent seules dans la minute (contrôle de `version.json`).
+- Écrire les messages de commit en français, en décrivant ce qui change pour l'utilisateur.
+
+## Conventions d'interface
+- Textes en français, sobres, sans jargon. Pas de texte d'aide superflu dans l'interface.
+- **Une couleur = un sens** (voir `docs/modele-crm.md`, section 6) : couleurs d'étape `--s1`…`--s6`, axe Accompagnement vert (`--neon`), axe Contenus bleu (`--s4`) ; dans les indicateurs, couleur de la vision = validé, gris = total, ambre = en cours, rouge = refusé ou retard.
+- Le logo et le bouton maison ramènent à l'accueil de l'axe en cours.
+- Tout chiffre d'indicateur est cliquable et ouvre la liste qui le compose ; chaque indicateur a une définition écrite.
+- Les couleurs passent par les variables CSS `light-dark()` de `:root` ; les effets qui ne sont pas des couleurs (ombres, filtres) se règlent par `:root[data-theme=light]` et `@media (prefers-color-scheme:light)`.
+
+## Pièges connus
+- L'adresse de retour Entra est sans barre finale (`origin + pathname`).
+- Les identifiants Graph sont des textes : les convertir en nombres (`+id`) avant de comparer.
+- Un commentaire mal placé dans un objet JavaScript bloque tout le chargement : toujours `node --check`.
+- Les fichiers de démo peuvent être exclus par `.gitignore` : vérifier qu'ils sont bien en ligne (`git add -f`).
+- `light-dark()` ne fonctionne que pour les couleurs.
+- GitHub Pages met jusqu'à 10 minutes à servir une nouvelle version sans `?v=` : toujours publier par `publier.sh`.

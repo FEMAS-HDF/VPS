@@ -1,39 +1,52 @@
-# Suivi des accompagnements VPS — la FEMAS HDF
+# Pilotage VPS — FEMAS Hauts-de-France
 
-Appli web du suivi VidéoPrev Santé. Elle affiche les fiches de la liste SharePoint
-« Suivi accompagnements VPS » (site VPS-shp), avec la carte, le tableau et la fiche complète de la maquette.
+CRM du projet VidéoPrev Santé (VPS) : suivi des accompagnements des équipes de soins, installations, prestataires, indicateurs, et pilotage des contenus éditoriaux (vidéos du comité et affiches).
 
-**Version 2 : lecture et saisie.** L'appli lit et écrit la liste avec le compte Microsoft 365 (@femas-hdf.fr) de la personne connectée :
-- « Ajouter au Suivi » insère une ligne datée à sa place dans le Suivi, relu juste avant, sans rien effacer ;
-- « Changer d'étape » écrit l'étape, qui a la main et la prochaine relance, et ajoute « Passage en … » au Suivi (confirmation pour Pépinière et Sans suite).
-En ligne : https://apps.femas-hdf.fr/VPS/ (GitHub Pages).
+- En ligne : https://apps.femas-hdf.fr/VPS/ (GitHub Pages, dépôt `FEMAS-HDF/VPS`).
+- Démonstration (données fictives, sans connexion ni écriture) : ajouter `?demo` à l'adresse.
+- Pour reprendre le code (humain ou IA) : lire **`AGENTS.md`** en premier.
+
+## Ce que fait l'appli
+| Axe | Écrans | Données |
+|---|---|---|
+| Accompagnement | Carte (compteur territorial, éclairage au survol), Tableau, Kanban, Installations (usage réel), Prestataires, Indicateurs (pilotage courant et rapport annuel), Fiche (jalons, Suivi, actions, documents, lieux) | liste « Suivi accompagnements VPS » (lecture et écriture), « Lieux de diffusion VPS », « Prestataires VPS » |
+| Contenus éditoriaux | Indicateurs (Tous les médias, Vidéos, Affiches), Suivi des contenus (kanban) | « TB COMITE-EDITORIAL » et « Bibliothèque Affiche », **lecture seule** |
+
+Saisie depuis la fiche :
+- ajout ou modification d'une ligne datée du Suivi ;
+- changement d'étape, dates des jalons, qui a la main, actions ouvertes et autres champs.
+
+Seuls les champs modifiés sont écrits, après relecture de la fiche.
 
 ## Où sont les données
-- Les fiches restent dans la liste SharePoint : rien n'est copié ailleurs, rien n'est stocké dans ce dépôt.
-- Chacun ne voit que ce que ses droits SharePoint lui permettent de voir.
-- Mode démo (16 fiches fictives, sans connexion) : ajouter `?demo` à l'adresse.
+- Tout reste dans SharePoint (site VPS-shp), avec l'historique des versions activé sur les listes. Rien n'est copié ailleurs, rien n'est stocké dans ce dépôt public.
+- Chacun ne voit et ne modifie que ce que ses droits SharePoint permettent. L'appli n'ajoute aucun droit.
+- Détail des listes et des champs : `docs/donnees.md`.
+
+## Sécurité
+- Connexion Microsoft Entra ID, application « Suivi accompagnements VPS ». Seuls les comptes @femas-hdf.fr sont acceptés. Droits Graph délégués : `User.Read` et `Sites.ReadWrite.All`.
+- CSP : l'appli ne joint que Microsoft Graph et la connexion Microsoft. Les polices Google sont tolérées.
+- Tout texte venant des données est échappé. Seuls les liens `https://` sont ouverts.
+- Les identifiants de `config.js` ne sont pas des secrets.
 
 ## Fichiers
-| Fichier | Rôle |
-|---|---|
-| index.html | l'interface (maquette validée le 16/12/26) |
-| config.js | identifiants de l'appli Entra ID et de la liste (pas des secrets) |
-| donnees.js | connexion Microsoft et lecture de la liste par Microsoft Graph, conversion des champs |
-| proj.json | passage latitude/longitude → position sur les cartes HDF et France |
-| geo.json, france.json | fonds de carte |
-| lib/msal-browser.min.js | bibliothèque de connexion Microsoft (MSAL 2.39, licence MIT) |
-| demo/fiches.json | fiches fictives du mode démo |
+Voir la carte détaillée dans `AGENTS.md`. Essentiel :
+- `index.html` : interface ;
+- `responsive.css` : tablette et téléphone ;
+- `config.js` : identifiants ;
+- `donnees.js` : Graph et conversion des champs ;
+- `editorial.js` : axe Contenus ;
+- `prestataires.js` : volet Prestataires ;
+- `demo/` : données fictives ;
+- `docs/` : documentation de référence ;
+- `tests/` : contrôle automatique.
 
-## Essayer sur un poste
-Dans le dossier du dépôt : `python3 -m http.server 5173`, puis ouvrir http://localhost:5173
-(c'est l'adresse de retour déclarée dans Entra ID).
+## Essayer et publier
+- `python3 -m http.server 5173`, puis http://localhost:5173/?demo
+- Contrôle : `node --check *.js` et `python3 tests/verif.py`
+- Publication : `./publier.sh "message"`. Les navigateurs ouverts se rechargent seuls dans la minute.
 
-## Mise en ligne prévue
-Azure Static Web Apps (subvention Azure associations), domaine envisagé vps.femas-hdf.fr.
-Il faudra ajouter l'adresse définitive comme URI de redirection « Application monopage » dans Entra ID.
-
-## Sécurité et exploitation
-- Connexion Microsoft Entra ID (appli « Suivi accompagnements VPS »), comptes @femas-hdf.fr seulement ; les droits sont ceux de la personne sur le site SharePoint.
-- Aucune donnée dans ce dépôt public : les fiches restent dans SharePoint (historique des versions activé sur la liste). `demo/fiches.json` = fiches fictives.
-- Politique de sécurité du contenu (CSP) : l'appli ne peut joindre que Microsoft Graph et la connexion Microsoft.
-- Publication : `./publier.sh "message"` (met à jour version.json : les navigateurs ouverts se rechargent tout seuls).
+## Documentation
+- `AGENTS.md` : consignes de travail, règles absolues, conventions et pièges.
+- `docs/donnees.md` : listes SharePoint, champs, parcours et jalons.
+- `docs/modele-crm.md` : structure, processus, charte graphique et doctrine des indicateurs. C'est aussi le modèle à suivre pour une nouvelle appli FEMAS.

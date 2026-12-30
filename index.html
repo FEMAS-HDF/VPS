@@ -180,7 +180,7 @@ button{cursor:pointer}
 .inst{border:1px solid var(--line2);background:var(--pan);border-radius:999px;min-height:36px;padding:0 14px;font-weight:400}
 </style>
 <header class="top">
- <img id="logo" src="logo-clair.png" alt="VidéoPrev Santé">
+ <img id="logo" src="logo-clair.png" alt="VidéoPrev Santé, retour à l'accueil" title="Retour à l'accueil" role="button" tabindex="0" style="cursor:pointer">
  <div class="ttl"><h1>Pilotage VPS</h1><div class="snap" id="snap"></div></div>
  <button class="home" id="home" title="Affichage par défaut : étapes en cours, toute la région" aria-label="Affichage par défaut"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></button>
  <nav class="navg" id="tabs" aria-label="Écrans">
@@ -411,7 +411,7 @@ main>section{flex:1;min-height:0}
 /* éclairage au survol : département et commune */
 .dep{fill:transparent;transition:fill .18s,stroke-width .18s}
 .dep.hov{fill:color-mix(in srgb,var(--neon) 9%,transparent);stroke:var(--neon)!important;stroke-width:2!important;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--neon) 70%,transparent))!important}
-.com.hov{fill:light-dark(#CDEFB0,#34481F)}
+.com.hov{fill:color-mix(in srgb,var(--neon) 38%,var(--map));stroke:var(--neon);stroke-width:1.4;stroke-opacity:1;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--neon) 70%,transparent))}
 .dlab{font:300 1px Outfit,sans-serif;fill:var(--mute);text-anchor:middle;pointer-events:none;letter-spacing:.04em;opacity:.85;transition:fill .18s}
 .dlab.hov{fill:var(--ink);opacity:1}
 svg.zm .dlab{display:none}
@@ -664,7 +664,8 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<script>window.BUILD='20261230164810';
+<link rel="stylesheet" href="responsive.css?v=20261230171536">
+<script>window.BUILD='20261230171536';
 // Mises à jour : on vérifie au chargement, puis toutes les minutes et à chaque retour sur la fenêtre.
 // Nouvelle version : rechargement automatique, sauf si une saisie est en cours (un bandeau propose alors de recharger).
 (function(){let vu='';
@@ -678,10 +679,10 @@ tr.closed td{color:var(--mute)}
 })();
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261230164810"></script>
-<script src="donnees.js?v=20261230164810"></script>
-<script src="prestataires.js?v=20261230164810"></script>
-<script src="editorial.js?v=20261230164810"></script>
+<script src="config.js?v=20261230171536"></script>
+<script src="donnees.js?v=20261230171536"></script>
+<script src="prestataires.js?v=20261230171536"></script>
+<script src="editorial.js?v=20261230171536"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -787,6 +788,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('.ms'))$$('.pop').for
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$$('.pop').forEach(p=>p.hidden=true);closeBub()}});
 $('#q').addEventListener('input',e=>{F.q=e.target.value;render()});
 $('#home').onclick=()=>{if(AXE==='edi'){EDITO.accueil();go('edito')}else HOME()};
+$('#logo').onclick=()=>$('#home').click();$('#logo').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#home').click()}};
 
 /* ---------- étapes + sorties ---------- */
 function drawPipe(){const pool=base('st');
@@ -1049,9 +1051,9 @@ function buildBase(){$('#gcom').innerHTML=Object.entries(G.com).map(([c,a])=>'<p
  $('#gdep').innerHTML=Object.entries(G.deps).map(([d,p])=>'<path class="dep" data-d="'+d+'" d="'+p+'"/>').join('')+Object.entries(G.deps).map(([d])=>C[d]?'<text class="dlab" data-d="'+d+'" x="'+C[d].x.toFixed(0)+'" y="'+C[d].y.toFixed(0)+'" style="font-size:'+fs+'px">'+DN[d]+'</text>':'').join('')}
 /* éclairage : le territoire survolé (commune, département) ou celui de la fiche survolée */
 let HCOM='',HDEP='';
-function light(){if(GEO==='fr'||!G)return;const r=HOV!=null&&D.find(x=>x.i===HOV);const c=HCOM||(r&&r.cc)||'';const d=HDEP||(c?c.slice(0,2):r?DEP(r):'');
+function light(){if(GEO==='fr'||!G)return;const r=HOV!=null&&D.find(x=>x.i===HOV);const c=HCOM||(r&&r.cc)||'';const d=HDEP;
  $$('#gdep .dep,#gdep .dlab').forEach(p=>p.classList.toggle('hov',p.dataset.d===d));$$('#terr tbody tr').forEach(t=>t.classList.toggle('hov',t.dataset.d===d));
- const o=$('#gcom path.hov');if(o&&o.dataset.c!==c)o.classList.remove('hov');if(c){const q=$('#gcom path[data-c="'+c+'"]');if(q)q.classList.add('hov')}
+ const o=$('#gcom path.hov');if(o&&o.dataset.c!==c)o.classList.remove('hov');if(c){const q=$('#gcom path[data-c="'+c+'"]');if(q&&!q.classList.contains('hov')){q.classList.add('hov');q.parentNode.appendChild(q)}}
  $$('#list .row').forEach(x=>x.classList.toggle('hov',+x.dataset.i===HOV))}
 /* compteur territorial : fiches par département, relances en retard */
 function drawTerr(){const el=$('#terr');if(!el)return;const ins=MM==='ins';const pool=ins?base(['st','dp']).filter(INST):base('dp');const v=visMap();
@@ -1083,7 +1085,7 @@ function drawPins(){if(!G||!VB)return;const s=scale();if(!isFinite(s)||!s)return
  light();
  const off=visMap().filter(r=>PX(r)==null).length;$('#mleg').textContent=(MM==='ins'?'Logo VPS = Terminé, coloré par usage réel (vert actif → orange → rouge → gris sans compte, logo pâli) · autres installations : bleu Financé, vert Inscription'+(()=>{const k=D.map(r=>r.uk).filter(Boolean).sort().pop();return k?' · contrôle du '+fr(k):''})():(GEO==='fr'?'France entière, affichée car « Hors Région » est sélectionné · Hauts-de-France en surbrillance':'Épingle colorée par étape · pastille rouge : relance en retard · survol d\'une commune : nom et fiches'))+(off?' · '+off+' fiche'+(off>1?'s':'')+(GEO==='fr'?' sans localisation':' hors carte (hors région ou sans commune)'):'')}
 /* étiquettes en bordure : quand peu de fiches sont visibles, leur nom est posé au bord de la carte et relié à l'épingle */
-function edgeLabels(L,s){if(!L.length)return '';const R=svg.getBoundingClientRect(),vw=R.width*s,vh=R.height*s,X0=VB[0]+VB[2]/2-vw/2,Y0=VB[1]+VB[3]/2-vh/2,mid=VB[0]+VB[2]/2,g=19*s,fs=12.5*s,top0=Y0+58*s,bot=Y0+vh-16*s,out=[];
+function edgeLabels(L,s){const R=svg.getBoundingClientRect();if(!L.length||R.width<560)return '';const vw=R.width*s,vh=R.height*s,X0=VB[0]+VB[2]/2-vw/2,Y0=VB[1]+VB[3]/2-vh/2,mid=VB[0]+VB[2]/2,g=19*s,fs=12.5*s,top0=Y0+58*s,bot=Y0+vh-16*s,out=[];
  for(const left of [true,false]){const A=L.filter(r=>(PX(r)<mid)===left).sort((a,b)=>PY(a)-PY(b)).map(r=>({r,y:Math.min(bot,Math.max(top0,PY(r)-6*s))}));
   for(let i=1;i<A.length;i++)A[i].y=Math.max(A[i].y,A[i-1].y+g);for(let i=A.length-1;i>=0;i--){const lim=i===A.length-1?bot:A[i+1].y-g;if(A[i].y>lim)A[i].y=lim}
   for(const a of A){const r=a.r,nm=r.t.split(/ [–-] /)[0],t=nm.length>30?nm.slice(0,29)+'…':nm,w=t.length*fs*.5,hi=r.i===SEL||r.i===HOV,c=MM==='ins'?(isT(r)?UC(r):r.p==='Inscription'?'var(--s2)':'var(--s4)'):col(r.s);
