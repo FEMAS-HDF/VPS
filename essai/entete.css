@@ -122,3 +122,27 @@ svg.zm .com{stroke-opacity:1}
 .lhead .filters{margin-left:auto}
 .lhead .ms>button{height:32px}
 .lhead .pop{right:0;left:auto}
+/* la recherche reste sur la ligne des étapes : la ligne ne passe jamais à la ligne sur ordinateur */
+@media (min-width:1101px){
+  .strip{flex-wrap:nowrap}
+  .strip #q{flex:0 1 150px;min-width:110px;width:auto}
+  .pipe,.exits{flex:none}
+}
+@media (min-width:1101px) and (max-width:1480px){
+  .chev,.chw:first-child .chev{padding:0 14px 0 13px;font-size:12.5px!important}
+  .chw:first-child .chev{padding-left:5px}
+  .ex{padding:0 8px;font-size:12.5px}
+  .tbtns{gap:14px}
+  .top{gap:6px 16px}
+  .top .ttl{width:200px!important}
+  .amb{font-size:0!important}
+}
+@media (min-width:1101px) and (max-width:1360px){
+  .pipe{--pointe:9px}
+  .chev,.chw:first-child .chev{padding:0 11px 0 10px;gap:5px;font-size:12px!important}
+  .chw:first-child .chev{padding-left:4px}
+  .chev .cn{width:23px;height:21px;font-size:11px}
+  .ex{padding:0 7px;font-size:12px;gap:4px}
+  .strip{gap:10px}
+  .strip #q{min-width:90px}
+}
