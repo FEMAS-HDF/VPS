@@ -207,3 +207,10 @@ html{scrollbar-gutter:stable}
 #nvacc{order:0}
 @media (min-width:1101px) and (max-width:1310px){.tbtns{gap:10px}.axes button{padding:0 9px}.tbtns button{font-size:13px}}
 #nvacc{margin:0!important}
+
+/* Interlignes de la liste de droite comme Facilitation : 8 px entre les fiches, 10 px de marge haute et basse, lignes aérées.
+   Polices et étiquettes inchangées. */
+.side .list{gap:8px;padding:2px 2px 2px 0}
+.side .row{padding:10px 13px 10px 12px;row-gap:3px;line-height:1.42;border-radius:12px}
+.side .row .n{line-height:1.3}
+.side .row small{line-height:1.4}

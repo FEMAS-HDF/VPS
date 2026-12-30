@@ -673,13 +673,13 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<link rel="stylesheet" href="entete.css?v=20261230181347">
-<link rel="stylesheet" href="responsive.css?v=20261230181347">
-<script>window.BUILD='20261230181347';
+<link rel="stylesheet" href="entete.css?v=20261230184237">
+<link rel="stylesheet" href="responsive.css?v=20261230184237">
+<script>window.BUILD='20261230184237';
 // Mises à jour : on vérifie au chargement, puis toutes les minutes et à chaque retour sur la fenêtre.
 // Nouvelle version : rechargement automatique, sauf si une saisie est en cours (un bandeau propose alors de recharger).
 (function(){let vu='';
- const saisie=()=>{const a=document.activeElement;return a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='search'||!!document.querySelector('.edrow,.edp,#esave,#apply:not([disabled])')};
+ const saisie=()=>{const a=document.activeElement;return (window.VPSDATA&&VPSDATA.enAttente&&VPSDATA.enAttente()>0)||a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='search'||!!document.querySelector('.edrow,.edp,#esave,#apply:not([disabled])')};
  const recharger=async v=>{await Promise.all(['./','index.html'].map(u=>fetch(u,{cache:'reload'}).catch(()=>0)));const u=new URL(location.href);u.searchParams.set('v',v);location.replace(u)};
  const bandeau=v=>{if(document.getElementById('majb'))return;const b=document.createElement('button');b.id='majb';b.textContent='Nouvelle version de l\'appli disponible · Recharger';b.style.cssText='position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:99;padding:8px 18px;border-radius:999px;border:0;background:var(--s4,#4C86FF);color:#fff;font:500 14px Outfit,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);cursor:pointer';b.onclick=()=>recharger(v);document.body.appendChild(b)};
  const verif=()=>fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(!j.v||j.v===window.BUILD||j.v===vu)return;
@@ -689,10 +689,10 @@ tr.closed td{color:var(--mute)}
 })();
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261230181347"></script>
-<script src="donnees.js?v=20261230181347"></script>
-<script src="prestataires.js?v=20261230181347"></script>
-<script src="editorial.js?v=20261230181347"></script>
+<script src="config.js?v=20261230184237"></script>
+<script src="donnees.js?v=20261230184237"></script>
+<script src="prestataires.js?v=20261230184237"></script>
+<script src="editorial.js?v=20261230184237"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -1259,8 +1259,8 @@ function editDiff(r){const ch={},vis={},ent=[];const num=v=>v===''?null:Number(v
 const SIMT=()=>VPSDATA.demo?'Simulation : rien n\'est écrit dans la liste.':'Écrit directement dans la liste SharePoint.';
 async function ecrire(btn,r,champs,ent,msg,etape){btn.disabled=true;const t0=btn.textContent;btn.textContent='Écriture…';
  try{const {r:n,texte}=await VPSDATA.ecrire(r.i,champs,ent);const k=D.findIndex(x=>x.i===r.i);if(D[k]&&D[k].lieux)n.lieux=D[k].lieux;derive(n);D[k]=n;JR[n.i]=texte;delete n._q;
-  DONE='✓ '+msg;if(etape){NS=null;CE=false}render();if(CUR==='fiche')drawFiche()}
- catch(err){btn.disabled=false;btn.textContent=t0;DONE='<b>Écriture impossible</b> : '+esc(err.message)+'. Rien n\'a été modifié.';drawFiche()}}
+  DONE='✓ '+msg+(n.conflits&&n.conflits.length?' · <b>Modifié ailleurs entre-temps</b>, valeur déjà enregistrée gardée pour : '+esc(n.conflits.join(', ')):'');if(etape){NS=null;CE=false}render();if(CUR==='fiche')drawFiche()}
+ catch(err){btn.disabled=false;btn.textContent=t0;DONE=err.enAttente?'<b>Non enregistré pour l\'instant</b> : '+esc(err.message)+'. Garde l\'appli ouverte.':'<b>Écriture impossible</b> : '+esc(err.message)+'. Rien n\'a été modifié.';drawFiche()}}
 $('#fiche').addEventListener('input',e=>{if(e.target.id==='nx'||e.target.id==='nd')preview();if(e.target.id==='nq'||e.target.id==='nr')recap()});
 $('#fiche').addEventListener('change',e=>{if(e.target.id==='nq'||e.target.id==='nr')recap()});
 $('#fiche').addEventListener('click',e=>{const pz=e.target.closest('[data-presta]');if(pz){PRESTA.choisir(+pz.dataset.presta);go('presta');return}const r=D.find(x=>x.i===SEL);
@@ -1316,6 +1316,9 @@ $('#nvty').onchange=()=>{$('#nvp').value=/^(MSP|Centre de santé)$/.test($('#nvt
 $('#nvdlg').addEventListener('close',()=>{if($('#nvdlg').returnValue!=='ok')return;const t=$('#nvt').value.trim();if(!t)return;
  const d=new Date(),iso=d.toISOString().slice(0,10),fr2=String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getFullYear()).slice(2);
  VPSDATA.creer({t,p:$('#nvp').value,ty:$('#nvty').value,c:$('#nvc').value}).then(({r,texte})=>{if(D.some(x=>x.i===r.i))r.i=Math.max(...D.map(x=>x.i))+1;D.push(r);derive(r);JR[r.i]=texte;render();openFiche(r.i)}).catch(e=>alert('Fiche non créée : '+(e&&e.message||e)))});
+/* état de l'enregistrement (« Enregistré à… », « Non enregistré ») à côté du nombre de fiches */
+let SNAP0='';addEventListener('vps-etat',e=>{const n=$('#snap');if(!SNAP0)SNAP0=n.textContent;const d=e.detail;n.innerHTML=esc(SNAP0)+' · <span style="color:'+(d.alerte?'var(--red)':'var(--mute)')+'">'+esc(d.texte)+'</span>'});
+VPSDATA.surEnregistre=({r:n,texte})=>{const k=D.findIndex(x=>x.i===n.i);if(k<0)return;if(D[k].lieux)n.lieux=D[k].lieux;derive(n);D[k]=n;JR[n.i]=texte;render();if(CUR==='fiche')drawFiche()};
 function render(){if(!D.length)return;const v=vis();drawPipe();drawFilters();if(CUR==='indic')drawIndic();
  placeFiltres();if(CUR==='carte'){drawUchips();drawList(visMap());drawTerr();if(VB)paintCom();box.classList.toggle('ins',MM==='ins');const want=MM==='acc'&&F.st.has('Hors Région')?'fr':'hdf';
  if(want==='fr'&&!GF){fetch('france.json').then(r=>r.json()).then(j=>{GF=j;render()}).catch(()=>{});if(!VB&&G)setGeo('hdf');else drawPins()}

@@ -71,19 +71,80 @@
   }
 
   // Session Microsoft gardée pour les écritures
-  const S = { app: null, compte: null, ctx: null, demo: false };
+  const S = { app: null, compte: null, ctx: null, demo: false, brut: {} };
   const ITEMS = () => 'https://graph.microsoft.com/v1.0/sites/' + C.siteId + '/lists/' + C.listId + '/items/';
   async function jetonFrais() {
     try { return (await S.app.acquireTokenSilent({ scopes: C.scopes, account: S.compte })).accessToken }
     catch (e) { await S.app.acquireTokenRedirect({ scopes: C.scopes, account: S.compte }); return null }
   }
+  // Appel Graph. Les pannes passagères (réseau coupé, serveur occupé : 429, 502, 503, 504) sont retentées deux fois ;
+  // si elles persistent, l'erreur porte « passagere » et l'écriture est mise en attente (voir plus bas).
+  const pause = ms => new Promise(r => setTimeout(r, ms));
   async function appel(url, opt) {
-    const jeton = await jetonFrais();
-    if (!jeton) throw new Error('reconnexion Microsoft nécessaire');
-    const rep = await fetch(url, Object.assign({}, opt, { headers: Object.assign({ Authorization: 'Bearer ' + jeton, 'Content-Type': 'application/json' }, (opt || {}).headers) }));
-    const j = rep.status === 204 ? {} : await rep.json();
-    if (!rep.ok || j.error) throw new Error((j.error && j.error.message) || ('Graph ' + rep.status));
-    return j;
+    for (let essai = 0; ; essai++) {
+      const jeton = await jetonFrais();
+      if (!jeton) throw new Error('reconnexion Microsoft nécessaire');
+      let rep;
+      try { rep = await fetch(url, Object.assign({}, opt, { headers: Object.assign({ Authorization: 'Bearer ' + jeton, 'Content-Type': 'application/json' }, (opt || {}).headers) })) }
+      catch (e) { if (essai < 2) { await pause(essai ? 3000 : 1000); continue } const x = new Error('connexion impossible'); x.passagere = true; throw x }
+      if ([429, 502, 503, 504].includes(rep.status)) {
+        if (essai < 2) { await pause(Math.min(10, +rep.headers.get('Retry-After') || (essai ? 3 : 1)) * 1000); continue }
+        const x = new Error('service Microsoft momentanément indisponible (' + rep.status + ')'); x.passagere = true; throw x;
+      }
+      const j = rep.status === 204 ? {} : await rep.json().catch(() => ({}));
+      if (!rep.ok || j.error) throw new Error((j.error && j.error.message) || ('Graph ' + rep.status));
+      return j;
+    }
+  }
+
+  /* ---------- enregistrement robuste ----------
+     - On garde les valeurs lues au chargement (S.brut) : un champ modifié ailleurs entre-temps n'est pas écrasé,
+       la valeur déjà enregistrée est gardée et signalée.
+     - Une écriture qui échoue pour une raison passagère est mise en file d'attente (aussi gardée dans le navigateur),
+       retentée toutes les 30 secondes et dès le retour du réseau ; l'en-tête affiche « Non enregistré ».
+     - Rien n'est jamais supprimé ; le Suivi est relu et fusionné juste avant chaque écriture. */
+  const CLE_FILE = 'vps-file-ecriture';
+  const etat = (texte, alerte) => dispatchEvent(new CustomEvent('vps-etat', { detail: { texte, alerte: !!alerte } }));
+  const heure = () => new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const lireFile = () => { try { return JSON.parse(localStorage.getItem(CLE_FILE) || '[]') } catch (e) { return [] } };
+  const garderFile = f => { try { f.length ? localStorage.setItem(CLE_FILE, JSON.stringify(f)) : localStorage.removeItem(CLE_FILE) } catch (e) {} };
+  let minuterie = null, envoiEnCours = false;
+  function planifier() { clearTimeout(minuterie); if (lireFile().length) minuterie = setTimeout(viderFile, 30000) }
+  async function viderFile() {
+    if (envoiEnCours || S.demo) return;
+    const file = lireFile(); if (!file.length) return;
+    envoiEnCours = true; etat('Enregistrement…');
+    try {
+      while (file.length) {
+        const e = file[0];
+        const res = await ecrireDirect(e.id, e.champs, e.entree);
+        file.shift(); garderFile(file);
+        if (typeof API.surEnregistre === 'function') API.surEnregistre(res);
+      }
+      etat('Enregistré à ' + heure());
+    } catch (err) {
+      if (err.passagere) etat('Non enregistré · nouvel essai dans 30 s', true);
+      else { etat('Non enregistré : ' + err.message, true); }
+    } finally { envoiEnCours = false; planifier() }
+  }
+  addEventListener('online', () => viderFile());
+  addEventListener('beforeunload', e => { if (lireFile().length && !S.demo) { e.preventDefault(); e.returnValue = '' } });
+  const memeValeur = (a, b) => JSON.stringify(a == null || a === '' ? null : a) === JSON.stringify(b == null || b === '' ? null : b);
+  async function ecrireDirect(id, champs, entree) {
+    const f = Object.assign({}, champs);
+    const entrees = [].concat(entree || []).filter(Boolean);
+    ['ProchaineRelance'].forEach(k => { if (k in f) f[k] = dateSP(f[k]) });
+    ['QuiALaMain'].forEach(k => { if (k in f && !f[k]) f[k] = null });
+    const cles = Object.keys(f);
+    const avant = await appel(ITEMS() + id + '/fields?$select=' + ['HistoriquePlanner', ...cles].filter((k, i, a) => a.indexOf(k) === i).join(','));
+    // champ modifié ailleurs depuis le chargement : on garde la valeur déjà enregistrée
+    const conflits = [], brut = S.brut[id];
+    if (brut) cles.forEach(k => { if (k !== 'HistoriquePlanner' && !memeValeur(avant[k], brut[k]) && !memeValeur(avant[k], f[k])) { conflits.push(k); delete f[k] } });
+    if (entrees.length) f.HistoriquePlanner = entrees.reduce((n, e) => insererSuivi(n, e), avant.HistoriquePlanner);
+    if (Object.keys(f).length) await appel(ITEMS() + id + '/fields', { method: 'PATCH', body: JSON.stringify(f) });
+    const res = await API.relire(id);
+    res.conflits = conflits;
+    return res;
   }
 
   // Date d'une ligne du Suivi « jj/mm/aa : … » → nombre AAAAMMJJ (0 si la ligne n'est pas datée)
@@ -218,7 +279,7 @@
     return p;
   }
 
-  window.VPSDATA = {
+  const API = window.VPSDATA = {
     versFiche, suivi, jour, insererSuivi,
     get demo() { return S.demo },
     // Fichiers du dossier SharePoint d'une structure (lien partagé → contenu du dossier)
@@ -239,21 +300,20 @@
     // Relit une fiche et la renvoie au format de l'appli
     async relire(id) {
       const j = await appel(ITEMS() + id + '?expand=fields');
+      S.brut[+j.id] = j.fields || {};
       return versFiche(j.id, j.fields || {}, S.ctx);
     },
     // Écrit des champs ; si « entree » est donné, l'ajoute au Suivi relu juste avant (rien n'est écrasé)
     async ecrire(id, champs, entree) {
-      const f = Object.assign({}, champs);
-      const entrees = [].concat(entree || []).filter(Boolean);
-      if (entrees.length) {
-        const avant = await appel(ITEMS() + id + '/fields?$select=HistoriquePlanner');
-        f.HistoriquePlanner = entrees.reduce((n, e) => insererSuivi(n, e), avant.HistoriquePlanner);
+      try { const res = await ecrireDirect(id, champs, entree); etat('Enregistré à ' + heure()); return res }
+      catch (err) {
+        if (!err.passagere) throw err;
+        const file = lireFile(); file.push({ id, champs, entree, t: Date.now() }); garderFile(file);
+        etat('Non enregistré · nouvel essai dans 30 s', true); planifier();
+        const x = new Error('connexion momentanément indisponible : la modification est gardée et sera enregistrée automatiquement'); x.enAttente = true; throw x;
       }
-      ['ProchaineRelance'].forEach(k => { if (k in f) f[k] = dateSP(f[k]) });
-      ['QuiALaMain'].forEach(k => { if (k in f && !f[k]) f[k] = null });
-      await appel(ITEMS() + id + '/fields', { method: 'PATCH', body: JSON.stringify(f) });
-      return this.relire(id);
     },
+    enAttente: () => lireFile().length,
     // Crée une fiche (bouton « Nouvel accompagnement ») : étape Projet, primo contact du jour, une ligne au Suivi
     async creer(c) {
       const d = new Date(), iso = d.toISOString().slice(0, 10);
@@ -310,7 +370,8 @@
       const g = await graph();
       if (!g) return null; // redirection vers la connexion Microsoft en cours
       const ctx = S.ctx = { P, idx, geo }, fiches = [], journaux = {};
-      g.lignes.forEach(l => { const { r, texte } = versFiche(l.id, l.fields || {}, ctx); fiches.push(r); journaux[r.i] = texte });
+      g.lignes.forEach(l => { const { r, texte } = versFiche(l.id, l.fields || {}, ctx); S.brut[r.i] = l.fields || {}; fiches.push(r); journaux[r.i] = texte });
+      if (lireFile().length) setTimeout(viderFile, 1500); // écritures restées en attente lors d'une visite précédente
       const parFiche = {};
       (g.lieux || []).forEach(it => { const f = it.fields || {}; const k = +f.FicheID; if (!k) return; (parFiche[k] = parFiche[k] || []).push(versLieu(f, ctx)) });
       fiches.forEach(r => { if (parFiche[r.i]) r.lieux = parFiche[r.i].sort((a, b) => (a.c + a.n).localeCompare(b.c + b.n)) });
