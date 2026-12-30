@@ -214,3 +214,14 @@ html{scrollbar-gutter:stable}
 .side .row{padding:10px 13px 10px 12px;row-gap:3px;line-height:1.42;border-radius:12px}
 .side .row .n{line-height:1.3}
 .side .row small{line-height:1.4}
+
+/* Tableau des départements (bloc de gauche) : mêmes interlignes que Facilitation (lignes de 34 px, en-tête de 32 px) */
+.terr .tsum{margin:4px 0 14px}
+.terr table{line-height:1.42}
+.terr th{padding:7px 0!important;line-height:1.42;border-bottom:1px solid var(--line)}
+.terr td{padding:7px 0!important;line-height:1.42}
+.terr td+td,.terr th+th{padding-left:10px!important}
+.terr td:first-child,.terr td:last-child{border-radius:0}
+.terr h3{margin:0!important}
+.terr .tsum{line-height:1.42;font-size:13.5px}
+.terr td{font-weight:400;color:var(--ink)}.terr td.l{color:var(--red)}.terr .tsum{font-weight:400}
