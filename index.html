@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500&family=Source+Sans+3:wght@300;400;600&display=swap">
 <style>
 /* Charte VPS : noir, blanc, bleu, vert, rouge pour l'alerte. Étapes en dégradé néon bleu -> vert sur métal brossé. Polices fines : Outfit 300 pour titres et chiffres, Source Sans 3 300/400. */
-:root{color-scheme:light dark;--bg:light-dark(#E6E9ED,#16181C);--pan:light-dark(#FFFFFF,#1F2227);--pan2:light-dark(#F8F9FB,#1B1D22);--soft:light-dark(#F1F3F6,#282B31);--line:light-dark(#CBD0D8,#363A42);--line2:light-dark(#C4CAD2,#464B54);--ink:light-dark(#0B0C0E,#EDEFF2);--mute:light-dark(#4A515B,#A9AFB8);--blue:light-dark(#1A4FC4,#6E9BFF);--blues:light-dark(#E7EEFD,#16203A);--green:light-dark(#3E8A10,#9EF03A);--neon:light-dark(#46C21A,#7CFF2E);--red:light-dark(#A63A2E,#C8604B);--reds:light-dark(#FDEBED,#34141A);--s1:light-dark(#0C9E9A,#22E0D2);--s2:light-dark(#62B312,#8FEA2A);--s3:light-dark(#E9A60C,#F9B315);--s4:light-dark(#1F5FE0,#4C86FF);--s5:light-dark(#E9A60C,#F9B315);--s6:light-dark(#62B312,#8FEA2A);--sP:light-dark(#0C9E9A,#22E0D2);--sS:light-dark(#9AA1A9,#5A626C);--sH:light-dark(#8E979F,#AEB6BF);--metal:light-dark(linear-gradient(180deg,#FDFDFE 0%,#E3E7EC 48%,#CDD3DA 52%,#E9ECF0 100%),linear-gradient(180deg,#42464E 0%,#2D3036 48%,#24272C 52%,#33363D 100%));--brush:linear-gradient(transparent,transparent);--map:light-dark(#FCFDFE,#2C3037);--mapl:light-dark(#BAC2CC,#40454E);--depl:light-dark(#3E4754,var(--neon))}
+:root{color-scheme:light dark;--bg:light-dark(#E6E9ED,#16181C);--pan:light-dark(#FFFFFF,#1F2227);--pan2:light-dark(#F8F9FB,#1B1D22);--soft:light-dark(#F1F3F6,#282B31);--line:light-dark(#CBD0D8,#363A42);--line2:light-dark(#C4CAD2,#464B54);--ink:light-dark(#0B0C0E,#EDEFF2);--mute:light-dark(#4A515B,#A9AFB8);--blue:light-dark(#1A4FC4,#6E9BFF);--blues:light-dark(#E7EEFD,#16203A);--green:light-dark(#3E8A10,#9EF03A);--neon:light-dark(#46C21A,#7CFF2E);--red:light-dark(#A63A2E,#C8604B);--reds:light-dark(#FDEBED,#34141A);--s1:light-dark(#0C9E9A,#22E0D2);--s2:light-dark(#62B312,#8FEA2A);--s3:light-dark(#E9A60C,#F9B315);--s4:light-dark(#1F5FE0,#4C86FF);--s5:light-dark(#E9A60C,#F9B315);--s6:light-dark(#62B312,#8FEA2A);--sP:light-dark(#0C9E9A,#22E0D2);--sS:light-dark(#9AA1A9,#5A626C);--sH:light-dark(#8E979F,#AEB6BF);--metal:light-dark(linear-gradient(180deg,#FDFDFE 0%,#E3E7EC 48%,#CDD3DA 52%,#E9ECF0 100%),linear-gradient(180deg,#42464E 0%,#2D3036 48%,#24272C 52%,#33363D 100%));--brush:linear-gradient(transparent,transparent);--map:light-dark(#FCFDFE,#2C3037);--mapl:light-dark(#E1E5EA,#40454E);--depl:light-dark(#3E4754,var(--neon))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 @font-face{font-family:vpsic;src:url(icones.woff2?v=2) format('woff2');font-display:block}
 .ti{font-family:vpsic!important;font-style:normal;font-weight:400;speak:none;line-height:1;-webkit-font-smoothing:antialiased;display:inline-block}
@@ -662,7 +662,7 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<script>window.BUILD='20261230164121';
+<script>window.BUILD='20261230164526';
 // Mises à jour : on vérifie au chargement, puis toutes les minutes et à chaque retour sur la fenêtre.
 // Nouvelle version : rechargement automatique, sauf si une saisie est en cours (un bandeau propose alors de recharger).
 (function(){let vu='';
@@ -676,10 +676,10 @@ tr.closed td{color:var(--mute)}
 })();
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261230164121"></script>
-<script src="donnees.js?v=20261230164121"></script>
-<script src="prestataires.js?v=20261230164121"></script>
-<script src="editorial.js?v=20261230164121"></script>
+<script src="config.js?v=20261230164526"></script>
+<script src="donnees.js?v=20261230164526"></script>
+<script src="prestataires.js?v=20261230164526"></script>
+<script src="editorial.js?v=20261230164526"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
