@@ -180,10 +180,29 @@ html{scrollbar-gutter:stable}
   .amb{font-size:0!important;gap:4px}
   .tbtns{gap:15px}
 }
-/* écran trop étroit pour tout tenir sur une ligne : les onglets passent sur une seconde ligne, le reste ne bouge pas */
-@media (min-width:1101px) and (max-width:1420px){
-  .top{flex-wrap:wrap!important;row-gap:0}
-  .top .navg{order:5;flex:1 1 100%;margin-left:348px;min-height:44px}
-  .tbtns button{min-height:44px}
-}
+
 @media (max-width:1100px){.chw{flex:none!important}.pipe{width:auto!important;overflow-x:auto;scrollbar-width:none;max-width:100%}.pipe::-webkit-scrollbar{display:none}}
+
+/* jamais d'en-tête sur deux lignes : le bouton d'action suit les onglets, l'ambiance reste à droite ;
+   sur les écrans moyens on resserre, et en dernier recours les onglets défilent au lieu de passer à la ligne */
+.top{flex-wrap:nowrap!important}
+#nvacc{order:0;margin-left:0}
+@media (min-width:1101px) and (max-width:1560px){
+  .tbtns .sep{display:none}
+  .tbtns{gap:13px}
+}
+@media (min-width:1101px) and (max-width:1420px){
+  .top .navg{overflow-x:auto;scrollbar-width:none}
+  .top .navg::-webkit-scrollbar{display:none}
+  .tbtns{gap:12px}.tbtns button{font-size:13.5px}
+}
+
+/* titre raccourci (même largeur dans les deux applis) : la maison et les onglets se décalent vers la gauche,
+   tout tient sur une ligne : axes, Carte, Tableau, Kanban, Installations, Prestataires, Indicateurs */
+@media (min-width:1101px){
+  .top .ttl{width:170px!important}
+  .top h1{white-space:nowrap}
+  .top .snap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+#nvacc{order:0}
+@media (min-width:1101px) and (max-width:1310px){.tbtns{gap:10px}.axes button{padding:0 9px}.tbtns button{font-size:13px}}
