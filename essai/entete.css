@@ -170,3 +170,20 @@ dialog.nv .act .btn.go{color:#06120A}
 @media (max-width:700px){.btn.go{font-size:0;padding:0;width:36px;min-height:36px}.btn.go::before{content:"+";font-size:20px}}
 
 html{scrollbar-gutter:stable}
+
+/* bouton d'action : même gabarit exact que « Nouvelle sollicitation » */
+#nvacc{height:30px!important;min-height:30px;padding:0 14px!important;font:400 12.5px/28px Outfit,system-ui,sans-serif!important;font-weight:400!important;border-radius:999px}
+/* les onglets ne se tassent jamais : ils gardent leur largeur */
+.tbtns button,.axes button,.amb,.home,#nvacc,.top img{flex:none}
+.top .navg{min-width:0}
+@media (min-width:1101px) and (max-width:1560px){
+  .amb{font-size:0!important;gap:4px}
+  .tbtns{gap:15px}
+}
+/* écran trop étroit pour tout tenir sur une ligne : les onglets passent sur une seconde ligne, le reste ne bouge pas */
+@media (min-width:1101px) and (max-width:1420px){
+  .top{flex-wrap:wrap!important;row-gap:0}
+  .top .navg{order:5;flex:1 1 100%;margin-left:348px;min-height:44px}
+  .tbtns button{min-height:44px}
+}
+@media (max-width:1100px){.chw{flex:none!important}.pipe{width:auto!important;overflow-x:auto;scrollbar-width:none;max-width:100%}.pipe::-webkit-scrollbar{display:none}}
