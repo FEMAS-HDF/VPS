@@ -1289,8 +1289,10 @@ $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 let AXE='acc',LASTACC='';
 addEventListener('hashchange',route);
 
+/* bouton Filtres : dans l'en-tête de la liste sur l'écran Carte, dans la barre de filtres ailleurs */
+function placeFiltres(){const f=$('#filters'),dest=CUR==='carte'?$('#v-carte .lhead'):$('#strip');if(f&&dest&&f.parentNode!==dest)dest.appendChild(f)}
 function render(){if(!D.length)return;const v=vis();drawPipe();drawFilters();if(CUR==='indic')drawIndic();
- if(CUR==='carte'){drawUchips();drawList(visMap());drawTerr();if(VB)paintCom();box.classList.toggle('ins',MM==='ins');const want=MM==='acc'&&F.st.has('Hors Région')?'fr':'hdf';
+ placeFiltres();if(CUR==='carte'){drawUchips();drawList(visMap());drawTerr();if(VB)paintCom();box.classList.toggle('ins',MM==='ins');const want=MM==='acc'&&F.st.has('Hors Région')?'fr':'hdf';
  if(want==='fr'&&!GF){fetch('france.json').then(r=>r.json()).then(j=>{GF=j;render()}).catch(()=>{});if(!VB&&G)setGeo('hdf');else drawPins()}
  else if(G&&(!VB||want!==GEO))setGeo(want);else drawPins()}
  if(CUR==='tableau')drawTable(v);if(CUR==='kanban')drawKanban(v);if(CUR==='fiche')drawFiche();if(CUR==='presta')PRESTA.afficher();if(CUR==='edito')EDITO.afficher()}

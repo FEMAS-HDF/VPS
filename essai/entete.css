@@ -124,3 +124,9 @@ svg.zm .com{stroke-opacity:1}
 #gdep{filter:drop-shadow(0 0 3px light-dark(transparent,rgba(165,195,245,.75)))}
 .dlab{fill:var(--mute)}
 .dlab{font-size:175px!important;font-weight:300}
+/* bouton Filtres à côté du nombre de fiches (bloc de droite) */
+.lhead{display:flex;align-items:center;gap:10px}
+.lhead #lhint{display:none!important}
+.lhead .filters{margin-left:auto}
+.lhead .ms>button{height:32px}
+.lhead .pop{right:0;left:auto}
