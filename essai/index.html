@@ -191,6 +191,7 @@ button{cursor:pointer}
  </nav>
  <div class="amb" id="mode" role="group" aria-label="Ambiance">Ambiance<button data-m="light" aria-label="Clair" title="Clair" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19"/></svg></button><button data-m="dark" aria-label="Sombre" title="Sombre" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg></button></div>
  <button class="inst" id="inst" hidden>Installer sur le bureau</button>
+ <button class="btn go" id="nvacc" title="Créer la fiche d'une nouvelle structure">Nouvel accompagnement</button>
 </header>
 
 <style>
@@ -652,6 +653,14 @@ tr.closed td{color:var(--mute)}
 <section id="v-fiche" hidden><div class="fiche" id="fiche"></div></section>
 
 </main>
+<dialog class="nv" id="nvdlg"><form method="dialog" id="nvform">
+ <h2>Nouvel accompagnement</h2><p>La fiche est créée à l'étape Projet, avec le primo contact daté d'aujourd'hui.</p>
+ <label>Structure<input id="nvt" required placeholder="ex. MSP de …" autocomplete="off"></label>
+ <label>Parcours<select id="nvp"><option>Financé</option><option>Inscription</option></select></label>
+ <label>Type de structure<select id="nvty"><option>MSP</option><option>Centre de santé</option><option>CPTS</option><option>Établissement</option><option>Cabinet</option><option>Pharmacie</option><option>Laboratoire</option><option>Autre</option></select></label>
+ <label>Commune<input id="nvc" autocomplete="off"></label>
+ <div class="act"><button value="annuler" formnovalidate>Annuler</button><button class="btn go" value="ok">Créer la fiche</button></div>
+</form></dialog>
 
 <style>
 @media (max-width:1100px){
@@ -1277,7 +1286,7 @@ const VIEWS=['carte','tableau','kanban','fiche','indic','presta','edito'];let CU
 function go(h){if(location.hash.slice(1)!==h)location.hash=h;else route()}
 function route(){let h=location.hash.slice(1)||(window.VPSCONFIG.apercu?'presta':'carte');const m=h.match(/^fiche-(\d+)$/);if(m){SEL=+m[1];h='fiche'}
  const ed=h==='edito'||h==='edsuivi';if(ed){EDITO.page(h==='edsuivi'?'suivi':'ind')}const edTab=h;if(h==='edsuivi')h='edito';AXE=ed?'edi':'acc';if(!ed&&!m)LASTACC=location.hash.slice(1)||'carte';
- $$('#axes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ax===AXE));$$('#tabs .tbtns').forEach(g=>g.hidden=g.dataset.axe!==AXE);
+ $$('#axes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ax===AXE));$$('#tabs .tbtns').forEach(g=>g.hidden=g.dataset.axe!==AXE);$('#nvacc').classList.toggle('cache',AXE!=='acc');
  $('#home').title=AXE==='edi'?'Accueil des contenus éditoriaux : indicateurs, toutes années':'Accueil de l\'accompagnement : carte, étapes en cours, toute la région';$('#home').dataset.axe=AXE;
  const nm=h==='install'?'ins':'acc';if(h==='install')h='carte';if(!VIEWS.includes(h))h='carte';
  if(nm!==MM){MM=nm;HOV=null;closeBub();if(MM==='ins')SEL=null}
@@ -1291,6 +1300,14 @@ addEventListener('hashchange',route);
 
 /* bouton Filtres : dans l'en-tête de la liste sur l'écran Carte, dans la barre de filtres ailleurs */
 function placeFiltres(){const f=$('#filters'),dest=CUR==='carte'?$('#v-carte .lhead'):$('#strip');if(f&&dest&&f.parentNode!==dest)dest.appendChild(f)}
+/* Nouvel accompagnement (essai : création locale en démonstration ; l'écriture dans la liste sera branchée à la validation) */
+function nvOuvrir(){$('#nvform').reset();$('#nvdlg').showModal();setTimeout(()=>$('#nvt').focus(),30)}
+$('#nvacc').onclick=nvOuvrir;
+$('#nvty').onchange=()=>{$('#nvp').value=/^(MSP|Centre de santé)$/.test($('#nvty').value)?'Financé':'Inscription'};
+$('#nvdlg').addEventListener('close',()=>{if($('#nvdlg').returnValue!=='ok')return;const t=$('#nvt').value.trim();if(!t)return;
+ const d=new Date(),iso=d.toISOString().slice(0,10),fr2=String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getFullYear()).slice(2);
+ const r={i:Math.max(0,...D.map(x=>x.i))+1,t,s:'1- Projet',p:$('#nvp').value,ty:$('#nvty').value,c:$('#nvc').value.trim(),d:'',cp:'',q:'Moi',rel:'',ct:'',ars:'',pr:'',ne:'',dv:'',ao:'',ps:'',un:'',ud:'',us:'',uc:'',uk:'',ux:'',id:'',it:'',y:[String(d.getFullYear())],ns:1,sv:[fr2+' : Primo contact'],j:{PrimoContact:iso},dos:''};
+ D.push(r);derive(r);render();openFiche(r.i)});
 function render(){if(!D.length)return;const v=vis();drawPipe();drawFilters();if(CUR==='indic')drawIndic();
  placeFiltres();if(CUR==='carte'){drawUchips();drawList(visMap());drawTerr();if(VB)paintCom();box.classList.toggle('ins',MM==='ins');const want=MM==='acc'&&F.st.has('Hors Région')?'fr':'hdf';
  if(want==='fr'&&!GF){fetch('france.json').then(r=>r.json()).then(j=>{GF=j;render()}).catch(()=>{});if(!VB&&G)setGeo('hdf');else drawPins()}

@@ -133,9 +133,6 @@ svg.zm .com{stroke-opacity:1}
   .chw:first-child .chev{padding-left:5px}
   .ex{padding:0 8px;font-size:12.5px}
   .tbtns{gap:14px}
-  .top{gap:6px 16px}
-  .top .ttl{width:200px!important}
-  .amb{font-size:0!important}
 }
 @media (min-width:1101px) and (max-width:1360px){
   .pipe{--pointe:9px}
@@ -146,3 +143,30 @@ svg.zm .com{stroke-opacity:1}
   .strip{gap:10px}
   .strip #q{min-width:90px}
 }
+
+/* même ligne d'en-tête que Facilitation : logo, titre (258 px) puis maison toujours au même endroit */
+@media (min-width:1101px){
+  .top img{width:38px;height:32px;object-fit:contain;flex:none}
+  .top .ttl{width:258px!important;margin-left:-12px}
+}
+
+/* bouton d'action principal, à droite après l'ambiance, comme « Nouvelle sollicitation » dans Facilitation (couleur VPS) */
+.btn.go{flex:none;align-self:center;min-height:30px;padding:3px 14px;border-radius:999px;font:400 12.5px Outfit,system-ui,sans-serif;white-space:nowrap;color:#06120A;
+  border:1px solid color-mix(in srgb,var(--neon) 75%,#000);background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.05) 50%,rgba(0,0,0,.06)),var(--neon);
+  box-shadow:0 0 12px color-mix(in srgb,var(--neon) 35%,transparent);cursor:pointer}
+.btn.go:hover{box-shadow:0 0 16px color-mix(in srgb,var(--neon) 60%,transparent)}
+.btn.go.cache{visibility:hidden}
+.amb{margin-left:auto}
+dialog.nv{border:1px solid var(--line);border-radius:14px;background:var(--glass);color:var(--ink);padding:20px 22px;width:min(440px,92vw);box-shadow:0 24px 60px rgba(0,0,0,.3)}
+dialog.nv::backdrop{background:rgba(10,12,16,.35)}
+dialog.nv h2{margin:0 0 4px;font:300 21px Outfit,system-ui,sans-serif}
+dialog.nv p{margin:0 0 14px;color:var(--mute);font-size:13px}
+dialog.nv label{display:grid;gap:4px;margin-bottom:10px;font-size:12.5px;color:var(--mute)}
+dialog.nv input,dialog.nv select{height:36px;border:1px solid var(--fil);border-radius:8px;background:var(--pan);color:var(--ink);padding:0 10px;font:inherit;font-size:14px}
+dialog.nv .act{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+dialog.nv .act button{min-height:32px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--metal);font:400 13px Outfit,sans-serif;color:var(--ink);cursor:pointer}
+dialog.nv .act .btn.go{color:#06120A}
+@media (max-width:1100px){.btn.go{order:3}}
+@media (max-width:700px){.btn.go{font-size:0;padding:0;width:36px;min-height:36px}.btn.go::before{content:"+";font-size:20px}}
+
+html{scrollbar-gutter:stable}
