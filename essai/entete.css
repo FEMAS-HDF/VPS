@@ -65,3 +65,30 @@ body{grid-template-rows:auto minmax(0,1fr)}
 
 /* menu Filtres : même forme */
 .ms>button{height:36px;border-radius:8px;border-color:color-mix(in srgb,var(--ink) 22%,var(--line))}
+
+/* ---------- rendu des fonds, sur le modèle de Facilitation (essai du 30/12/26) ---------- */
+:root{--glass:light-dark(linear-gradient(180deg,#FFFFFF,#F6F7F9),linear-gradient(180deg,#292C33,#212429))}
+.pan,.terr,.side{background:var(--glass)!important;border-radius:14px}
+.mapbox{border-radius:14px;background:light-dark(radial-gradient(110% 90% at 35% 20%,#FFFFFF 0%,#EFF1F4 58%,#E1E4E9 100%),radial-gradient(110% 95% at 35% 15%,#33373F 0%,#25282E 55%,#1C1E23 100%))!important}
+/* région : communes en voile blanc translucide, plus d'ombre portée, contours de départements fins et nets */
+#gsh{display:none}
+.com{fill:light-dark(rgba(255,255,255,.66),rgba(255,255,255,.045))!important}
+.com.has{fill:light-dark(rgba(214,228,245,.85),rgba(110,160,255,.10))!important}
+.dep{stroke:light-dark(#3D4654,color-mix(in srgb,var(--neon) 55%,#DDE6F2))!important;stroke-width:.8!important;filter:none!important}
+:root:not([data-theme=light]) #gdep{filter:drop-shadow(0 0 3px color-mix(in srgb,var(--neon) 45%,transparent))}
+:root[data-theme=light] #gdep{filter:none}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]) #gdep{filter:none}}
+
+/* étapes : pilotées comme Facilitation. Étape retenue = teinte légère depuis la gauche et filet coloré ;
+   étape écartée = neutre et estompée ; le compteur est une pastille cerclée, jamais un aplat. */
+.chev,.chw:first-child .chev{background:var(--pan)!important;border-color:var(--line)!important;color:var(--mute)!important;box-shadow:none!important;opacity:.7}
+.chev .cn{background:transparent!important;color:var(--mute)!important;box-shadow:inset 0 0 0 1.3px var(--line2)!important}
+.chw.on .chev{opacity:1;color:var(--ink)!important;border-color:color-mix(in srgb,var(--c) 50%,var(--line))!important;
+  background:radial-gradient(90% 160% at 0 50%,color-mix(in srgb,var(--c) 22%,transparent),transparent 80%),var(--pan)!important}
+.chw.on .chev .cn{color:var(--ink)!important;background:color-mix(in srgb,var(--c) 13%,transparent)!important;box-shadow:inset 0 0 0 1.4px var(--c)!important}
+.chev:hover{opacity:1;border-color:var(--c)!important;box-shadow:0 0 12px color-mix(in srgb,var(--c) 35%,transparent)!important}
+/* sorties : même logique, la couleur ne sert qu'au point et au filet de l'élément retenu */
+.ex[aria-pressed=true]{background:radial-gradient(90% 160% at 0 50%,color-mix(in srgb,var(--c) 20%,transparent),transparent 80%),var(--pan);box-shadow:inset 0 -2px 0 var(--c)}
+.com{stroke-opacity:.45}
+:root[data-theme=light] .com,:root:not([data-theme=dark]) .com{stroke-opacity:.55}
+svg.zm .com{stroke-opacity:1}
