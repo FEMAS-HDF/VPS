@@ -1,0 +1,216 @@
+/* ESSAI — harmonisation avec Facilitation : même socle visuel (fonds, en-tête, polices, encadrés, boutons, répartition),
+   seules changent les couleurs de la charte VPS (étapes, axes), les titres, les étapes et la carte.
+   Chargé après les styles de index.html et avant responsive.css. */
+
+/* ---------- neutres communs aux applis FEMAS (les couleurs de la charte VPS ne changent pas) ---------- */
+:root{
+  --hx:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);
+  --bg:light-dark(#E9EBEE,#1A1C21);
+  --pan:light-dark(#FFFFFF,#25282E);
+  --pan2:light-dark(#F6F7F9,#1F2227);
+  --soft:light-dark(#EEF0F3,#2F333A);
+  --ink:light-dark(#15171C,#F4F5F7);
+  --mute:light-dark(#30333D,#D3D6DC);
+  --line:light-dark(#C2C6D0,#444954);
+  --line2:light-dark(#C2C6D0,#444954);
+  --metal:light-dark(linear-gradient(180deg,#FEFEFF 0%,#F1F2F5 50%,#E4E7EB 52%,#F3F4F7 100%),linear-gradient(180deg,#41454E 0%,#32363D 50%,#2A2D34 52%,#373B43 100%));
+  --glass:light-dark(linear-gradient(180deg,#FFFFFF,#F6F7F9),linear-gradient(180deg,#292C33,#212429));
+  --fil:color-mix(in srgb,var(--ink) 22%,var(--line));
+}
+body{grid-template-rows:auto minmax(0,1fr)}
+
+/* ---------- en-tête ---------- */
+.top{min-height:54px;padding:0 20px;gap:6px 22px;align-items:center;flex-wrap:nowrap;border-bottom:1px solid var(--line);
+  background:light-dark(linear-gradient(180deg,#F9FAFB,#EBEDF1),linear-gradient(180deg,#2A2D34,#212429))}
+.top img{height:32px}
+.top .ttl{width:258px!important;flex:none}
+.top h1{font:300 16px Outfit,system-ui,sans-serif;line-height:1.3}
+.top .snap{font-size:11.5px;color:var(--mute)}
+.home{flex:none;width:36px;height:36px;border:1px solid var(--line);border-radius:50%;color:var(--ink);background:var(--metal);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 2px 6px rgba(0,0,0,.18)}
+.home:hover{border-color:var(--neon);box-shadow:0 0 0 1px var(--neon),0 0 12px color-mix(in srgb,var(--neon) 50%,transparent)}
+.home[data-axe=edi]:hover{border-color:var(--s4);box-shadow:0 0 0 1px var(--s4),0 0 12px color-mix(in srgb,var(--s4) 50%,transparent)}
+.top .navg{align-self:stretch;align-items:center;flex-wrap:nowrap;gap:22px}
+/* axes : sélecteur segmenté, même forme que les filtres */
+.axes{gap:0;margin-right:0;padding:0;border-radius:8px;border:1px solid var(--fil);background:var(--pan);overflow:hidden}
+.axes button{border-radius:0;min-height:30px;padding:0 11px;font:400 13px Outfit,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:var(--ink)}
+.axes button+button{border-left:1px solid var(--line)}
+.axes button[data-ax=acc]{--axc:var(--neon)}.axes button[data-ax=edi]{--axc:var(--s4)}
+.axes button[aria-pressed=true]{color:var(--ink);background:radial-gradient(90% 160% at 0 50%,color-mix(in srgb,var(--axc) 30%,transparent),transparent 85%),var(--pan);box-shadow:inset 0 -2px 0 var(--axc)}
+.axes button:not([aria-pressed=true]):hover{background:var(--soft)}
+/* modules : onglets en texte, soulignés dans la couleur de l'axe */
+.tbtns{align-self:stretch;gap:20px;border:0;border-radius:0;padding:0;background:none}
+.tbtns button{min-height:54px;padding:0;border-radius:0;background:none!important;box-shadow:none;color:var(--mute);font:300 14px Outfit,system-ui,sans-serif;border-top:2px solid transparent;border-bottom:2px solid transparent}
+.tbtns button:hover{color:var(--ink)}
+.tbtns button[aria-pressed=true]{color:var(--ink);background:none!important;border-bottom-color:var(--mc,var(--neon));box-shadow:0 8px 12px -10px var(--mc,var(--neon))}
+.tbtns .sep{width:1px;height:18px;align-self:center;margin:0 -6px;background:var(--line)}
+/* ambiance : soleil et lune */
+.amb{margin-left:auto;gap:7px;padding:0;border:0;background:none;font:400 12px "Source Sans 3",sans-serif!important;color:var(--mute);align-self:center}
+.amb button{width:26px;height:26px;border:0;border-radius:50%;display:grid;place-items:center;color:var(--mute);background:none!important;box-shadow:none!important}
+.amb button[aria-pressed=true]{background:var(--soft)!important;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)!important}
+.amb svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- barre de filtres ---------- */
+main{padding:0 22px 22px}
+.strip{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:12px 0}
+/* étapes : jalons détachés, contour fin et dégradé lumineux depuis la gauche (pas d'aplat) */
+.pipe{--pointe:11px;gap:0;flex-wrap:nowrap}
+.chw{margin-left:-1px}.chw:first-child{margin-left:0}
+.chev,.chw:first-child .chev{position:relative;isolation:isolate;clip-path:none!important;height:36px;min-width:0;width:auto;display:flex;align-items:center;gap:7px;justify-content:flex-start;
+  padding:0 18px 0 16px;border:0!important;border-radius:0;background:none!important;box-shadow:none!important;color:var(--ink)!important;font:400 13px Outfit,system-ui,sans-serif!important;opacity:1}
+.chw:first-child .chev{padding-left:6px}
+.chev::before,.chev::after{content:"";position:absolute;inset:0;z-index:-2;background:color-mix(in srgb,var(--c) 60%,var(--line));
+  clip-path:polygon(0 0,calc(100% - var(--pointe)) 0,100% 50%,calc(100% - var(--pointe)) 100%,0 100%,var(--pointe) 50%)}
+.chev::after{inset:1px 1.6px;z-index:-1;background:radial-gradient(90% 160% at 0 50%,color-mix(in srgb,var(--c) 26%,transparent),transparent 85%),var(--pan)}
+.chw:first-child .chev::before,.chw:first-child .chev::after{clip-path:polygon(0 0,calc(100% - var(--pointe)) 0,100% 50%,calc(100% - var(--pointe)) 100%,0 100%)}
+.chev:hover{filter:drop-shadow(0 0 5px color-mix(in srgb,var(--c) 45%,transparent))}
+/* étape isolée par le filtre : contour plein et teinte plus soutenue ; étape écartée : estompée */
+.pipe:not(.tous) .chw.on .chev::before{background:var(--c)}
+.pipe:not(.tous) .chw.on .chev::after{inset:2px 3px;background:color-mix(in srgb,var(--c) 34%,var(--pan))}
+.pipe:not(.tous) .chw:not(.on) .chev{opacity:.5}
+/* compteur dans un hexagone, comme les étapes de Facilitation */
+.chev .cn{order:-1;display:grid;place-items:center;width:27px;height:24px;margin:0;padding:0;border-radius:0;clip-path:var(--hx);
+  font:400 11.5px Outfit,system-ui,sans-serif;color:var(--ink)!important;background:color-mix(in srgb,var(--c) 70%,var(--pan))!important;box-shadow:none!important;position:relative}
+.chev .cn::before{content:"";position:absolute;inset:1.4px;clip-path:var(--hx);background:color-mix(in srgb,var(--c) 16%,var(--pan));z-index:-1}
+.chev .cn{isolation:isolate}
+/* sorties : groupe segmenté */
+.exits{gap:0;padding:0;border:1px solid var(--fil);border-radius:8px;background:var(--pan);overflow:hidden;height:auto;flex-wrap:nowrap}
+.ex{height:34px;border:0;border-radius:0;padding:0 11px;background:none;font:400 13px Outfit,system-ui,sans-serif;color:var(--ink);gap:6px}
+.ex+.ex{border-left:1px solid var(--line)}
+.ex:hover{background:var(--soft)}
+.ex i{width:7px;height:7px;box-shadow:none}
+.ex b{font-size:12px;color:var(--mute);min-width:15px;text-align:center}
+.ex[aria-pressed=true],.ex[aria-pressed=true]:hover{background:light-dark(#2A2E36,#C9CED6);color:light-dark(#fff,#15171C)}
+.ex[aria-pressed=true] b{color:inherit;opacity:.8}
+/* filtres et recherche : même forme que le choix des années et la recherche de Facilitation */
+.strip .filters{margin-left:0!important}
+.ms>button{height:36px;padding:0 11px;gap:8px;border:1px solid var(--fil);border-radius:8px;background:var(--pan);font:400 13px Outfit,system-ui,sans-serif;color:var(--ink)}
+.ms>button:hover{background:var(--soft)}
+.strip #q{order:9;margin-left:auto;width:150px;height:36px;border:1px solid var(--fil);border-radius:8px;background:var(--pan);padding:0 12px;font:inherit;color:var(--ink)}
+
+/* ---------- les trois blocs de l'écran Carte : 290 px | carte | 340 px ---------- */
+.mapgrid,.mapgrid.open{grid-template-columns:290px minmax(0,1fr) 340px;gap:12px;height:100%}
+.mapgrid.open .terr{display:none}
+.pan,.terr,.side,.bub{background:var(--glass)!important;border:1px solid var(--line);border-radius:14px;box-shadow:none!important}
+/* bloc de gauche : compteur territorial */
+.terr{padding:18px}
+.terr h3{font:300 21px Outfit,system-ui,sans-serif;margin:0 0 4px;line-height:1.3}
+.terr .tsum{font-size:13.5px;color:var(--mute);margin:0 0 16px}
+.terr table{font-size:13.5px}
+.terr th{font:400 12px "Source Sans 3",sans-serif;color:var(--mute);padding:0 0 10px;border-bottom:1px solid var(--line)}
+.terr td{padding:10px 4px;border-bottom:1px solid var(--line)}
+.terr td.z{color:var(--ink)}
+/* bloc de droite : liste des fiches, cartes à halo de la couleur de l'étape */
+.side{padding:10px;grid-template-rows:auto minmax(0,1fr)}
+.lhead{padding:4px 4px 8px}
+#ltitle{font:300 21px Outfit,system-ui,sans-serif}
+
+/* bloc central : la carte */
+.mapbox{border:1px solid var(--line);border-radius:14px;
+  background:light-dark(radial-gradient(110% 90% at 35% 20%,#FFFFFF 0%,#EFF1F4 58%,#E1E4E9 100%),radial-gradient(110% 95% at 35% 15%,#33373F 0%,#25282E 55%,#1C1E23 100%))!important}
+#gsh{display:none}
+.com{fill:light-dark(rgba(255,255,255,.65),rgba(255,255,255,.045))!important;stroke-opacity:.5}
+.com.has{fill:light-dark(rgba(220,232,246,.9),rgba(160,190,240,.09))!important}
+svg.zm .com{stroke-opacity:1}
+.dep{stroke:light-dark(#3E4754,#A3B2CC)!important;stroke-width:.7!important;filter:none!important}
+#gdep{filter:drop-shadow(0 0 3px light-dark(transparent,rgba(165,195,245,.75)))}
+.dlab{fill:var(--mute)}
+.dlab{font-size:175px!important;font-weight:300}
+/* bouton Filtres à côté du nombre de fiches (bloc de droite) */
+.lhead{display:flex;align-items:center;gap:10px}
+.lhead #lhint{display:none!important}
+.lhead .filters{margin-left:auto}
+.lhead .ms>button{height:32px}
+.lhead .pop{right:0;left:auto}
+/* la recherche reste sur la ligne des étapes : la ligne ne passe jamais à la ligne sur ordinateur */
+@media (min-width:1101px){
+  .strip{flex-wrap:nowrap}
+  .strip #q{flex:0 1 150px;min-width:110px;width:auto}
+  .pipe,.exits{flex:none}
+}
+@media (min-width:1101px) and (max-width:1480px){
+  .chev,.chw:first-child .chev{padding:0 14px 0 13px;font-size:12.5px!important}
+  .chw:first-child .chev{padding-left:5px}
+  .ex{padding:0 8px;font-size:12.5px}
+  .tbtns{gap:14px}
+}
+@media (min-width:1101px) and (max-width:1360px){
+  .pipe{--pointe:9px}
+  .chev,.chw:first-child .chev{padding:0 11px 0 10px;gap:5px;font-size:12px!important}
+  .chw:first-child .chev{padding-left:4px}
+  .chev .cn{width:23px;height:21px;font-size:11px}
+  .ex{padding:0 7px;font-size:12px;gap:4px}
+  .strip{gap:10px}
+  .strip #q{min-width:90px}
+}
+
+/* même ligne d'en-tête que Facilitation : logo, titre (258 px) puis maison toujours au même endroit */
+@media (min-width:1101px){
+  .top img{width:38px;height:32px;object-fit:contain;flex:none}
+  .top .ttl{width:258px!important;margin-left:-12px}
+}
+
+/* bouton d'action principal, à droite après l'ambiance, comme « Nouvelle sollicitation » dans Facilitation (couleur VPS) */
+.btn.go{flex:none;align-self:center;min-height:30px;padding:3px 14px;border-radius:999px;font:400 12.5px Outfit,system-ui,sans-serif;white-space:nowrap;color:#06120A;
+  border:1px solid color-mix(in srgb,var(--neon) 75%,#000);background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.05) 50%,rgba(0,0,0,.06)),var(--neon);
+  box-shadow:0 0 12px color-mix(in srgb,var(--neon) 35%,transparent);cursor:pointer}
+.btn.go:hover{box-shadow:0 0 16px color-mix(in srgb,var(--neon) 60%,transparent)}
+.btn.go.cache{visibility:hidden}
+.amb{margin-left:auto}
+dialog.nv{border:1px solid var(--line);border-radius:14px;background:var(--glass);color:var(--ink);padding:20px 22px;width:min(440px,92vw);box-shadow:0 24px 60px rgba(0,0,0,.3)}
+dialog.nv::backdrop{background:rgba(10,12,16,.35)}
+dialog.nv h2{margin:0 0 4px;font:300 21px Outfit,system-ui,sans-serif}
+dialog.nv p{margin:0 0 14px;color:var(--mute);font-size:13px}
+dialog.nv label{display:grid;gap:4px;margin-bottom:10px;font-size:12.5px;color:var(--mute)}
+dialog.nv input,dialog.nv select{height:36px;border:1px solid var(--fil);border-radius:8px;background:var(--pan);color:var(--ink);padding:0 10px;font:inherit;font-size:14px}
+dialog.nv .act{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+dialog.nv .act button{min-height:32px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--metal);font:400 13px Outfit,sans-serif;color:var(--ink);cursor:pointer}
+dialog.nv .act .btn.go{color:#06120A}
+@media (max-width:1100px){.btn.go{order:3}}
+@media (max-width:700px){.btn.go{font-size:0;padding:0;width:36px;min-height:36px}.btn.go::before{content:"+";font-size:20px}}
+
+html{scrollbar-gutter:stable}
+
+/* bouton d'action : même gabarit exact que « Nouvelle sollicitation » */
+#nvacc{height:30px!important;min-height:30px;padding:0 14px!important;font:400 12.5px/28px Outfit,system-ui,sans-serif!important;font-weight:400!important;border-radius:999px}
+/* les onglets ne se tassent jamais : ils gardent leur largeur */
+.tbtns button,.axes button,.amb,.home,#nvacc,.top img{flex:none}
+.top .navg{min-width:0}
+@media (min-width:1101px) and (max-width:1560px){
+  .amb{font-size:0!important;gap:4px}
+  .tbtns{gap:15px}
+}
+
+@media (max-width:1100px){.chw{flex:none!important}.pipe{width:auto!important;overflow-x:auto;scrollbar-width:none;max-width:100%}.pipe::-webkit-scrollbar{display:none}}
+
+/* jamais d'en-tête sur deux lignes : le bouton d'action suit les onglets, l'ambiance reste à droite ;
+   sur les écrans moyens on resserre, et en dernier recours les onglets défilent au lieu de passer à la ligne */
+.top{flex-wrap:nowrap!important}
+#nvacc{order:0;margin-left:0}
+@media (min-width:1101px) and (max-width:1560px){
+  .tbtns .sep{display:none}
+  .tbtns{gap:13px}
+}
+@media (min-width:1101px) and (max-width:1420px){
+  .top .navg{overflow-x:auto;scrollbar-width:none}
+  .top .navg::-webkit-scrollbar{display:none}
+  .tbtns{gap:12px}.tbtns button{font-size:13.5px}
+}
+
+/* titre raccourci (même largeur dans les deux applis) : la maison et les onglets se décalent vers la gauche,
+   tout tient sur une ligne : axes, Carte, Tableau, Kanban, Installations, Prestataires, Indicateurs */
+@media (min-width:1101px){
+  .top .ttl{width:170px!important}
+  .top h1{white-space:nowrap}
+  .top .snap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+#nvacc{order:0}
+@media (min-width:1101px) and (max-width:1310px){.tbtns{gap:10px}.axes button{padding:0 9px}.tbtns button{font-size:13px}}
+#nvacc{margin:0!important}
+
+/* ESSAI — interlignes de la liste de droite comme Facilitation : 8 px entre les fiches, 10 px de marge haute et basse, lignes aérées.
+   Polices et étiquettes inchangées. */
+.side .list{gap:8px;padding:2px 2px 2px 0}
+.side .row{padding:10px 13px 10px 12px;row-gap:3px;line-height:1.42;border-radius:12px}
+.side .row .n{line-height:1.3}
+.side .row small{line-height:1.4}
