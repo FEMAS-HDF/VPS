@@ -184,12 +184,13 @@ button{cursor:pointer}
  <div class="ttl"><h1>Pilotage VPS</h1><div class="snap" id="snap"></div></div>
  <button class="home" id="home" title="Affichage par défaut : étapes en cours, toute la région" aria-label="Affichage par défaut"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></button>
  <nav class="navg" id="tabs" aria-label="Écrans">
-  <div class="axes" id="axes" role="group" aria-label="Axe"><button data-ax="acc" title="Axe accompagnement : équipes, installations, prestataires">Accompagnement</button><button data-ax="edi" title="Axe contenus éditoriaux : vidéos du comité et affiches">Contenus éditoriaux</button></div>
+  <div class="axes" id="axes" role="group" aria-label="Axe"><button data-ax="acc" title="Axe accompagnement : équipes, installations, prestataires">Accompagnement</button><button data-ax="edi" title="Axe contenus éditoriaux : vidéos du comité et affiches">Contenus</button></div>
   <div class="tbtns" data-axe="acc" style="--mc:var(--neon)"><button data-v="carte">Carte</button><button data-v="tableau">Tableau</button><button data-v="kanban">Kanban</button><i class="sep"></i><button data-v="install" title="Pipeline 2 : installations effectives">Installations</button><button data-v="presta" title="Prestataires : carte, contacts et installations">Prestataires</button><i class="sep"></i><button data-v="indic">Indicateurs</button></div>
   <div class="tbtns" data-axe="edi" style="--mc:var(--s4)" hidden><button data-v="edito" title="Indicateurs des contenus : vidéos, affiches, cumul">Indicateurs</button><button data-v="edsuivi" title="Suivi des contenus : vidéos par décision, affiches par état">Suivi des contenus</button></div>
  </nav>
- <div class="amb" id="mode" role="group" aria-label="Ambiance">Ambiance<button data-m="light" aria-label="Clair" title="Clair" aria-pressed="false"></button><button data-m="dark" aria-label="Sombre" title="Sombre" aria-pressed="false"></button></div>
+ <div class="amb" id="mode" role="group" aria-label="Ambiance">Ambiance<button data-m="light" aria-label="Clair" title="Clair" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19"/></svg></button><button data-m="dark" aria-label="Sombre" title="Sombre" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg></button></div>
  <button class="inst" id="inst" hidden>Installer sur le bureau</button>
+ <button class="btn go" id="nvacc" title="Créer la fiche d'une nouvelle structure">Nouvel accompagnement</button>
 </header>
 
 <style>
@@ -260,7 +261,7 @@ main>section{flex:1;min-height:0}
 .sim{font-size:12.5px;color:var(--mute)}
 </style>
 <main>
-<div class="strip" id="strip"><input type="search" id="q" placeholder="Rechercher partout : nom, contact, téléphone, journal…" aria-label="Rechercher"><div class="pipe" id="pipe" aria-label="Étapes du parcours"></div><div class="exits" id="exits" aria-label="Sorties du pipeline"></div><div class="filters" id="filters">
+<div class="strip" id="strip"><input type="search" id="q" placeholder="Rechercher" title="Nom, contact, téléphone, journal…" aria-label="Rechercher"><div class="pipe" id="pipe" aria-label="Étapes du parcours"></div><div class="exits" id="exits" aria-label="Sorties du pipeline"></div><div class="filters" id="filters">
   <div class="ms" id="fx"></div>
  </div></div>
 
@@ -651,6 +652,14 @@ tr.closed td{color:var(--mute)}
 <section id="v-fiche" hidden><div class="fiche" id="fiche"></div></section>
 
 </main>
+<dialog class="nv" id="nvdlg"><form method="dialog" id="nvform">
+ <h2>Nouvel accompagnement</h2><p>La fiche est créée à l'étape Projet, avec le primo contact daté d'aujourd'hui.</p>
+ <label>Structure<input id="nvt" required placeholder="ex. MSP de …" autocomplete="off"></label>
+ <label>Parcours<select id="nvp"><option>Financé</option><option>Inscription</option></select></label>
+ <label>Type de structure<select id="nvty"><option>MSP</option><option>Centre de santé</option><option>CPTS</option><option>Établissement</option><option>Cabinet</option><option>Pharmacie</option><option>Laboratoire</option><option>Autre</option></select></label>
+ <label>Commune<input id="nvc" autocomplete="off"></label>
+ <div class="act"><button value="annuler" formnovalidate>Annuler</button><button class="btn go" value="ok">Créer la fiche</button></div>
+</form></dialog>
 
 <style>
 @media (max-width:1100px){
@@ -664,8 +673,9 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<link rel="stylesheet" href="responsive.css?v=20261230171536">
-<script>window.BUILD='20261230171536';
+<link rel="stylesheet" href="entete.css?v=20261230181347">
+<link rel="stylesheet" href="responsive.css?v=20261230181347">
+<script>window.BUILD='20261230181347';
 // Mises à jour : on vérifie au chargement, puis toutes les minutes et à chaque retour sur la fenêtre.
 // Nouvelle version : rechargement automatique, sauf si une saisie est en cours (un bandeau propose alors de recharger).
 (function(){let vu='';
@@ -679,10 +689,10 @@ tr.closed td{color:var(--mute)}
 })();
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261230171536"></script>
-<script src="donnees.js?v=20261230171536"></script>
-<script src="prestataires.js?v=20261230171536"></script>
-<script src="editorial.js?v=20261230171536"></script>
+<script src="config.js?v=20261230181347"></script>
+<script src="donnees.js?v=20261230181347"></script>
+<script src="prestataires.js?v=20261230181347"></script>
+<script src="editorial.js?v=20261230181347"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -793,7 +803,7 @@ $('#logo').onclick=()=>$('#home').click();$('#logo').onkeydown=e=>{if(e.key==='E
 /* ---------- étapes + sorties ---------- */
 function drawPipe(){const pool=base('st');
  $('#pipe').innerHTML=STEPS.map(x=>{const n=pool.filter(r=>r.s===x.k).length,on=F.st.has(x.k);return '<div class="chw'+(on?' on':'')+'" style="--c:var('+x.v+')'+(/^4/.test(x.k)?';--on:#fff':'')+'"><button class="chev" data-s="'+esc(x.k)+'" aria-pressed="'+on+'">'+x.s+'<b class="cn">'+n+'</b></button></div>'}).join('');
- $('#exits').innerHTML=EXITS.map(x=>'<button class="ex" data-s="'+esc(x.k)+'" aria-pressed="'+F.st.has(x.k)+'" style="--c:var('+x.v+')"><i></i>'+x.s+' <b>'+pool.filter(r=>r.s===x.k).length+'</b></button>').join('')}
+ $('#pipe').classList.toggle('tous',STEPS.every(x=>F.st.has(x.k))&&!EXITS.some(x=>F.st.has(x.k)));$('#exits').innerHTML=EXITS.map(x=>'<button class="ex" data-s="'+esc(x.k)+'" aria-pressed="'+F.st.has(x.k)+'" style="--c:var('+x.v+')"><i></i>'+x.s+' <b>'+pool.filter(r=>r.s===x.k).length+'</b></button>').join('')}
 function stepClick(e){const b=e.target.closest('[data-s]');if(!b)return;const s=b.dataset.s;
  const isExit=EXITS.some(x=>x.k===s),hasStep=STEPS.some(x=>F.st.has(x.k)),hasExit=EXITS.some(x=>F.st.has(x.k));
  const allSteps=STEPS.every(x=>F.st.has(x.k))&&!hasExit;
@@ -1285,7 +1295,7 @@ const VIEWS=['carte','tableau','kanban','fiche','indic','presta','edito'];let CU
 function go(h){if(location.hash.slice(1)!==h)location.hash=h;else route()}
 function route(){let h=location.hash.slice(1)||(window.VPSCONFIG.apercu?'presta':'carte');const m=h.match(/^fiche-(\d+)$/);if(m){SEL=+m[1];h='fiche'}
  const ed=h==='edito'||h==='edsuivi';if(ed){EDITO.page(h==='edsuivi'?'suivi':'ind')}const edTab=h;if(h==='edsuivi')h='edito';AXE=ed?'edi':'acc';if(!ed&&!m)LASTACC=location.hash.slice(1)||'carte';
- $$('#axes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ax===AXE));$$('#tabs .tbtns').forEach(g=>g.hidden=g.dataset.axe!==AXE);
+ $$('#axes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ax===AXE));$$('#tabs .tbtns').forEach(g=>g.hidden=g.dataset.axe!==AXE);$('#nvacc').classList.toggle('cache',AXE!=='acc');
  $('#home').title=AXE==='edi'?'Accueil des contenus éditoriaux : indicateurs, toutes années':'Accueil de l\'accompagnement : carte, étapes en cours, toute la région';$('#home').dataset.axe=AXE;
  const nm=h==='install'?'ins':'acc';if(h==='install')h='carte';if(!VIEWS.includes(h))h='carte';
  if(nm!==MM){MM=nm;HOV=null;closeBub();if(MM==='ins')SEL=null}
@@ -1297,8 +1307,17 @@ $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 let AXE='acc',LASTACC='';
 addEventListener('hashchange',route);
 
+/* bouton Filtres : dans l'en-tête de la liste sur l'écran Carte, dans la barre de filtres ailleurs */
+function placeFiltres(){const f=$('#filters'),dest=CUR==='carte'?$('#v-carte .lhead'):$('#strip');if(f&&dest&&f.parentNode!==dest)dest.appendChild(f)}
+/* Nouvel accompagnement : crée la fiche dans la liste (étape Projet, primo contact du jour) puis l'ouvre */
+function nvOuvrir(){$('#nvform').reset();$('#nvdlg').showModal();setTimeout(()=>$('#nvt').focus(),30)}
+$('#nvacc').onclick=nvOuvrir;
+$('#nvty').onchange=()=>{$('#nvp').value=/^(MSP|Centre de santé)$/.test($('#nvty').value)?'Financé':'Inscription'};
+$('#nvdlg').addEventListener('close',()=>{if($('#nvdlg').returnValue!=='ok')return;const t=$('#nvt').value.trim();if(!t)return;
+ const d=new Date(),iso=d.toISOString().slice(0,10),fr2=String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getFullYear()).slice(2);
+ VPSDATA.creer({t,p:$('#nvp').value,ty:$('#nvty').value,c:$('#nvc').value}).then(({r,texte})=>{if(D.some(x=>x.i===r.i))r.i=Math.max(...D.map(x=>x.i))+1;D.push(r);derive(r);JR[r.i]=texte;render();openFiche(r.i)}).catch(e=>alert('Fiche non créée : '+(e&&e.message||e)))});
 function render(){if(!D.length)return;const v=vis();drawPipe();drawFilters();if(CUR==='indic')drawIndic();
- if(CUR==='carte'){drawUchips();drawList(visMap());drawTerr();if(VB)paintCom();box.classList.toggle('ins',MM==='ins');const want=MM==='acc'&&F.st.has('Hors Région')?'fr':'hdf';
+ placeFiltres();if(CUR==='carte'){drawUchips();drawList(visMap());drawTerr();if(VB)paintCom();box.classList.toggle('ins',MM==='ins');const want=MM==='acc'&&F.st.has('Hors Région')?'fr':'hdf';
  if(want==='fr'&&!GF){fetch('france.json').then(r=>r.json()).then(j=>{GF=j;render()}).catch(()=>{});if(!VB&&G)setGeo('hdf');else drawPins()}
  else if(G&&(!VB||want!==GEO))setGeo(want);else drawPins()}
  if(CUR==='tableau')drawTable(v);if(CUR==='kanban')drawKanban(v);if(CUR==='fiche')drawFiche();if(CUR==='presta')PRESTA.afficher();if(CUR==='edito')EDITO.afficher()}

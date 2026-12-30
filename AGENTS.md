@@ -22,13 +22,14 @@ Ce fichier suffit pour travailler sur l'appli sans autre contexte. Lire aussi `R
 | Fichier | Contenu |
 |---|---|
 | `index.html` | Interface : styles principaux, en-tête, vues Carte, Tableau, Kanban, Installations, Indicateurs, Fiche. Graphiques SVG maison (`gLines`, `gBars`). Logique d'état et de rendu (`render()`). |
+| `entete.css` | Socle visuel commun aux applis FEMAS (calé sur Facilitation) : neutres, en-tête, étapes en jalons, filtres, recherche, trois blocs de l'écran Carte (290 px, carte, 340 px), fonds. Les couleurs de la charte VPS restent dans `index.html`. |
 | `responsive.css` | Tablette (≤ 1100 px) et téléphone (≤ 700 px). |
 | `config.js` | Identifiants publics (`window.VPSCONFIG`). |
 | `donnees.js` | Connexion MSAL, lecture paginée Graph, conversion des champs SharePoint vers les objets de l'appli (`versFiche`, `versVideo`, `versAffiche`), écritures (`ecrire`, `insererSuivi`, `remplacerSuivi`), mode démo. Expose `window.VPSDATA`. |
 | `editorial.js` | Module de l'axe Contenus (`window.EDITO`) : trame commune des trois visions (Tous les médias, Vidéos, Affiches), kanban, listes au clic. |
 | `prestataires.js` | Volet Prestataires : carte, aires d'influence, installations, rapprochement par nom ou alias. |
 | `geo.json`, `france.json`, `proj.json` | Fonds de carte HDF et France, projection lat/long → carte. |
-| `publier.sh` | Publication : version dans `version.json`, `?v=` sur les scripts et `responsive.css`, commit, push. |
+| `publier.sh` | Publication : version dans `version.json`, `?v=` sur les scripts, `entete.css` et `responsive.css`, commit, push. |
 | `tests/verif.py` | Contrôle automatique (Playwright) du mode démo : erreurs JS, débordements, vues. |
 | `docs/` | Documentation de référence (données, modèle de CRM et charte). |
 

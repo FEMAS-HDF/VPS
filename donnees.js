@@ -254,6 +254,19 @@
       await appel(ITEMS() + id + '/fields', { method: 'PATCH', body: JSON.stringify(f) });
       return this.relire(id);
     },
+    // Crée une fiche (bouton « Nouvel accompagnement ») : étape Projet, primo contact du jour, une ligne au Suivi
+    async creer(c) {
+      const d = new Date(), iso = d.toISOString().slice(0, 10);
+      const fr = String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + String(d.getFullYear()).slice(2);
+      const f = { Title: String(c.t || '').trim(), Parcours: c.p || 'Financé', Statut: '1- Projet', QuiALaMain: 'Moi',
+        PrimoContact: dateSP(iso), HistoriquePlanner: fr + ' : Primo contact' };
+      if (c.ty) f.TypeStructure = c.ty;
+      if (c.c) f.Commune = String(c.c).trim();
+      if (!f.Title) throw new Error('le nom de la structure est obligatoire');
+      if (S.demo) return versFiche(Date.now() % 100000, f, S.ctx);
+      const j = await appel(ITEMS(), { method: 'POST', body: JSON.stringify({ fields: f }) });
+      return this.relire(j.id);
+    },
     // Axe éditorial, chargé seulement à l'ouverture de l'onglet (lecture seule)
     async lireEdito() {
       if (S.demo) { const d = await fetch('demo/edito.json').then(r => r.json()); const m = x => ({ id: x.id, web: x.webUrl, cr: x.createdDateTime, f: x.fields }); return { videos: d.videos.map(x => versVideo(m(x))), affiches: d.affiches.map(x => versAffiche(m(x))) } }
