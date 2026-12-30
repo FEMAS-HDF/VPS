@@ -1,94 +1,126 @@
-/* En-tête et barre de filtres, sur le modèle de Facilitation (forme et position des boutons), avec les couleurs de VPS.
+/* ESSAI — harmonisation avec Facilitation : même socle visuel (fonds, en-tête, polices, encadrés, boutons, répartition),
+   seules changent les couleurs de la charte VPS (étapes, axes), les titres, les étapes et la carte.
    Chargé après les styles de index.html et avant responsive.css. */
 
-/* ---------- hauteur pleine page : l'écran occupe tout ce qui reste sous l'en-tête ---------- */
-body{grid-template-rows:auto minmax(0,1fr)}
+/* ---------- neutres communs aux applis FEMAS (les couleurs de la charte VPS ne changent pas) ---------- */
+:root{
+  --hx:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);
+  --bg:light-dark(#E9EBEE,#1A1C21);
+  --pan:light-dark(#FFFFFF,#25282E);
+  --pan2:light-dark(#F6F7F9,#1F2227);
+  --soft:light-dark(#EEF0F3,#2F333A);
+  --ink:light-dark(#15171C,#F4F5F7);
+  --mute:light-dark(#30333D,#D3D6DC);
+  --line:light-dark(#C2C6D0,#444954);
+  --line2:light-dark(#C2C6D0,#444954);
+  --metal:light-dark(linear-gradient(180deg,#FEFEFF 0%,#F1F2F5 50%,#E4E7EB 52%,#F3F4F7 100%),linear-gradient(180deg,#41454E 0%,#32363D 50%,#2A2D34 52%,#373B43 100%));
+  --glass:light-dark(linear-gradient(180deg,#FFFFFF,#F6F7F9),linear-gradient(180deg,#292C33,#212429));
+  --fil:color-mix(in srgb,var(--ink) 22%,var(--line));
+}
+body{grid-template-rows:auto minmax(0,1fr);font:400 13.5px/1.42 "Source Sans 3",system-ui,sans-serif}
+b{font-weight:400}
 
 /* ---------- en-tête ---------- */
-.top{min-height:54px;padding:0 20px;gap:6px 22px;align-items:center;flex-wrap:nowrap;
-  background:light-dark(linear-gradient(180deg,#F9FAFB,#EBEDF1),linear-gradient(180deg,#23262C,#1C1F24))}
+.top{min-height:54px;padding:0 20px;gap:6px 22px;align-items:center;flex-wrap:nowrap;border-bottom:1px solid var(--line);
+  background:light-dark(linear-gradient(180deg,#F9FAFB,#EBEDF1),linear-gradient(180deg,#2A2D34,#212429))}
 .top img{height:32px}
-.top .ttl{width:auto!important;flex:none}
-.top h1{font:300 19px Outfit,sans-serif}
-.top .snap{font-size:11.5px}
-.home{width:32px;height:32px;background:none;box-shadow:none;border:1px solid var(--line)}
-.home:hover{border-color:var(--neon)}
-.home[data-axe=edi]{box-shadow:none;border-color:var(--s4)}
-
-/* axes : un sélecteur segmenté sobre (comme le choix de statut de Facilitation) */
+.top .ttl{width:258px!important;flex:none}
+.top h1{font:300 16px Outfit,system-ui,sans-serif;line-height:1.3}
+.top .snap{font-size:11.5px;color:var(--mute)}
+.home{flex:none;width:36px;height:36px;border:1px solid var(--line);border-radius:50%;color:var(--ink);background:var(--metal);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 2px 6px rgba(0,0,0,.18)}
+.home:hover{border-color:var(--neon);box-shadow:0 0 0 1px var(--neon),0 0 12px color-mix(in srgb,var(--neon) 50%,transparent)}
+.home[data-axe=edi]:hover{border-color:var(--s4);box-shadow:0 0 0 1px var(--s4),0 0 12px color-mix(in srgb,var(--s4) 50%,transparent)}
 .top .navg{align-self:stretch;align-items:center;flex-wrap:nowrap;gap:22px}
-.axes{gap:0;margin-right:0;padding:0;border-radius:8px;border:1px solid color-mix(in srgb,var(--ink) 22%,var(--line));background:var(--pan);overflow:hidden}
-.axes button{border-radius:0;min-height:30px;padding:0 12px;font:400 12.5px Outfit,sans-serif;letter-spacing:0;text-transform:none;color:var(--ink)}
+/* axes : sélecteur segmenté, même forme que les filtres */
+.axes{gap:0;margin-right:0;padding:0;border-radius:8px;border:1px solid var(--fil);background:var(--pan);overflow:hidden}
+.axes button{border-radius:0;min-height:30px;padding:0 11px;font:400 13px Outfit,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:var(--ink)}
 .axes button+button{border-left:1px solid var(--line)}
 .axes button[data-ax=acc]{--axc:var(--neon)}.axes button[data-ax=edi]{--axc:var(--s4)}
-.axes button[aria-pressed=true]{color:var(--ink);background:color-mix(in srgb,var(--axc) 26%,var(--pan));box-shadow:inset 0 -2px 0 var(--axc)}
+.axes button[aria-pressed=true]{color:var(--ink);background:radial-gradient(90% 160% at 0 50%,color-mix(in srgb,var(--axc) 30%,transparent),transparent 85%),var(--pan);box-shadow:inset 0 -2px 0 var(--axc)}
 .axes button:not([aria-pressed=true]):hover{background:var(--soft)}
-
 /* modules : onglets en texte, soulignés dans la couleur de l'axe */
 .tbtns{align-self:stretch;gap:20px;border:0;border-radius:0;padding:0;background:none}
-.tbtns button{min-height:54px;padding:0;border-radius:0;background:none!important;box-shadow:none;color:var(--mute);font:300 14px Outfit,sans-serif;border-top:2px solid transparent;border-bottom:2px solid transparent}
+.tbtns button{min-height:54px;padding:0;border-radius:0;background:none!important;box-shadow:none;color:var(--mute);font:300 14px Outfit,system-ui,sans-serif;border-top:2px solid transparent;border-bottom:2px solid transparent}
 .tbtns button:hover{color:var(--ink)}
 .tbtns button[aria-pressed=true]{color:var(--ink);background:none!important;border-bottom-color:var(--mc,var(--neon));box-shadow:0 8px 12px -10px var(--mc,var(--neon))}
 .tbtns .sep{width:1px;height:18px;align-self:center;margin:0 -6px;background:var(--line)}
-
 /* ambiance : soleil et lune */
-.amb{gap:7px;padding:0;border:0;background:none;font:400 12px 'Source Sans 3',sans-serif!important;color:var(--mute);align-self:center}
+.amb{margin-left:auto;gap:7px;padding:0;border:0;background:none;font:400 12px "Source Sans 3",sans-serif!important;color:var(--mute);align-self:center}
 .amb button{width:26px;height:26px;border:0;border-radius:50%;display:grid;place-items:center;color:var(--mute);background:none!important;box-shadow:none!important}
 .amb button[aria-pressed=true]{background:var(--soft)!important;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)!important}
 .amb svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
-/* ---------- barre de filtres : étapes, sorties, filtres, puis recherche à droite ---------- */
-.strip{align-items:center;gap:10px 14px;margin:12px 0}
-.strip #q{order:9;margin-left:auto;width:190px;height:36px;border:1px solid color-mix(in srgb,var(--ink) 22%,var(--line));border-radius:8px;background:var(--pan);padding:0 12px}
-.strip .filters{margin-left:0!important}
-
-/* étapes : boutons arrondis teintés de la couleur de l'étape, compteur en pastille à gauche */
-.pipe{gap:6px;flex-wrap:wrap}
-.chev,.chw:first-child .chev{clip-path:none!important;height:36px;min-width:0;padding:0 11px 0 6px;display:flex;gap:8px;justify-content:flex-start;
-  border:1px solid color-mix(in srgb,var(--c) 45%,var(--line));border-radius:8px;color:var(--ink);font:400 13px Outfit,sans-serif;
-  background:radial-gradient(90% 160% at 0 50%,color-mix(in srgb,var(--c) 18%,transparent),transparent 80%),var(--pan)!important}
-.chev:hover{border-color:var(--c);box-shadow:0 0 12px color-mix(in srgb,var(--c) 35%,transparent)}
-.chw.on .chev{background:color-mix(in srgb,var(--c) 28%,var(--pan))!important;border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c);font-weight:400;color:var(--ink)}
-.chev .cn{order:-1;display:grid;place-items:center;min-width:24px;height:24px;padding:0 4px;box-sizing:border-box;border-radius:7px;
-  font:500 12px Outfit,sans-serif;color:var(--ink);background:color-mix(in srgb,var(--c) 22%,var(--pan));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 60%,transparent);margin:0}
-.chw.on .chev .cn{background:var(--c);color:light-dark(#fff,#0E1013);box-shadow:none}
-
-/* sorties : un groupe segmenté */
-.exits{gap:0;padding-left:0;border-left:0;height:auto;flex-wrap:nowrap;border:1px solid color-mix(in srgb,var(--ink) 22%,var(--line));border-radius:8px;background:var(--pan);overflow:hidden}
-.ex{height:34px;border:0;border-radius:0;padding:0 11px;background:none;font:400 13px Outfit,sans-serif}
+/* ---------- barre de filtres ---------- */
+main{padding:0 22px 22px}
+.strip{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:12px 0}
+/* étapes : jalons détachés, contour fin et dégradé lumineux depuis la gauche (pas d'aplat) */
+.pipe{--pointe:11px;gap:0;flex-wrap:nowrap}
+.chw{margin-left:-1px}.chw:first-child{margin-left:0}
+.chev,.chw:first-child .chev{position:relative;isolation:isolate;clip-path:none!important;height:36px;min-width:0;width:auto;display:flex;align-items:center;gap:7px;justify-content:flex-start;
+  padding:0 18px 0 16px;border:0!important;border-radius:0;background:none!important;box-shadow:none!important;color:var(--ink)!important;font:400 13px Outfit,system-ui,sans-serif!important;opacity:1}
+.chw:first-child .chev{padding-left:6px}
+.chev::before,.chev::after{content:"";position:absolute;inset:0;z-index:-2;background:color-mix(in srgb,var(--c) 60%,var(--line));
+  clip-path:polygon(0 0,calc(100% - var(--pointe)) 0,100% 50%,calc(100% - var(--pointe)) 100%,0 100%,var(--pointe) 50%)}
+.chev::after{inset:1px 1.6px;z-index:-1;background:radial-gradient(90% 160% at 0 50%,color-mix(in srgb,var(--c) 26%,transparent),transparent 85%),var(--pan)}
+.chw:first-child .chev::before,.chw:first-child .chev::after{clip-path:polygon(0 0,calc(100% - var(--pointe)) 0,100% 50%,calc(100% - var(--pointe)) 100%,0 100%)}
+.chev:hover{filter:drop-shadow(0 0 5px color-mix(in srgb,var(--c) 45%,transparent))}
+/* étape isolée par le filtre : contour plein et teinte plus soutenue ; étape écartée : estompée */
+.pipe:not(.tous) .chw.on .chev::before{background:var(--c)}
+.pipe:not(.tous) .chw.on .chev::after{inset:2px 3px;background:color-mix(in srgb,var(--c) 34%,var(--pan))}
+.pipe:not(.tous) .chw:not(.on) .chev{opacity:.5}
+/* compteur dans un hexagone, comme les étapes de Facilitation */
+.chev .cn{order:-1;display:grid;place-items:center;width:27px;height:24px;margin:0;padding:0;border-radius:0;clip-path:var(--hx);
+  font:400 11.5px Outfit,system-ui,sans-serif;color:var(--ink)!important;background:color-mix(in srgb,var(--c) 70%,var(--pan))!important;box-shadow:none!important;position:relative}
+.chev .cn::before{content:"";position:absolute;inset:1.4px;clip-path:var(--hx);background:color-mix(in srgb,var(--c) 16%,var(--pan));z-index:-1}
+.chev .cn{isolation:isolate}
+/* sorties : groupe segmenté */
+.exits{gap:0;padding:0;border:1px solid var(--fil);border-radius:8px;background:var(--pan);overflow:hidden;height:auto;flex-wrap:nowrap}
+.ex{height:34px;border:0;border-radius:0;padding:0 11px;background:none;font:400 13px Outfit,system-ui,sans-serif;color:var(--ink);gap:6px}
 .ex+.ex{border-left:1px solid var(--line)}
 .ex:hover{background:var(--soft)}
-.ex i{box-shadow:none}
-.ex b{font-size:12px;color:var(--mute);font-weight:400}
-.ex[aria-pressed=true]{background:color-mix(in srgb,var(--c) 24%,var(--pan));box-shadow:inset 0 -2px 0 var(--c)}
-.ex[aria-pressed=true] b{color:var(--ink)}
+.ex i{width:7px;height:7px;box-shadow:none}
+.ex b{font-size:12px;color:var(--mute);min-width:15px;text-align:center}
+.ex[aria-pressed=true],.ex[aria-pressed=true]:hover{background:light-dark(#2A2E36,#C9CED6);color:light-dark(#fff,#15171C)}
+.ex[aria-pressed=true] b{color:inherit;opacity:.8}
+/* filtres et recherche : même forme que le choix des années et la recherche de Facilitation */
+.strip .filters{margin-left:0!important}
+.ms>button{height:36px;padding:0 11px;gap:8px;border:1px solid var(--fil);border-radius:8px;background:var(--pan);font:400 13px Outfit,system-ui,sans-serif;color:var(--ink)}
+.ms>button:hover{background:var(--soft)}
+.strip #q{order:9;margin-left:auto;width:150px;height:36px;border:1px solid var(--fil);border-radius:8px;background:var(--pan);padding:0 12px;font:inherit;color:var(--ink)}
 
-/* menu Filtres : même forme */
-.ms>button{height:36px;border-radius:8px;border-color:color-mix(in srgb,var(--ink) 22%,var(--line))}
-
-/* ---------- rendu des fonds, sur le modèle de Facilitation (essai du 30/12/26) ---------- */
-:root{--glass:light-dark(linear-gradient(180deg,#FFFFFF,#F6F7F9),linear-gradient(180deg,#292C33,#212429))}
-.pan,.terr,.side{background:var(--glass)!important;border-radius:14px}
-.mapbox{border-radius:14px;background:light-dark(radial-gradient(110% 90% at 35% 20%,#FFFFFF 0%,#EFF1F4 58%,#E1E4E9 100%),radial-gradient(110% 95% at 35% 15%,#33373F 0%,#25282E 55%,#1C1E23 100%))!important}
-/* région : communes en voile blanc translucide, plus d'ombre portée, contours de départements fins et nets */
+/* ---------- les trois blocs de l'écran Carte : 290 px | carte | 340 px ---------- */
+.mapgrid,.mapgrid.open{grid-template-columns:290px minmax(0,1fr) 340px;gap:12px;height:100%}
+.mapgrid.open .terr{display:none}
+.pan,.terr,.side,.bub{background:var(--glass)!important;border:1px solid var(--line);border-radius:14px;box-shadow:none!important}
+/* bloc de gauche : compteur territorial */
+.terr{padding:18px}
+.terr h3{font:300 21px Outfit,system-ui,sans-serif;margin:0 0 4px;line-height:1.3}
+.terr .tsum{font-size:13.5px;color:var(--mute);margin:0 0 16px}
+.terr table{font-size:13.5px}
+.terr th{font:400 12px "Source Sans 3",sans-serif;color:var(--mute);padding:0 0 10px;border-bottom:1px solid var(--line)}
+.terr td{padding:10px 4px;border-bottom:1px solid var(--line)}
+.terr td.z{color:var(--ink)}
+/* bloc de droite : liste des fiches, cartes à halo de la couleur de l'étape */
+.side{padding:10px;grid-template-rows:auto minmax(0,1fr)}
+.lhead{padding:4px 4px 8px}
+#ltitle{font:300 21px Outfit,system-ui,sans-serif}
+.list{display:block!important;padding:2px}
+.row{width:100%;box-sizing:border-box;margin-bottom:8px;padding:10px 13px!important;border-radius:12px;border:1px solid color-mix(in srgb,var(--c) 30%,var(--line))!important;
+  background:radial-gradient(95% 150% at 0% 40%,color-mix(in srgb,var(--c) 22%,transparent) 0%,color-mix(in srgb,var(--c) 6%,transparent) 48%,transparent 78%),var(--glass)!important;
+  box-shadow:0 0 12px -2px color-mix(in srgb,var(--c) 28%,transparent)!important;transition:box-shadow .15s,border-color .15s}
+.row:hover,.row.sel,.row.hov{border-color:color-mix(in srgb,var(--c) 75%,transparent)!important;box-shadow:0 0 20px color-mix(in srgb,var(--c) 48%,transparent)!important}
+.row .n{font:400 14px Outfit,system-ui,sans-serif}
+.row small{font-size:12.5px;color:var(--mute)}
+.row .st{font-size:12.5px}
+/* bloc central : la carte */
+.mapbox{border:1px solid var(--line);border-radius:14px;
+  background:light-dark(radial-gradient(110% 90% at 35% 20%,#FFFFFF 0%,#EFF1F4 58%,#E1E4E9 100%),radial-gradient(110% 95% at 35% 15%,#33373F 0%,#25282E 55%,#1C1E23 100%))!important}
 #gsh{display:none}
-.com{fill:light-dark(rgba(255,255,255,.66),rgba(255,255,255,.045))!important}
-.com.has{fill:light-dark(rgba(214,228,245,.85),rgba(110,160,255,.10))!important}
-.dep{stroke:light-dark(#3D4654,color-mix(in srgb,var(--neon) 55%,#DDE6F2))!important;stroke-width:.8!important;filter:none!important}
-:root:not([data-theme=light]) #gdep{filter:drop-shadow(0 0 3px color-mix(in srgb,var(--neon) 45%,transparent))}
-:root[data-theme=light] #gdep{filter:none}
-@media (prefers-color-scheme:light){:root:not([data-theme=dark]) #gdep{filter:none}}
-
-/* étapes : pilotées comme Facilitation. Étape retenue = teinte légère depuis la gauche et filet coloré ;
-   étape écartée = neutre et estompée ; le compteur est une pastille cerclée, jamais un aplat. */
-.chev,.chw:first-child .chev{background:var(--pan)!important;border-color:var(--line)!important;color:var(--mute)!important;box-shadow:none!important;opacity:.7}
-.chev .cn{background:transparent!important;color:var(--mute)!important;box-shadow:inset 0 0 0 1.3px var(--line2)!important}
-.chw.on .chev{opacity:1;color:var(--ink)!important;border-color:color-mix(in srgb,var(--c) 50%,var(--line))!important;
-  background:radial-gradient(90% 160% at 0 50%,color-mix(in srgb,var(--c) 22%,transparent),transparent 80%),var(--pan)!important}
-.chw.on .chev .cn{color:var(--ink)!important;background:color-mix(in srgb,var(--c) 13%,transparent)!important;box-shadow:inset 0 0 0 1.4px var(--c)!important}
-.chev:hover{opacity:1;border-color:var(--c)!important;box-shadow:0 0 12px color-mix(in srgb,var(--c) 35%,transparent)!important}
-/* sorties : même logique, la couleur ne sert qu'au point et au filet de l'élément retenu */
-.ex[aria-pressed=true]{background:radial-gradient(90% 160% at 0 50%,color-mix(in srgb,var(--c) 20%,transparent),transparent 80%),var(--pan);box-shadow:inset 0 -2px 0 var(--c)}
-.com{stroke-opacity:.45}
-:root[data-theme=light] .com,:root:not([data-theme=dark]) .com{stroke-opacity:.55}
+.com{fill:light-dark(rgba(255,255,255,.65),rgba(255,255,255,.045))!important;stroke-opacity:.5}
+.com.has{fill:light-dark(rgba(220,232,246,.9),rgba(160,190,240,.09))!important}
 svg.zm .com{stroke-opacity:1}
+.dep{stroke:light-dark(#3E4754,#A3B2CC)!important;stroke-width:.7!important;filter:none!important}
+#gdep{filter:drop-shadow(0 0 3px light-dark(transparent,rgba(165,195,245,.75)))}
+.dlab{fill:var(--mute)}
+.dlab{font-size:175px!important;font-weight:300}

@@ -261,7 +261,7 @@ main>section{flex:1;min-height:0}
 .sim{font-size:12.5px;color:var(--mute)}
 </style>
 <main>
-<div class="strip" id="strip"><input type="search" id="q" placeholder="Rechercher partout : nom, contact, téléphone, journal…" aria-label="Rechercher"><div class="pipe" id="pipe" aria-label="Étapes du parcours"></div><div class="exits" id="exits" aria-label="Sorties du pipeline"></div><div class="filters" id="filters">
+<div class="strip" id="strip"><input type="search" id="q" placeholder="Rechercher" title="Nom, contact, téléphone, journal…" aria-label="Rechercher"><div class="pipe" id="pipe" aria-label="Étapes du parcours"></div><div class="exits" id="exits" aria-label="Sorties du pipeline"></div><div class="filters" id="filters">
   <div class="ms" id="fx"></div>
  </div></div>
 
@@ -785,7 +785,7 @@ $('#logo').onclick=()=>$('#home').click();$('#logo').onkeydown=e=>{if(e.key==='E
 /* ---------- étapes + sorties ---------- */
 function drawPipe(){const pool=base('st');
  $('#pipe').innerHTML=STEPS.map(x=>{const n=pool.filter(r=>r.s===x.k).length,on=F.st.has(x.k);return '<div class="chw'+(on?' on':'')+'" style="--c:var('+x.v+')'+(/^4/.test(x.k)?';--on:#fff':'')+'"><button class="chev" data-s="'+esc(x.k)+'" aria-pressed="'+on+'">'+x.s+'<b class="cn">'+n+'</b></button></div>'}).join('');
- $('#exits').innerHTML=EXITS.map(x=>'<button class="ex" data-s="'+esc(x.k)+'" aria-pressed="'+F.st.has(x.k)+'" style="--c:var('+x.v+')"><i></i>'+x.s+' <b>'+pool.filter(r=>r.s===x.k).length+'</b></button>').join('')}
+ $('#pipe').classList.toggle('tous',STEPS.every(x=>F.st.has(x.k))&&!EXITS.some(x=>F.st.has(x.k)));$('#exits').innerHTML=EXITS.map(x=>'<button class="ex" data-s="'+esc(x.k)+'" aria-pressed="'+F.st.has(x.k)+'" style="--c:var('+x.v+')"><i></i>'+x.s+' <b>'+pool.filter(r=>r.s===x.k).length+'</b></button>').join('')}
 function stepClick(e){const b=e.target.closest('[data-s]');if(!b)return;const s=b.dataset.s;
  const isExit=EXITS.some(x=>x.k===s),hasStep=STEPS.some(x=>F.st.has(x.k)),hasExit=EXITS.some(x=>F.st.has(x.k));
  const allSteps=STEPS.every(x=>F.st.has(x.k))&&!hasExit;
