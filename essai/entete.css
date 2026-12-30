@@ -1,0 +1,67 @@
+/* En-tête et barre de filtres, sur le modèle de Facilitation (forme et position des boutons), avec les couleurs de VPS.
+   Chargé après les styles de index.html et avant responsive.css. */
+
+/* ---------- hauteur pleine page : l'écran occupe tout ce qui reste sous l'en-tête ---------- */
+body{grid-template-rows:auto minmax(0,1fr)}
+
+/* ---------- en-tête ---------- */
+.top{min-height:54px;padding:0 20px;gap:6px 22px;align-items:center;flex-wrap:nowrap;
+  background:light-dark(linear-gradient(180deg,#F9FAFB,#EBEDF1),linear-gradient(180deg,#23262C,#1C1F24))}
+.top img{height:32px}
+.top .ttl{width:auto!important;flex:none}
+.top h1{font:300 19px Outfit,sans-serif}
+.top .snap{font-size:11.5px}
+.home{width:32px;height:32px;background:none;box-shadow:none;border:1px solid var(--line)}
+.home:hover{border-color:var(--neon)}
+.home[data-axe=edi]{box-shadow:none;border-color:var(--s4)}
+
+/* axes : un sélecteur segmenté sobre (comme le choix de statut de Facilitation) */
+.top .navg{align-self:stretch;align-items:center;flex-wrap:nowrap;gap:22px}
+.axes{gap:0;margin-right:0;padding:0;border-radius:8px;border:1px solid color-mix(in srgb,var(--ink) 22%,var(--line));background:var(--pan);overflow:hidden}
+.axes button{border-radius:0;min-height:30px;padding:0 12px;font:400 12.5px Outfit,sans-serif;letter-spacing:0;text-transform:none;color:var(--ink)}
+.axes button+button{border-left:1px solid var(--line)}
+.axes button[data-ax=acc]{--axc:var(--neon)}.axes button[data-ax=edi]{--axc:var(--s4)}
+.axes button[aria-pressed=true]{color:var(--ink);background:color-mix(in srgb,var(--axc) 26%,var(--pan));box-shadow:inset 0 -2px 0 var(--axc)}
+.axes button:not([aria-pressed=true]):hover{background:var(--soft)}
+
+/* modules : onglets en texte, soulignés dans la couleur de l'axe */
+.tbtns{align-self:stretch;gap:20px;border:0;border-radius:0;padding:0;background:none}
+.tbtns button{min-height:54px;padding:0;border-radius:0;background:none!important;box-shadow:none;color:var(--mute);font:300 14px Outfit,sans-serif;border-top:2px solid transparent;border-bottom:2px solid transparent}
+.tbtns button:hover{color:var(--ink)}
+.tbtns button[aria-pressed=true]{color:var(--ink);background:none!important;border-bottom-color:var(--mc,var(--neon));box-shadow:0 8px 12px -10px var(--mc,var(--neon))}
+.tbtns .sep{width:1px;height:18px;align-self:center;margin:0 -6px;background:var(--line)}
+
+/* ambiance : soleil et lune */
+.amb{gap:7px;padding:0;border:0;background:none;font:400 12px 'Source Sans 3',sans-serif!important;color:var(--mute);align-self:center}
+.amb button{width:26px;height:26px;border:0;border-radius:50%;display:grid;place-items:center;color:var(--mute);background:none!important;box-shadow:none!important}
+.amb button[aria-pressed=true]{background:var(--soft)!important;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)!important}
+.amb svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- barre de filtres : étapes, sorties, filtres, puis recherche à droite ---------- */
+.strip{align-items:center;gap:10px 14px;margin:12px 0}
+.strip #q{order:9;margin-left:auto;width:190px;height:36px;border:1px solid color-mix(in srgb,var(--ink) 22%,var(--line));border-radius:8px;background:var(--pan);padding:0 12px}
+.strip .filters{margin-left:0!important}
+
+/* étapes : boutons arrondis teintés de la couleur de l'étape, compteur en pastille à gauche */
+.pipe{gap:6px;flex-wrap:wrap}
+.chev,.chw:first-child .chev{clip-path:none!important;height:36px;min-width:0;padding:0 11px 0 6px;display:flex;gap:8px;justify-content:flex-start;
+  border:1px solid color-mix(in srgb,var(--c) 45%,var(--line));border-radius:8px;color:var(--ink);font:400 13px Outfit,sans-serif;
+  background:radial-gradient(90% 160% at 0 50%,color-mix(in srgb,var(--c) 18%,transparent),transparent 80%),var(--pan)!important}
+.chev:hover{border-color:var(--c);box-shadow:0 0 12px color-mix(in srgb,var(--c) 35%,transparent)}
+.chw.on .chev{background:color-mix(in srgb,var(--c) 28%,var(--pan))!important;border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c);font-weight:400;color:var(--ink)}
+.chev .cn{order:-1;display:grid;place-items:center;min-width:24px;height:24px;padding:0 4px;box-sizing:border-box;border-radius:7px;
+  font:500 12px Outfit,sans-serif;color:var(--ink);background:color-mix(in srgb,var(--c) 22%,var(--pan));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 60%,transparent);margin:0}
+.chw.on .chev .cn{background:var(--c);color:light-dark(#fff,#0E1013);box-shadow:none}
+
+/* sorties : un groupe segmenté */
+.exits{gap:0;padding-left:0;border-left:0;height:auto;flex-wrap:nowrap;border:1px solid color-mix(in srgb,var(--ink) 22%,var(--line));border-radius:8px;background:var(--pan);overflow:hidden}
+.ex{height:34px;border:0;border-radius:0;padding:0 11px;background:none;font:400 13px Outfit,sans-serif}
+.ex+.ex{border-left:1px solid var(--line)}
+.ex:hover{background:var(--soft)}
+.ex i{box-shadow:none}
+.ex b{font-size:12px;color:var(--mute);font-weight:400}
+.ex[aria-pressed=true]{background:color-mix(in srgb,var(--c) 24%,var(--pan));box-shadow:inset 0 -2px 0 var(--c)}
+.ex[aria-pressed=true] b{color:var(--ink)}
+
+/* menu Filtres : même forme */
+.ms>button{height:36px;border-radius:8px;border-color:color-mix(in srgb,var(--ink) 22%,var(--line))}
