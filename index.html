@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500&family=Source+Sans+3:wght@300;400;600&display=swap">
 <style>
 /* Charte VPS : noir, blanc, bleu, vert, rouge pour l'alerte. Étapes en dégradé néon bleu -> vert sur métal brossé. Polices fines : Outfit 300 pour titres et chiffres, Source Sans 3 300/400. */
-:root{color-scheme:light dark;--bg:light-dark(#E6E9ED,#0A0B0D);--pan:light-dark(#FFFFFF,#141518);--pan2:light-dark(#F8F9FB,#101114);--soft:light-dark(#F1F3F6,#1B1D21);--line:light-dark(#D3D8DE,#25282E);--line2:light-dark(#C4CAD2,#363A42);--ink:light-dark(#0B0C0E,#EDEFF2);--mute:light-dark(#59616B,#9097A1);--blue:light-dark(#1A4FC4,#6E9BFF);--blues:light-dark(#E7EEFD,#16203A);--green:light-dark(#3E8A10,#9EF03A);--neon:light-dark(#46C21A,#7CFF2E);--red:light-dark(#A63A2E,#C8604B);--reds:light-dark(#FDEBED,#34141A);--s1:light-dark(#0C9E9A,#22E0D2);--s2:light-dark(#62B312,#8FEA2A);--s3:light-dark(#E9A60C,#F9B315);--s4:light-dark(#1F5FE0,#4C86FF);--s5:light-dark(#E9A60C,#F9B315);--s6:light-dark(#62B312,#8FEA2A);--sP:light-dark(#0C9E9A,#22E0D2);--sS:light-dark(#9AA1A9,#5A626C);--sH:light-dark(#8E979F,#AEB6BF);--metal:light-dark(linear-gradient(180deg,#FDFDFE 0%,#E3E7EC 48%,#CDD3DA 52%,#E9ECF0 100%),linear-gradient(180deg,#3A3E45 0%,#24272C 48%,#1A1C20 52%,#2A2D33 100%));--brush:linear-gradient(transparent,transparent);--map:light-dark(#EDF0F3,#24272D);--mapl:light-dark(#BAC2CC,#33373E);--depl:light-dark(#5E6875,var(--neon))}
+:root{color-scheme:light dark;--bg:light-dark(#E6E9ED,#16181C);--pan:light-dark(#FFFFFF,#1F2227);--pan2:light-dark(#F8F9FB,#1B1D22);--soft:light-dark(#F1F3F6,#282B31);--line:light-dark(#CBD0D8,#363A42);--line2:light-dark(#C4CAD2,#464B54);--ink:light-dark(#0B0C0E,#EDEFF2);--mute:light-dark(#4A515B,#A9AFB8);--blue:light-dark(#1A4FC4,#6E9BFF);--blues:light-dark(#E7EEFD,#16203A);--green:light-dark(#3E8A10,#9EF03A);--neon:light-dark(#46C21A,#7CFF2E);--red:light-dark(#A63A2E,#C8604B);--reds:light-dark(#FDEBED,#34141A);--s1:light-dark(#0C9E9A,#22E0D2);--s2:light-dark(#62B312,#8FEA2A);--s3:light-dark(#E9A60C,#F9B315);--s4:light-dark(#1F5FE0,#4C86FF);--s5:light-dark(#E9A60C,#F9B315);--s6:light-dark(#62B312,#8FEA2A);--sP:light-dark(#0C9E9A,#22E0D2);--sS:light-dark(#9AA1A9,#5A626C);--sH:light-dark(#8E979F,#AEB6BF);--metal:light-dark(linear-gradient(180deg,#FDFDFE 0%,#E3E7EC 48%,#CDD3DA 52%,#E9ECF0 100%),linear-gradient(180deg,#42464E 0%,#2D3036 48%,#24272C 52%,#33363D 100%));--brush:linear-gradient(transparent,transparent);--map:light-dark(#FCFDFE,#2C3037);--mapl:light-dark(#BAC2CC,#40454E);--depl:light-dark(#3E4754,var(--neon))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 @font-face{font-family:vpsic;src:url(icones.woff2?v=2) format('woff2');font-display:block}
 .ti{font-family:vpsic!important;font-style:normal;font-weight:400;speak:none;line-height:1;-webkit-font-smoothing:antialiased;display:inline-block}
@@ -247,7 +247,7 @@ input[type=search]{height:30px;border:1px solid var(--line2);border-radius:999px
 <style>
 main{min-height:0;padding:0 18px 14px;display:flex;flex-direction:column}
 main>section{flex:1;min-height:0}
-.pan{background:var(--pan);border:1px solid var(--line);border-radius:12px}
+.pan{background:var(--pan);border:1px solid var(--line);border-radius:12px;}
 .tag{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:1px 10px;font-size:12.5px;font-weight:400;background:var(--soft);border:1px solid var(--line);white-space:nowrap}
 .tag i{width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 5px var(--c)}
 .who{font-size:13px;font-weight:400;color:var(--ink);display:inline-flex;align-items:center;gap:6px}
@@ -265,7 +265,8 @@ main>section{flex:1;min-height:0}
  </div></div>
 
 <style>
-.mapgrid{display:grid;grid-template-columns:minmax(0,1fr) clamp(360px,30vw,460px);gap:12px;height:100%}
+.mapgrid{display:grid;grid-template-columns:clamp(240px,17vw,290px) minmax(0,1fr) clamp(340px,27vw,440px);gap:12px;height:100%}
+.mapgrid.open .terr{display:none}
 .mapgrid.open{grid-template-columns:clamp(300px,24vw,380px) minmax(0,1fr) clamp(320px,25vw,400px)}
 .bub .sec{margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
 .bub .sec h4{margin:0 0 8px;font:400 15px Outfit,sans-serif;color:var(--ink);letter-spacing:.01em}
@@ -303,7 +304,7 @@ main>section{flex:1;min-height:0}
 .bub .sec h4 .mute{font-family:'Source Sans 3',sans-serif}
 .bub .mj span{font-size:13px;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
 .bub .mj span.ok{color:var(--ink);border-color:color-mix(in srgb,var(--neon) 50%,transparent);background:color-mix(in srgb,var(--neon) 10%,transparent)}
-.mapbox{position:relative;background:light-dark(radial-gradient(120% 90% at 30% 20%,#FFFFFF 0%,#EEF2F5 60%,#E3E8EE 100%),radial-gradient(110% 95% at 30% 15%,#2A2D33 0%,#191B1F 55%,#0E0F12 100%));border:1px solid var(--line);border-radius:12px;overflow:hidden;min-height:420px;touch-action:none;user-select:none}
+.mapbox{position:relative;background:light-dark(radial-gradient(120% 90% at 30% 20%,#F3F5F8 0%,#E0E5EB 60%,#D2D8E0 100%),radial-gradient(110% 95% at 30% 15%,#30343B 0%,#24272D 55%,#1B1D22 100%));border:1px solid var(--line);border-radius:12px;overflow:hidden;min-height:420px;touch-action:none;user-select:none}
 .mapbox svg{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
 .mapbox svg.drag{cursor:grabbing}
 .com{fill:var(--map);stroke:var(--mapl);stroke-width:.4;vector-effect:non-scaling-stroke;cursor:pointer}
@@ -312,9 +313,9 @@ main>section{flex:1;min-height:0}
 .com.fd.hdf{fill:light-dark(#DCEFC9,#22301A);stroke-opacity:.9}
 .com:hover{fill:light-dark(#D8EFC4,#2C3A22);stroke:light-dark(#3E8A10,var(--neon));stroke-width:1.4}
 .com.sel{fill:light-dark(#CDEFB0,#34481F);stroke:var(--neon);stroke-width:1.6}
-.dep{fill:none;stroke:var(--depl);stroke-width:.45;vector-effect:non-scaling-stroke;pointer-events:none;filter:drop-shadow(0 0 1px color-mix(in srgb,var(--neon) 55%,transparent))}
-:root[data-theme=light] .dep,.lt .dep{filter:none;stroke-width:.8}
-@media (prefers-color-scheme:light){:root:not([data-theme=dark]) .dep{filter:none;stroke-width:.8}}
+.dep{fill:none;stroke:var(--depl);stroke-width:.7;vector-effect:non-scaling-stroke;pointer-events:none;filter:drop-shadow(0 0 1px color-mix(in srgb,var(--neon) 55%,transparent))}
+:root[data-theme=light] .dep,.lt .dep{filter:none;stroke-width:1.3}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]) .dep{filter:none;stroke-width:1.3}}
 .pin{cursor:pointer;transition:transform .2s}
 .uchips{position:absolute;left:12px;top:12px;z-index:3;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 70px)}
 .uchips[hidden]{display:none}
@@ -371,6 +372,11 @@ main>section{flex:1;min-height:0}
 .card{all:unset;display:grid;grid-template-rows:2.6em 1.4em 1.6em 1.5em;align-content:start;flex:none;height:128px;box-sizing:border-box;width:100%;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:var(--pan);position:relative;overflow:hidden}
 .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c);box-shadow:0 0 8px var(--c)}
 .card:hover{background:var(--soft)}
+/* rendu plus fin (inspiré de Facilitation) : cartes teintées de la couleur de l'étape, filet fin, ombre douce */
+.card{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 5%,var(--pan)),color-mix(in srgb,var(--c) 13%,var(--pan)));border-color:color-mix(in srgb,var(--c) 38%,var(--line));box-shadow:0 1px 2px #0000000d,0 10px 22px -18px color-mix(in srgb,var(--c) 70%,#000)}
+.card:hover{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 9%,var(--pan)),color-mix(in srgb,var(--c) 20%,var(--pan)));box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent),0 6px 18px -8px color-mix(in srgb,var(--c) 60%,transparent)}
+.chw.on .chev{color:var(--ink);font-weight:400;background:linear-gradient(0deg,var(--c) 0 2px,transparent 2px),linear-gradient(180deg,color-mix(in srgb,var(--c) 16%,var(--pan)),color-mix(in srgb,var(--c) 30%,var(--pan)))}
+.chw.on .chev .cn,.chw.on .chev b{color:var(--ink)}
 .card b{font-weight:400;font-size:14px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .card .m{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:center}
 .card .r{display:flex;gap:10px;align-items:center;white-space:nowrap;overflow:hidden}
@@ -379,11 +385,46 @@ main>section{flex:1;min-height:0}
 .card:focus-visible{outline:2px solid var(--blue)}
 @media (max-width:1100px){.mapgrid,.mapgrid.open{grid-template-columns:1fr;height:auto}.mapbox{height:62vh}.list{max-height:60vh}}
 </style>
+<style>
+#gsh path{fill:light-dark(#FFFFFF,#202328);stroke:light-dark(#FFFFFF,#202328);stroke-width:30}
+#gsh{filter:drop-shadow(0 14px 22px rgba(0,0,0,.6))}
+:root[data-theme=light] #gsh{filter:drop-shadow(0 18px 22px rgba(30,40,60,.28)) drop-shadow(0 2px 3px rgba(30,40,60,.18))}
+:root[data-theme=light] .pan{box-shadow:0 1px 2px #0000000f,0 18px 38px -26px #0000008c}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]) #gsh{filter:drop-shadow(0 18px 22px rgba(30,40,60,.28)) drop-shadow(0 2px 3px rgba(30,40,60,.18))}:root:not([data-theme=dark]) .pan{box-shadow:0 1px 2px #0000000f,0 18px 38px -26px #0000008c}}
+/* compteur territorial (à gauche de la carte) */
+.terr{overflow:auto;padding:16px 18px;min-height:0;display:flex;flex-direction:column}
+.terr h3{margin:0 0 4px;font:300 23px Outfit,sans-serif;letter-spacing:.01em}
+.terr .tsum{font-size:14px;color:var(--mute);margin:0 0 14px;line-height:1.5}
+.terr .tlate{all:unset;cursor:pointer;color:var(--red);white-space:nowrap}.terr .tlate:hover{text-decoration:underline}
+.terr .tlate[aria-pressed=true]{background:var(--reds);border-radius:6px;padding:0 6px}
+.terr table{width:100%;border-collapse:collapse;font-size:14px}
+.terr th{font:400 12px 'Source Sans 3',sans-serif;color:var(--mute);text-align:right;padding:0 0 8px;border-bottom:1px solid var(--line2)}
+.terr th:first-child,.terr td:first-child{text-align:left}
+.terr td{padding:9px 0;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+.terr td.l{color:var(--red)}.terr td.z{color:var(--mute)}
+.terr tbody tr{cursor:pointer}.terr tbody tr:hover td,.terr tbody tr.hov td{background:color-mix(in srgb,var(--neon) 10%,transparent)}
+.terr tbody tr.on td{background:color-mix(in srgb,var(--neon) 18%,transparent);font-weight:500}
+.terr td:first-child{padding-left:6px;border-radius:6px 0 0 6px}.terr td:last-child{padding-right:6px;border-radius:0 6px 6px 0}
+.terr .thint{margin-top:auto;padding-top:14px;font-size:13px;color:var(--mute);line-height:1.45}
+/* éclairage au survol : département et commune */
+.dep{fill:transparent;transition:fill .18s,stroke-width .18s}
+.dep.hov{fill:color-mix(in srgb,var(--neon) 9%,transparent);stroke:var(--neon)!important;stroke-width:2!important;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--neon) 70%,transparent))!important}
+.com.hov{fill:light-dark(#CDEFB0,#34481F)}
+.dlab{font:300 1px Outfit,sans-serif;fill:var(--mute);text-anchor:middle;pointer-events:none;letter-spacing:.04em;opacity:.85;transition:fill .18s}
+.dlab.hov{fill:var(--ink);opacity:1}
+svg.zm .dlab{display:none}
+/* étiquettes en bordure de carte, reliées à leur épingle */
+.elab text{font-family:'Source Sans 3',sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--pan);stroke-linejoin:round}
+.elab.hi text{font-weight:600}
+.row.hov{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 15%,var(--pan)),color-mix(in srgb,var(--c) 26%,var(--pan)))}
+@media (max-width:1100px){.terr{display:block}.terr .thint{display:none}}
+</style>
 <section id="v-carte">
  <div class="mapgrid" id="mapgrid">
   <aside class="pan bub" id="bub" hidden></aside>
+  <aside class="pan terr" id="terr" aria-label="Compteur territorial"></aside>
   <div class="mapbox" id="mapbox">
-   <svg id="svg" aria-label="Carte des Hauts-de-France"><defs><linearGradient id="pg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".45" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient><filter id="ugs"><feColorMatrix type="saturate" values="0"/></filter></defs><g id="gcom"></g><g id="gdep"></g><g id="gpin"></g></svg>
+   <svg id="svg" aria-label="Carte des Hauts-de-France"><defs><linearGradient id="pg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".45" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient><filter id="ugs"><feColorMatrix type="saturate" values="0"/></filter></defs><g id="gsh"></g><g id="gcom"></g><g id="gdep"></g><g id="gpin"></g></svg>
    <div class="zoom"><button id="zin" aria-label="Zoomer">+</button><button id="zout" aria-label="Dézoomer">−</button><button id="zfit" aria-label="Recentrer">⤢</button></div>
    <div class="uchips" id="uchips" hidden aria-label="Filtrer par usage réel"></div>
    <div class="mleg" id="mleg"></div>
@@ -621,7 +662,7 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<script>window.BUILD='20261228145804';
+<script>window.BUILD='20261230164121';
 // Mises à jour : on vérifie au chargement, puis toutes les minutes et à chaque retour sur la fenêtre.
 // Nouvelle version : rechargement automatique, sauf si une saisie est en cours (un bandeau propose alors de recharger).
 (function(){let vu='';
@@ -635,10 +676,10 @@ tr.closed td{color:var(--mute)}
 })();
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261228145804"></script>
-<script src="donnees.js?v=20261228145804"></script>
-<script src="prestataires.js?v=20261228145804"></script>
-<script src="editorial.js?v=20261228145804"></script>
+<script src="config.js?v=20261230164121"></script>
+<script src="donnees.js?v=20261230164121"></script>
+<script src="prestataires.js?v=20261230164121"></script>
+<script src="editorial.js?v=20261230164121"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -997,10 +1038,34 @@ const UPIN='M0 0C-2-6-11-11-11-21a11 11 0 1 1 22 0c0 10-9 15-11 21z';
 function upin(r,s,hi,big){const u=UI[UK(r)],c=u.c,z=hi?1.45:1;return '<g class="pin upin" data-i="'+r.i+'" transform="translate('+PX(r)+' '+PY(r)+') scale('+(s*z*1.1).toFixed(3)+')" style="filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.35))'+(hi?' drop-shadow(0 0 6px '+c+')':'')+'"><path d="'+UPIN+'" fill="'+c+'" stroke="'+(hi?'var(--ink)':'rgba(255,255,255,.95)')+'" stroke-width="'+(hi?2:1.3)+'"/><circle cx="0" cy="-21" r="8.7" fill="#fff"/><image href="logo-clair.png" x="-7.7" y="-26.6" width="15.4" height="11.2" opacity="'+u.o+'"'+(u.g?' filter="url(#ugs)"':'')+'/>'+((big||hi)?'<text x="13" y="-18" font-size="11" font-family="Source Sans 3,sans-serif" font-weight="400" fill="var(--ink)" style="paint-order:stroke;stroke:var(--pan);stroke-width:3.5px">'+esc(r.t.split(/ [–-] /)[0])+'</text>':'')+'</g>'}
 let GEO='hdf',GF=null;const PX=r=>GEO==='fr'?r.fx:r.x,PY=r=>GEO==='fr'?r.fy:r.yy;
 const HDFD=new Set(['02','59','60','62','80']);
-function buildFr(){$('#gcom').innerHTML=Object.entries(GF.deps).map(([c,d])=>'<path class="com fd'+(HDFD.has(c)?' hdf':'')+'" data-d="'+c+'" d="'+d+'"/>').join('');$('#gdep').innerHTML='';HAS=''}
+function buildFr(){$('#gsh').innerHTML='';$('#gcom').innerHTML=Object.entries(GF.deps).map(([c,d])=>'<path class="com fd'+(HDFD.has(c)?' hdf':'')+'" data-d="'+c+'" d="'+d+'"/>').join('');$('#gdep').innerHTML='';HAS=''}
 function setGeo(g){if(g===GEO&&VB)return;GEO=g;closeBub();if(g==='fr'){buildFr();VB0=[GF.x0-30,GF.y0-30,GF.w+60,GF.h+60]}else{buildBase();HAS='';paintCom();const W=G.w*G.k,H=G.h*G.k;VB0=[-W*.03,-H*.03,W*1.06,H*1.06]}VB=[...VB0];setVB()}
 let HAS='';function paintCom(){if(GEO==='fr')return;const h=[...new Set(visMap().map(r=>r.cc).filter(Boolean))].sort();const k=h.join();if(k===HAS)return;HAS=k;const S=new Set(h);$$('#gcom path').forEach(p=>p.classList.toggle('has',S.has(p.dataset.c)))}
-function buildBase(){$('#gcom').innerHTML=Object.entries(G.com).map(([c,a])=>'<path class="com" data-c="'+c+'" d="'+a[1]+'"/>').join('');$('#gdep').innerHTML=Object.values(G.deps).map(p=>'<path class="dep" d="'+p+'"/>').join('')}
+const DN={'02':'Aisne','59':'Nord','60':'Oise','62':'Pas-de-Calais','80':'Somme'};let DC=null;
+function depGeo(){if(DC)return DC;DC={};for(const [c,a] of Object.entries(G.com)){const d=c.slice(0,2),o=DC[d]||(DC[d]={n:0,x:0,y:0,b:[1e9,1e9,-1e9,-1e9]});o.n++;o.x+=a[2];o.y+=a[3];o.b=[Math.min(o.b[0],a[2]),Math.min(o.b[1],a[3]),Math.max(o.b[2],a[2]),Math.max(o.b[3],a[3])]}for(const o of Object.values(DC)){o.x/=o.n;o.y/=o.n}return DC}
+function buildBase(){$('#gcom').innerHTML=Object.entries(G.com).map(([c,a])=>'<path class="com" data-c="'+c+'" d="'+a[1]+'"/>').join('');const C=depGeo(),fs=(G.w*G.k*.03).toFixed(0);$('#gsh').innerHTML=Object.values(G.deps).map(p=>'<path d="'+p+'"/>').join('');
+ $('#gdep').innerHTML=Object.entries(G.deps).map(([d,p])=>'<path class="dep" data-d="'+d+'" d="'+p+'"/>').join('')+Object.entries(G.deps).map(([d])=>C[d]?'<text class="dlab" data-d="'+d+'" x="'+C[d].x.toFixed(0)+'" y="'+C[d].y.toFixed(0)+'" style="font-size:'+fs+'px">'+DN[d]+'</text>':'').join('')}
+/* éclairage : le territoire survolé (commune, département) ou celui de la fiche survolée */
+let HCOM='',HDEP='';
+function light(){if(GEO==='fr'||!G)return;const r=HOV!=null&&D.find(x=>x.i===HOV);const c=HCOM||(r&&r.cc)||'';const d=HDEP||(c?c.slice(0,2):r?DEP(r):'');
+ $$('#gdep .dep,#gdep .dlab').forEach(p=>p.classList.toggle('hov',p.dataset.d===d));$$('#terr tbody tr').forEach(t=>t.classList.toggle('hov',t.dataset.d===d));
+ const o=$('#gcom path.hov');if(o&&o.dataset.c!==c)o.classList.remove('hov');if(c){const q=$('#gcom path[data-c="'+c+'"]');if(q)q.classList.add('hov')}
+ $$('#list .row').forEach(x=>x.classList.toggle('hov',+x.dataset.i===HOV))}
+/* compteur territorial : fiches par département, relances en retard */
+function drawTerr(){const el=$('#terr');if(!el)return;const ins=MM==='ins';const pool=ins?base(['st','dp']).filter(INST):base('dp');const v=visMap();
+ const late=ins?[]:v.filter(r=>r.rs==='late'),car=ins?v.filter(r=>isT(r)&&CAR.includes(UK(r))):[];const on=F.rl.size===1&&F.rl.has('late');
+ const ds=['59','62','80','02','60'],hr=pool.filter(r=>!ds.includes(DEP(r)));
+ const ln=(d,l,L)=>{const n=L.length,x=ins?L.filter(r=>isT(r)&&CAR.includes(UK(r))).length:L.filter(r=>r.rs==='late').length,e=L.reduce((a,r)=>a+(+r.ne||0),0);return '<tr data-d="'+d+'" class="'+(F.dp.size===1&&F.dp.has(d)?'on':'')+'"><td>'+l+'</td><td'+(n?'':' class="z"')+'>'+n+'</td><td'+(e?'':' class="z"')+'>'+e+'</td><td class="'+(x?'l':'z')+'">'+x+'</td></tr>'};
+ el.innerHTML='<h3>Hauts-de-France</h3><p class="tsum">'+v.length+(ins?' installation':' fiche')+(v.length>1?'s':'')+(ins?(car.length?', <span style="color:var(--red)">'+car.length+' en carence d\'usage</span>':''):(late.length||on?', <button class="tlate" aria-pressed="'+on+'" title="'+(on?'Retirer le filtre':'Ne montrer que les fiches à relancer')+'">'+late.length+' à relancer</button>':''))+'</p>'+
+  '<table><thead><tr><th>Département</th><th>'+(ins?'Install.':'Fiches')+'</th><th>Écrans</th><th>'+(ins?'Carence':'Relance')+'</th></tr></thead><tbody>'+ds.map(d=>ln(d,DN[d],pool.filter(r=>DEP(r)===d))).join('')+(hr.length?ln('HR','Hors région',hr):'')+'</tbody></table>'+
+  '<p class="thint">Survolez un département pour l\'éclairer, cliquez pour le cadrer et filtrer.'+(ins?'':' Le chiffre rouge ouvre les fiches à relancer.')+'</p>'}
+$('#terr').addEventListener('click',e=>{if(e.target.closest('.tlate')){const on=F.rl.size===1&&F.rl.has('late');F.rl=on?new Set():new Set(['late']);render();return}
+ const t=e.target.closest('tbody tr');if(!t)return;const d=t.dataset.d;
+ if(d==='HR'){F.dp=new Set();render();return}
+ const was=F.dp.size===1&&F.dp.has(d);F.dp=was?new Set():new Set([d]);closeBub();render();
+ if(GEO!=='fr'&&VB0){if(was)animTo([...VB0]);else{const b=depGeo()[d].b,m=(b[2]-b[0])*.12+300,w=b[2]-b[0]+2*m,h=b[3]-b[1]+2*m,R=svg.getBoundingClientRect(),k=Math.max(w/R.width,h/R.height),W=R.width*k,H=R.height*k;animTo([(b[0]+b[2]-W)/2,(b[1]+b[3]-H)/2,W,H])}}});
+$('#terr').addEventListener('pointerover',e=>{const t=e.target.closest('tbody tr');const d=t&&t.dataset.d!=='HR'?t.dataset.d:'';if(d!==HDEP){HDEP=d;light()}});
+$('#terr').addEventListener('pointerleave',()=>{HDEP='';light()});
 function scale(){const b=svg.getBoundingClientRect();return Math.max(VB[2]/b.width,VB[3]/b.height)}
 /* lieux de diffusion de la fiche sélectionnée : un point par adresse (= un canal de diffusion), relié à l'épingle de la fiche */
 const LX=l=>GEO==='fr'?l.fx:l.x,LY=l=>GEO==='fr'?l.fy:l.yy;
@@ -1009,10 +1074,21 @@ function lieuxSvg(s){const r=SEL!=null&&D.find(x=>x.i===SEL);if(!r||!r.lieux||!r
  L.map((l,k)=>'<g class="lieu" data-k="'+k+'" transform="translate('+LX(l)+' '+LY(l)+') scale('+(s*.75).toFixed(3)+')" style="filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.35))"><circle r="11" fill="'+(l.actif?'var(--neon)':'var(--mute)')+'" stroke="#fff" stroke-width="1.6"/><text y="4.5" text-anchor="middle" font-size="13" font-weight="600" font-family="Source Sans 3,sans-serif" fill="#fff">'+(l.ne||'')+'</text></g>').join('')+'</g>'}
 const lieuTxt=l=>l.n+' · '+[l.a,l.cp,l.c].filter(Boolean).join(' ')+(l.ne?' · '+l.ne+' écran'+(l.ne>1?'s':''):'')+(l.rm&&!/^géoloc/.test(l.rm)?' · '+l.rm.replace(/\s*;?\s*géoloc BAN.*$/,''):'');
 function drawPins(){if(!G||!VB)return;const s=scale();if(!isFinite(s)||!s)return;const v=visMap().filter(r=>PX(r)!=null).sort((a,b)=>PY(a)-PY(b));const big=VB[2]<VB0[2]*.35;
+ svg.classList.toggle('zm',big);
+ const inV=r=>PX(r)>=VB[0]&&PX(r)<=VB[0]+VB[2]&&PY(r)>=VB[1]&&PY(r)<=VB[1]+VB[3];const EL=GEO!=='fr'?v.filter(inV):[];const EV=EL.length&&EL.length<=14?EL:[];const ES=new Set(EV.map(r=>r.i));
  const top=v.filter(r=>r.i===SEL||r.i===HOV);const list=[...v.filter(r=>!top.includes(r)),...top];
  $('#gpin').innerHTML=lieuxSvg(s)+list.map(r=>{const ins=MM==='ins',hi=r.i===SEL||r.i===HOV;if(ins&&isT(r))return upin(r,s,hi,big);const z=hi?1.5:1,late=!ins&&r.rs==='late',pc=ins?(r.p==='Inscription'?'var(--s2)':'var(--s4)'):col(r.s);
-  return '<g class="pin" data-i="'+r.i+'" transform="translate('+PX(r)+' '+PY(r)+') scale('+(s*z*.75).toFixed(3)+')" style="filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.35))'+(hi?' drop-shadow(0 0 5px '+pc+')':'')+'"><path d="'+PIN+'" fill="'+pc+'" stroke="'+(hi?'var(--ink)':'rgba(255,255,255,.9)')+'" stroke-width="'+(hi?1.8:1.1)+'"/><path d="'+PIN+'" fill="url(#pg)"/>'+(late?'<circle cx="5" cy="-19" r="3.2" fill="var(--red)" stroke="#fff" stroke-width="1"/>':'')+((big||hi)?'<text x="9" y="-11" font-size="13" font-family="Source Sans 3,sans-serif" font-weight="400" fill="var(--ink)" style="paint-order:stroke;stroke:var(--pan);stroke-width:3.5px">'+esc(r.t.split(/ [–-] /)[0])+'</text>':'')+'</g>'}).join('');
+  return '<g class="pin" data-i="'+r.i+'" transform="translate('+PX(r)+' '+PY(r)+') scale('+(s*z*.75).toFixed(3)+')" style="filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.35))'+(hi?' drop-shadow(0 0 5px '+pc+')':'')+'"><path d="'+PIN+'" fill="'+pc+'" stroke="'+(hi?'var(--ink)':'rgba(255,255,255,.9)')+'" stroke-width="'+(hi?1.8:1.1)+'"/><path d="'+PIN+'" fill="url(#pg)"/>'+(late?'<circle cx="5" cy="-19" r="3.2" fill="var(--red)" stroke="#fff" stroke-width="1"/>':'')+((big||hi)&&!ES.has(r.i)?'<text x="9" y="-11" font-size="13" font-family="Source Sans 3,sans-serif" font-weight="400" fill="var(--ink)" style="paint-order:stroke;stroke:var(--pan);stroke-width:3.5px">'+esc(r.t.split(/ [–-] /)[0])+'</text>':'')+'</g>'}).join('')+edgeLabels(EV,s);
+ light();
  const off=visMap().filter(r=>PX(r)==null).length;$('#mleg').textContent=(MM==='ins'?'Logo VPS = Terminé, coloré par usage réel (vert actif → orange → rouge → gris sans compte, logo pâli) · autres installations : bleu Financé, vert Inscription'+(()=>{const k=D.map(r=>r.uk).filter(Boolean).sort().pop();return k?' · contrôle du '+fr(k):''})():(GEO==='fr'?'France entière, affichée car « Hors Région » est sélectionné · Hauts-de-France en surbrillance':'Épingle colorée par étape · pastille rouge : relance en retard · survol d\'une commune : nom et fiches'))+(off?' · '+off+' fiche'+(off>1?'s':'')+(GEO==='fr'?' sans localisation':' hors carte (hors région ou sans commune)'):'')}
+/* étiquettes en bordure : quand peu de fiches sont visibles, leur nom est posé au bord de la carte et relié à l'épingle */
+function edgeLabels(L,s){if(!L.length)return '';const R=svg.getBoundingClientRect(),vw=R.width*s,vh=R.height*s,X0=VB[0]+VB[2]/2-vw/2,Y0=VB[1]+VB[3]/2-vh/2,mid=VB[0]+VB[2]/2,g=19*s,fs=12.5*s,top0=Y0+58*s,bot=Y0+vh-16*s,out=[];
+ for(const left of [true,false]){const A=L.filter(r=>(PX(r)<mid)===left).sort((a,b)=>PY(a)-PY(b)).map(r=>({r,y:Math.min(bot,Math.max(top0,PY(r)-6*s))}));
+  for(let i=1;i<A.length;i++)A[i].y=Math.max(A[i].y,A[i-1].y+g);for(let i=A.length-1;i>=0;i--){const lim=i===A.length-1?bot:A[i+1].y-g;if(A[i].y>lim)A[i].y=lim}
+  for(const a of A){const r=a.r,nm=r.t.split(/ [–-] /)[0],t=nm.length>30?nm.slice(0,29)+'…':nm,w=t.length*fs*.5,hi=r.i===SEL||r.i===HOV,c=MM==='ins'?(isT(r)?UC(r):r.p==='Inscription'?'var(--s2)':'var(--s4)'):col(r.s);
+   const x0=left?X0+16*s:X0+vw-64*s,xe=left?x0+w+6*s:x0-w-6*s,px=PX(r),py=PY(r)-9*s,xk=left?Math.max(xe,px-26*s):Math.min(xe,px+26*s);
+   out.push('<g class="pin elab'+(hi?' hi':'')+'" data-i="'+r.i+'"><polyline points="'+xe.toFixed(1)+','+a.y.toFixed(1)+' '+xk.toFixed(1)+','+a.y.toFixed(1)+' '+px.toFixed(1)+','+py.toFixed(1)+'" fill="none" stroke="'+c+'" stroke-width="'+((hi?2:1.1)*s).toFixed(2)+'" opacity="'+(hi?1:.6)+'"/><text x="'+x0.toFixed(1)+'" y="'+(a.y+4*s).toFixed(1)+'" text-anchor="'+(left?'start':'end')+'" font-size="'+fs.toFixed(1)+'" style="stroke-width:'+(3.5*s).toFixed(2)+'px">'+esc(t)+'</text></g>')}}
+ return '<g class="elabs">'+out.join('')+'</g>'}
 function setVB(){svg.setAttribute('viewBox',VB.map(x=>x.toFixed(1)).join(' '));drawPins()}
 function animTo(T){cancelAnimationFrame(ANIM);if(RM){VB=T;setVB();return}const A=[...VB],t0=performance.now(),D0=480;
  const step=t=>{const k=Math.min(1,(t-t0)/D0),e=1-Math.pow(1-k,3);VB=A.map((a,i)=>a+(T[i]-a)*e);svg.setAttribute('viewBox',VB.join(' '));if(k<1)ANIM=requestAnimationFrame(step);else drawPins()};ANIM=requestAnimationFrame(step)}
@@ -1037,7 +1113,9 @@ svg.addEventListener('pointerup',e=>{const d=drag;drag=null;svg.classList.remove
  else if(com){$$('.com.sel').forEach(p=>p.classList.remove('sel'));com.classList.add('sel');const v=visMap().filter(r=>r.cc===com.dataset.c);if(v.length){SEL=v[0].i;markSel();openBub()}else closeBub()}
  else{closeBub();$$('.com.sel').forEach(p=>p.classList.remove('sel'))}});
 svg.addEventListener('dblclick',e=>{const pin=e.target.closest('.pin');if(pin)openFiche(pin.dataset.i)});
-svg.addEventListener('pointerleave',()=>tip.hidden=true);
+svg.addEventListener('pointerleave',()=>{tip.hidden=true;HCOM='';if(HOV!=null){HOV=null;drawPins()}else light()});
+svg.addEventListener('pointerover',e=>{if(drag&&drag.moved)return;const pin=e.target.closest('.pin'),com=e.target.closest('.com');const h=pin?+pin.dataset.i:null,c=!pin&&com&&com.dataset.c?com.dataset.c:'';
+ if(h!==HOV){HOV=h;HCOM=c;drawPins()}else if(c!==HCOM){HCOM=c;light()}});
 $('#zin').onclick=()=>zoom(1/1.5);$('#zout').onclick=()=>zoom(1.5);$('#zfit').onclick=()=>{closeBub();animTo([...VB0])};
 const lieuxSec=r=>r.lieux&&r.lieux.length?'<div class="sec"><h4>Lieux de diffusion <span class="mute" style="font-size:13px">'+r.lieux.length+' lieu'+(r.lieux.length>1?'x':'')+' · '+r.lieux.reduce((a,l)=>a+(+l.ne||0),0)+' écrans</span></h4><div style="font-size:13px;display:grid;gap:3px">'+r.lieux.map(l=>'<div'+(l.actif?'':' class="mute"')+'><b style="font-weight:600">'+esc(l.c)+'</b> · '+esc(l.n)+' <span class="mute">'+esc(l.a)+(l.ne?' · '+l.ne:'')+'</span></div>').join('')+'</div></div>':'';
 function openBub(){const r=D.find(x=>x.i===SEL);if(!r){closeBub();return}
@@ -1217,7 +1295,7 @@ let AXE='acc',LASTACC='';
 addEventListener('hashchange',route);
 
 function render(){if(!D.length)return;const v=vis();drawPipe();drawFilters();if(CUR==='indic')drawIndic();
- if(CUR==='carte'){drawUchips();drawList(visMap());if(VB)paintCom();box.classList.toggle('ins',MM==='ins');const want=MM==='acc'&&F.st.has('Hors Région')?'fr':'hdf';
+ if(CUR==='carte'){drawUchips();drawList(visMap());drawTerr();if(VB)paintCom();box.classList.toggle('ins',MM==='ins');const want=MM==='acc'&&F.st.has('Hors Région')?'fr':'hdf';
  if(want==='fr'&&!GF){fetch('france.json').then(r=>r.json()).then(j=>{GF=j;render()}).catch(()=>{});if(!VB&&G)setGeo('hdf');else drawPins()}
  else if(G&&(!VB||want!==GEO))setGeo(want);else drawPins()}
  if(CUR==='tableau')drawTable(v);if(CUR==='kanban')drawKanban(v);if(CUR==='fiche')drawFiche();if(CUR==='presta')PRESTA.afficher();if(CUR==='edito')EDITO.afficher()}
