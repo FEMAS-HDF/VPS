@@ -17,8 +17,7 @@
   --glass:light-dark(linear-gradient(180deg,#FFFFFF,#F6F7F9),linear-gradient(180deg,#292C33,#212429));
   --fil:color-mix(in srgb,var(--ink) 22%,var(--line));
 }
-body{grid-template-rows:auto minmax(0,1fr);font:400 13.5px/1.42 "Source Sans 3",system-ui,sans-serif}
-b{font-weight:400}
+body{grid-template-rows:auto minmax(0,1fr)}
 
 /* ---------- en-tête ---------- */
 .top{min-height:54px;padding:0 20px;gap:6px 22px;align-items:center;flex-wrap:nowrap;border-bottom:1px solid var(--line);
@@ -105,14 +104,7 @@ main{padding:0 22px 22px}
 .side{padding:10px;grid-template-rows:auto minmax(0,1fr)}
 .lhead{padding:4px 4px 8px}
 #ltitle{font:300 21px Outfit,system-ui,sans-serif}
-.list{display:block!important;padding:2px}
-.row{width:100%;box-sizing:border-box;margin-bottom:8px;padding:10px 13px!important;border-radius:12px;border:1px solid color-mix(in srgb,var(--c) 30%,var(--line))!important;
-  background:radial-gradient(95% 150% at 0% 40%,color-mix(in srgb,var(--c) 22%,transparent) 0%,color-mix(in srgb,var(--c) 6%,transparent) 48%,transparent 78%),var(--glass)!important;
-  box-shadow:0 0 12px -2px color-mix(in srgb,var(--c) 28%,transparent)!important;transition:box-shadow .15s,border-color .15s}
-.row:hover,.row.sel,.row.hov{border-color:color-mix(in srgb,var(--c) 75%,transparent)!important;box-shadow:0 0 20px color-mix(in srgb,var(--c) 48%,transparent)!important}
-.row .n{font:400 14px Outfit,system-ui,sans-serif}
-.row small{font-size:12.5px;color:var(--mute)}
-.row .st{font-size:12.5px}
+
 /* bloc central : la carte */
 .mapbox{border:1px solid var(--line);border-radius:14px;
   background:light-dark(radial-gradient(110% 90% at 35% 20%,#FFFFFF 0%,#EFF1F4 58%,#E1E4E9 100%),radial-gradient(110% 95% at 35% 15%,#33373F 0%,#25282E 55%,#1C1E23 100%))!important}
