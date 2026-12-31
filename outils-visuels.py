@@ -3,7 +3,7 @@ from PIL import Image, ImageDraw, ImageFilter
 import math, os
 S = 3                     # sur-échantillonnage pour des bords nets
 W, H = 600, 420
-ARD, ARD2, GR, GR2, CL, BL, VE, RO = (47,59,76), (74,88,108), (138,148,163), (196,203,213), (233,236,241), (255,255,255), (147,192,31), (190,70,60)
+ARD, ARD2, GR, GR2, CL, BL, VE, RO = (47,59,76), (74,88,108), (138,148,163), (196,203,213), (233,236,241), (255,255,255), (94,122,158), (190,70,60)   # VE : accent unique (bleu ardoise), plus de vert : cohérent avec le logo monochrome des documents
 def toile(): return Image.new('RGBA', (W*S, H*S), (0,0,0,0))
 def ombre(im, boites, r=24, o=22, a=70):
     sh = Image.new('RGBA', im.size, (0,0,0,0)); d = ImageDraw.Draw(sh)
@@ -75,8 +75,8 @@ def brassage():
         x = 95 + i*55; rr(d, (x,140,x+36,176), 5, fill=(30,36,46)); rr(d, (x+10,140,x+26,150), 2, fill=GR)
         el(d, (x+14,190,x+22,198), fill=VE if i in (2,5) else GR)
     # cordon RJ45 qui sort
-    ln(d, [(223,176),(223,300),(300,350),(420,350)], fill=(91,140,201), width=10)
-    rr(d, (420,332,480,368), 6, fill=(91,140,201)); rr(d, (480,340,500,360), 3, fill=GR2)
+    ln(d, [(223,176),(223,300),(300,350),(420,350)], fill=(94,122,158), width=10)
+    rr(d, (420,332,480,368), 6, fill=(94,122,158)); rr(d, (480,340,500,360), 3, fill=GR2)
     fin(im, 'brassage')
 
 def prise():

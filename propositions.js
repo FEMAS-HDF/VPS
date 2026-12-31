@@ -110,7 +110,7 @@
     const carte = (role, k, kr, kt, km) => '<div class="c2 ct"><span class="mi">' + role + '</span>' + E(k, P[k], 'nm', 'Nom') + E(kr, P[kr], 'ro', 'Fonction') +
       '<div class="tl"><span>Tél.</span>' + E(kt, P[kt], 'in', '—') + '</div><div class="tl"><span>Mail</span>' + E(km, P[km], 'in', '—') + '</div></div>';
     return '<div class="feuille cr v27">' +
-      '<div class="v-tete"><img src="logo-clair.png" alt="VidéoPrev Santé"><span>COMPTE RENDU DE VISITE</span></div>' +
+      '<div class="v-tete"><img src="logo-doc.png" alt="VidéoPrev Santé"><span>COMPTE RENDU DE VISITE</span></div>' +
       '<div class="v-lib">PROJET AFFICHAGE DYNAMIQUE</div>' +
       '<div class="v-r1"><div class="c2 id">' + E('structure', P.structure, 'big', 'Structure') + '<div class="sous">' + E('type', P.type, 'in', 'type') + ' · FINESS ' + E('finess', P.finess, 'in', '—') + ' · ' + E('commune', P.commune, 'in', 'commune') + '</div></div>' +
       '<div class="c2 vis-b"><span class="mi">Visite sur site</span>' + E('date', frL(P.date), 'dt', 'jj/mm/aaaa') + E('intervenant', P.intervenant, 'iv') + '</div></div>' +
@@ -162,7 +162,7 @@
     const C = window.CRWORD || {}, M = materielDevis(P);
     const carte = (role, k1, ph1, k2, ph2, pre2) => '<div class="c2 ct"><span class="mi">' + role + '</span>' + E(k1, P[k1], 'nm', ph1) + '<div class="tl"><span>' + pre2 + '</span>' + E(k2, P[k2], 'in', ph2) + '</div></div>';
     return '<div class="feuille cert v27">' +
-      '<div class="v-tete"><img src="logo-clair.png" alt="VidéoPrev Santé"><span>CERTIFICAT DE CONFORMITÉ</span></div>' +
+      '<div class="v-tete"><img src="logo-doc.png" alt="VidéoPrev Santé"><span>CERTIFICAT DE CONFORMITÉ</span></div>' +
       '<div class="v-lib">PROJET AFFICHAGE DYNAMIQUE</div>' +
       '<p class="nb intro">Attestation garantissant la conformité technique des installations d’affichage dynamique soumises par voie de devis (« Aide au fonctionnement : information des usagers »), demandée par le chargé(e) de territoire.</p>' +
       '<div class="v-r1"><div class="c2 id">' + E('structure', P.structure, 'big', 'Structure') + '<div class="sous">FINESS ' + E('finess', P.finess, 'in', '—') + ' · ' + E('commune', P.commune, 'in', 'commune') + '</div></div>' +
@@ -508,7 +508,7 @@
     const b = await new Promise(ok => o.toBlob(ok, 'image/png'));
     return SIGN = { data: new Uint8Array(await b.arrayBuffer()), w, h, type: 'png' };
   }
-  async function logoVPS() { if (!LOGO) try { LOGO = await versImage(new Uint8Array(await (await fetch('logo-clair.png')).arrayBuffer())) } catch (_) { } return LOGO }
+  async function logoVPS() { if (!LOGO) try { LOGO = await versImage(new Uint8Array(await (await fetch('logo-doc.png')).arrayBuffer())) } catch (_) { } return LOGO }
 
   const nomFichier = (genre, o) => {
     const s = (o.structure || 'structure').toUpperCase().replace(/[\\/:*?"<>|#%&]/g, '').trim();

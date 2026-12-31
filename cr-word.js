@@ -105,13 +105,16 @@
   // Fond arrondi d'un encart : forme sans texte, derrière le tableau, ancrée dans le paragraphe qui précède la rangée.
   // Si un lecteur ne dessine pas la forme, seul l'arrondi disparaît : le contenu est dans le tableau.
   const fondArrondi = (xCm, wCm, hCm, q) => {
-    const i = ID++, fill = q.fill ? '<a:solidFill><a:srgbClr val="' + q.fill + '"/></a:solidFill>' : '<a:noFill/>';
-    const ln = q.bord ? '<a:ln w="9525"><a:solidFill><a:srgbClr val="' + q.bord + '"/></a:solidFill></a:ln>' : '<a:ln><a:noFill/></a:ln>';
+    const i = ID++, carte = hCm >= 1 && (q.fill === GRIS || q.fill === 'FFFFFF' || (!q.fill && q.bord));
+    const coul = carte ? 'FFFFFF' : q.fill, ombre = carte || hCm >= 0.6 && wCm >= 4;
+    const fill = coul ? '<a:solidFill><a:srgbClr val="' + coul + '"/></a:solidFill>' : '<a:noFill/>';
+    const ln = carte ? '<a:ln w="6350"><a:solidFill><a:srgbClr val="E3E8EF"/></a:solidFill></a:ln>' : q.bord ? '<a:ln w="9525"><a:solidFill><a:srgbClr val="' + q.bord + '"/></a:solidFill></a:ln>' : '<a:ln><a:noFill/></a:ln>';
+    const fx = ombre ? '<a:effectLst><a:outerShdw blurRad="' + (carte ? 63500 : 38100) + '" dist="' + (carte ? 19050 : 12700) + '" dir="5400000" algn="t" rotWithShape="0"><a:srgbClr val="1F2933"><a:alpha val="' + (carte ? 16000 : 12000) + '"/></a:srgbClr></a:outerShdw></a:effectLst>' : '';
     return '<w:r><mc:AlternateContent><mc:Choice Requires="wps"><w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="' + (100 + i) + '" behindDoc="1" locked="1" layoutInCell="1" allowOverlap="1">' +
       '<wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="column"><wp:posOffset>' + cm(xCm) + '</wp:posOffset></wp:positionH><wp:positionV relativeFrom="paragraph"><wp:posOffset>' + cm(0.04) + '</wp:posOffset></wp:positionV>' +
       '<wp:extent cx="' + cm(wCm) + '" cy="' + cm(hCm) + '"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="' + i + '" name="Fond ' + i + '"/><wp:cNvGraphicFramePr/>' +
       '<a:graphic><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:wsp><wps:cNvSpPr/><wps:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + cm(wCm) + '" cy="' + cm(hCm) + '"/></a:xfrm>' +
-      '<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val ' + (q.rayon || 9000) + '"/></a:avLst></a:prstGeom>' + fill + ln + '</wps:spPr><wps:bodyPr/></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></mc:Choice></mc:AlternateContent></w:r>';
+      '<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val ' + (q.rayon || 9000) + '"/></a:avLst></a:prstGeom>' + fill + ln + fx + '</wps:spPr><wps:bodyPr/></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></mc:Choice></mc:AlternateContent></w:r>';
   };
   /* Encarts : contenu dans des cellules de tableau (affiché et modifiable partout), fond arrondi dessiné derrière.
      Utilisé dans une phrase (pastille), un encart devient du texte surligné de sa couleur. */
@@ -121,6 +124,16 @@
       return runs.replace(/<w:t xml:space="preserve">([^<]*)<\/w:t>/g, (m, t) => '<w:t xml:space="preserve">\u00a0' + t + '\u00a0</w:t>')
         .replace(/<\/w:rPr>/g, this.o.fill ? '<w:shd w:val="clear" w:color="auto" w:fill="' + this.o.fill + '"/></w:rPr>' : '</w:rPr>');
     } });
+  // Paragraphe de hauteur fixe pour une illustration (posée en bas, centrée) : les textes dessous s'alignent d'une carte à l'autre
+  const zoneImage = (img, hCm) => '<w:p><w:pPr><w:spacing w:before="0" w:after="80" w:line="' + tw(hCm) + '" w:lineRule="atLeast"/><w:jc w:val="center"/></w:pPr>' + img + '</w:p>';
+  const RETRAIT = 198; // 0,35 cm
+  // Texte courant (hors tableaux et hors rangées de photos) : retrait de 0,35 cm, le même que le texte des cartes et des barres de titre
+  const alignerHorsPhotos = xml => { let prof = 0; return xml.replace(/<w:tbl>|<\/w:tbl>|<w:p>[\s\S]*?<\/w:p>/g, m => {
+    if (m === '<w:tbl>') { prof++; return m } if (m === '</w:tbl>') { prof--; return m }
+    if (prof > 0 || m.includes('<pic:pic') || !m.includes('<w:pPr>')) return m;
+    if (/<w:ind w:left="(\d+)"/.test(m)) return m.replace(/<w:ind w:left="(\d+)"/, (x, v) => '<w:ind w:left="' + (+v + RETRAIT) + '"');
+    return m.replace(/(<w:spacing [^>]*\/>)/, '$1<w:ind w:left="' + RETRAIT + '"/>');
+  }) };
   const rangee = (encarts, o = {}) => {
     let E = encarts.map(e => typeof e === 'object' && e && e.encart ? e : encart(String(e || ''), 4, 0.6));
     const brut = E.reduce((a, e) => a + e.wCm, 0) + GAP * (E.length - 1), k = Math.min(1, LARGEUR / brut);
@@ -133,7 +146,7 @@
     let x = 0; const fonds = [];
     const cellules = E.map((e, i) => {
       if (i) x += GAP;
-      const q = e.o, mH = tw(q.margeH ?? 0.18), m = tw(q.marge ?? 0.3);
+      const q = e.o, mH = tw(q.margeH ?? 0.2), m = tw(q.marge ?? 0.35);
       if (q.fill || q.bord) fonds.push(fondArrondi(x, e.wCm, h, q));
       x += e.wCm;
       const tc = '<w:tc><w:tcPr><w:tcW w:w="' + tw(e.wCm) + '" w:type="dxa"/><w:tcBorders>' + nil + '</w:tcBorders>' +
@@ -190,7 +203,7 @@
     if (vig.length || sacem) {
       const avecSansFil = (o.vigil || []).includes('sansfil') && visuels['sans-fil'];
       // marqueur « ! » en pastille de la couleur principale, encart gris neutre (plus d'orange)
-      const pastille = () => encart(P(R('!', { b: true, z: 15, c: 'FFFFFF' }), { a: 0, jc: 'center' }), 0.45, 0.45, { fill: BLEU, rayon: 50000, v: 'ctr', marge: 0, margeH: 0 });
+      const pastille = () => R('!', { b: true, z: 22, c: BLEU });
       let c = vig.map(t => P(pastille() + R('   ' + t, { z: 19 }), { a: 70 })).join('');
       // en bas de l'encart, centrés : la signalétique « sans fil à éviter » puis l'info complémentaire
       if (avecSansFil) { const [w, h] = dims(visuels['sans-fil'], 6, 1.6); c += P(image(vis('sans-fil'), w, h), { b: 120, a: 40, jc: 'center' }) }
@@ -209,7 +222,7 @@
         const [w, h] = im ? dims(im, 2.9, 1.3) : [0, 0];
         const titreM = m.t + (m.taille ? ' ' + m.taille + '"' : '') + (m.variante ? ' ' + m.variante : ''), refM = m.ref || (m.refs && m.refs[m.taille || m.variante]) || 'Référence à préciser';
         const qte = m.n ? (m.u === 'h' ? '≈ ' + m.n + ' h' : '× ' + m.n) : '';
-        return encart((im ? P(image(vis(imgDe(m)), w, h), { a: 40, jc: 'center' }) : '') +
+        return encart((im ? zoneImage(image(vis(imgDe(m)), w, h), 1.4) : '') +
           P(R(titreM, { b: true, z: 15 }), { a: 0, jc: 'center' }) + P(R(qte, { b: true, z: 18, c: BLEU }), { a: 0, jc: 'center' }) + P(R(refM, { z: 13, b: true, c: ENCRE }), { a: 0, jc: 'center' }) +
           (m.d ? P(R(m.d, { z: 12, c: GRIS_TXT }), { a: 0, jc: 'center' }) : ''), 4.1, hRow, { fill: GRIS, v: im ? 't' : 'ctr', marge: 0.18, margeH: 0.14 });
       };
@@ -266,7 +279,7 @@
       });
     }
 
-    return assembler(corps, rel, medias, logo, 'COMPTE RENDU DE VISITE');
+    return assembler(alignerHorsPhotos(corps), rel, medias, logo, 'COMPTE RENDU DE VISITE');
   }
 
   /* ---------- assemblage commun (compte rendu, certificat) ---------- */
@@ -276,7 +289,7 @@
     const ns = 'xmlns:w="' + W + 'wordprocessingml/2006/main" xmlns:r="' + W + 'officeDocument/2006/relationships" xmlns:wp="' + W + 'drawingml/2006/wordprocessingDrawing" xmlns:a="' + W + 'drawingml/2006/main" xmlns:pic="' + W + 'drawingml/2006/picture" xmlns:mc="' + W + 'markup-compatibility/2006" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"';
     const ext = logo ? (logo.type === 'jpg' ? 'jpg' : 'png') : '';
     const entete = H + '<w:hdr ' + ns + '>' + P((logo ? (() => { const [w, h] = dims(logo, 1.15, 0.8); return image('rLogo', w, h) })() : '') +
-      '<w:r><w:tab/></w:r>' + R('\u00a0 PROJET AFFICHAGE DYNAMIQUE \u00a0', { b: true, z: 15, c: 'FFFFFF', esp: 20, fond: BLEU }) + '<w:r><w:tab/></w:r>' + R(titreTete, { b: true, z: 16, c: BLEU, esp: 20 }), { a: 0 }).replace('<w:pPr>', '<w:pPr><w:tabs><w:tab w:val="center" w:pos="4950"/><w:tab w:val="right" w:pos="9900"/></w:tabs><w:pBdr><w:bottom w:val="single" w:sz="4" w:space="6" w:color="D9DFE8"/></w:pBdr>') + '</w:hdr>';
+      '<w:r><w:tab/></w:r>' + R('PROJET AFFICHAGE DYNAMIQUE', { z: 15, c: GRIS_TXT, esp: 30 }) + '<w:r><w:tab/></w:r>' + R(titreTete, { b: true, z: 16, c: BLEU, esp: 20 }), { a: 0 }).replace('<w:pPr>', '<w:pPr><w:tabs><w:tab w:val="center" w:pos="4950"/><w:tab w:val="right" w:pos="9900"/></w:tabs><w:pBdr><w:bottom w:val="single" w:sz="4" w:space="6" w:color="D9DFE8"/></w:pBdr>') + '</w:hdr>';
     const pied = H + '<w:ftr ' + ns + '>' + P(R('VidéoPrev Santé · FEMAS Hauts-de-France', { z: 14, c: '9AA5B1' }) + '<w:r><w:tab/></w:r>' + R('page ', { z: 14, c: '9AA5B1' }) +
       '<w:r><w:rPr><w:sz w:val="14"/><w:color w:val="9AA5B1"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:sz w:val="14"/><w:color w:val="9AA5B1"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:rPr><w:sz w:val="14"/><w:color w:val="9AA5B1"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>', { a: 0 })
       .replace('<w:pPr>', '<w:pPr><w:tabs><w:tab w:val="right" w:pos="9900"/></w:tabs>') + '</w:ftr>';
@@ -330,7 +343,7 @@
     if (M.length) {
       const imgDe = m => m.k === 'vesa' ? 'vesa-' + (m.variante === 'fixe' ? 'fixe' : 'articule') : m.img;
       const carteM = (m, h) => { const im = imgDe(m) && visuels[imgDe(m)], [w, hh] = im ? dims(im, 3.0, 1.25) : [0, 0];
-        return encart((im ? P(image(vis(imgDe(m)), w, hh), { a: 40, jc: 'center' }) : '') + P(R((m.u === 'h' ? '≈ ' + m.n + ' h  ' : '× ' + m.n + '  ') + m.t + (m.taille ? ' ' + m.taille + '"' : '') + (m.variante ? ' ' + m.variante : ''), { b: true, z: 16 }), { a: 10, jc: 'center' }) +
+        return encart((im ? zoneImage(image(vis(imgDe(m)), w, hh), 1.35) : '') + P(R((m.u === 'h' ? '≈ ' + m.n + ' h  ' : '× ' + m.n + '  ') + m.t + (m.taille ? ' ' + m.taille + '"' : '') + (m.variante ? ' ' + m.variante : ''), { b: true, z: 16 }), { a: 10, jc: 'center' }) +
           P(R(m.ref || 'Référence à préciser', { z: 14, c: GRIS_TXT }), { a: 0, jc: 'center' }), 4.2, h, { fill: GRIS, v: 't', marge: 0.2 }) };
       for (let i = 0; i < M.length; i += 4) corps += rangee(M.slice(i, i + 4).map(m => carteM(m, 3.0)), { a: 60 });
     }
@@ -359,7 +372,7 @@
       '<w:tr><w:trPr><w:trHeight w:val="' + tw(0.15) + '" w:hRule="exact"/></w:trPr>' + [9.4, 4, 4].map(w => '<w:tc><w:tcPr><w:tcW w:w="' + tw(w) + '" w:type="dxa"/></w:tcPr>' + P('', { a: 0, keep: true }) + '</w:tc>').join('') + '</w:tr>' +
       etapes.map(ligneSuivi).join('') + '</w:tbl>';
     corps += P(R('Document à conserver dans les archives de la structure pour toute vérification ultérieure par l’ARS ou un autre organisme de contrôle.', { z: 14, c: '9AA5B1' }), { b: 120, a: 0 });
-    return assembler(corps, rel, medias, logo, 'CERTIFICAT DE CONFORMITÉ');
+    return assembler(alignerHorsPhotos(corps), rel, medias, logo, 'CERTIFICAT DE CONFORMITÉ');
   }
 
   window.CRWORD = { CATALOGUE, PETIT, VIGILANCES, TRAVAUX, EQUIP_DEFAUT, equipTexte, totaux, fabriquer, fabriquerCert, couleur(f, c) { BLEU = f; BLEU_CLAIR = c } };
