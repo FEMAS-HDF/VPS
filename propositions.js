@@ -72,6 +72,7 @@
       ht: r.dv !== '' && r.dv != null ? (Math.round(r.dv / 1.2 * 100) / 100).toFixed(2) : '', ttc: r.dv !== '' && r.dv != null ? String(r.dv) : '',
       delai: 'Installation à programmer avec le prestataire après accord du financement FIR.',
       appareils: ne ? ne + ' écran' + (ne > 1 ? 's' : '') + (L.length > 1 ? ' en multisite' : '') : '', referent: 'PREVOST Sébastien',
+      representant: '', adresse: [r.ad, [r.cp, r.c].filter(Boolean).join(' ')].filter(Boolean).join(', '), // charte d'engagement (page 2)
       materiel: []   // matériel du DEVIS validé (pas la recommandation du compte rendu) : [{k, taille|variante, n, ref}]
     };
   };
@@ -110,7 +111,7 @@
     const carte = (role, k, kr, kt, km) => '<div class="c2 ct"><span class="mi">' + role + '</span>' + E(k, P[k], 'nm', 'Nom') + E(kr, P[kr], 'ro', 'Fonction') +
       '<div class="tl"><span>Tél.</span>' + E(kt, P[kt], 'in', '—') + '</div><div class="tl"><span>Mail</span>' + E(km, P[km], 'in', '—') + '</div></div>';
     return '<div class="feuille cr v27">' +
-      '<div class="v-tete"><img src="logo-doc.png" alt="VidéoPrev Santé"><span>COMPTE RENDU DE VISITE</span></div>' +
+      '<div class="v-tete"><img src="logo-clair.png" alt="VidéoPrev Santé"><span>COMPTE RENDU DE VISITE</span></div>' +
       '<div class="v-lib">PROJET AFFICHAGE DYNAMIQUE</div>' +
       '<div class="v-r1"><div class="c2 id">' + E('structure', P.structure, 'big', 'Structure') + '<div class="sous">' + E('type', P.type, 'in', 'type') + ' · FINESS ' + E('finess', P.finess, 'in', '—') + ' · ' + E('commune', P.commune, 'in', 'commune') + '</div></div>' +
       '<div class="c2 vis-b"><span class="mi">Visite sur site</span>' + E('date', frL(P.date), 'dt', 'jj/mm/aaaa') + E('intervenant', P.intervenant, 'iv') + '</div></div>' +
@@ -162,7 +163,7 @@
     const C = window.CRWORD || {}, M = materielDevis(P);
     const carte = (role, k1, ph1, k2, ph2, pre2) => '<div class="c2 ct"><span class="mi">' + role + '</span>' + E(k1, P[k1], 'nm', ph1) + '<div class="tl"><span>' + pre2 + '</span>' + E(k2, P[k2], 'in', ph2) + '</div></div>';
     return '<div class="feuille cert v27">' +
-      '<div class="v-tete"><img src="logo-doc.png" alt="VidéoPrev Santé"><span>CERTIFICAT DE CONFORMITÉ</span></div>' +
+      '<div class="v-tete"><img src="logo-clair.png" alt="VidéoPrev Santé"><span>CERTIFICAT DE CONFORMITÉ</span></div>' +
       '<div class="v-lib">PROJET AFFICHAGE DYNAMIQUE</div>' +
       '<p class="nb intro">Attestation garantissant la conformité technique des installations d’affichage dynamique soumises par voie de devis (« Aide au fonctionnement : information des usagers »), demandée par le chargé(e) de territoire.</p>' +
       '<div class="v-r1"><div class="c2 id">' + E('structure', P.structure, 'big', 'Structure') + '<div class="sous">FINESS ' + E('finess', P.finess, 'in', '—') + ' · ' + E('commune', P.commune, 'in', 'commune') + '</div></div>' +
@@ -184,7 +185,11 @@
       '<div class="v-t">Validation de la conformité technique</div>' +
       '<p class="lig"><span class="mi">Nombre d’appareils</span> ' + E('appareils', P.appareils, 'in w', '—') + '</p>' +
       '<div class="v-r2 deux"><div class="c2 ct sg"><span class="mi">Référent technique FEMAS</span>' + E('referent', P.referent, 'nm', 'Nom') + '<span class="sgl">Signature</span></div><div class="c2 ct sg"><span class="mi">Engagement de la structure</span><span class="sgl">Nom</span><span class="sgl">Signature et date</span></div></div>' +
-      '<div class="v-t">Suivi et historique</div><div class="suivi-c">' + ['Validation du devis technique', 'Transmission à l’ARS', 'Signature de la charte d’engagement', 'Signature du CPOM', 'Installation réalisée'].map((t, k) => '<div class="' + (k ? '' : 'on') + '"><span>' + t + '</span><span>' + (k ? '…' : esc(frL(P.date))) + '</span></div>').join('') + '</div></div>';
+      '<div class="v-t">Suivi et historique</div><div class="suivi-c">' + ['Validation du devis technique', 'Transmission à l’ARS', 'Signature de la charte d’engagement', 'Signature du CPOM', 'Installation réalisée'].map((t, k) => '<div class="' + (k ? '' : 'on') + '"><span>' + t + '</span><span>' + (k ? '…' : esc(frL(P.date))) + '</span></div>').join('') + '</div>' +
+      // page 2 : charte d'engagement (logos VidéoPrev Santé et ARS)
+      '<div class="v-t">Page 2 · Charte d’utilisation des écrans de salle d’attente</div>' +
+      '<div class="c2 ctx"><div><span class="mi">Adresse</span>' + E('adresse', P.adresse, 'in w', 'adresse de la structure') + '</div><div><span class="mi">Représentant légal</span>' + E('representant', P.representant, 'in w', 'nom et qualité (ex. Dr X, gérant de la SISA)') + '</div></div>' +
+      '<p class="mute" style="font-size:12px;margin:6px 2px">La charte reprend la structure, l’adresse, le FINESS et le représentant ; le texte des engagements est fixe.</p></div>';
   };
 
   /* ---------- État par fiche et par document (gardé pendant la session) ---------- */
@@ -288,7 +293,7 @@
     const garder = () => { st.P = Object.assign(st.P, lire(el, genre)); st.le = Date.now(); st.sauve = 'local'; garderLocal(cle); planifierDistant(r, genre, cle); majEtat() };
     el.oninput = garder; el.onchange = garder;
     const ok = el.querySelector('.pr-ok'), occupe = (b, t) => { el.querySelectorAll('.dact .btn').forEach(x => x.disabled = !!b); ok.textContent = t || '' };
-    const fabriquer = async o => genre === 'cr' ? CRWORD.fabriquer(o, await imagesPour(r, o.locaux), await chargerVisuels(), await logoVPS()) : CRWORD.fabriquerCert(o, await chargerVisuels(), await logoVPS(), await signatureReferent());
+    const fabriquer = async o => genre === 'cr' ? CRWORD.fabriquer(o, await imagesPour(r, o.locaux), await chargerVisuels(), await logoVPS()) : CRWORD.fabriquerCert(o, await chargerVisuels(), await logoVPS(), await signatureReferent(), await logoARS());
     const telecharger = (blob, n) => { const u = URL.createObjectURL(blob); Object.assign(document.createElement('a'), { href: u, download: n }).click(); setTimeout(() => URL.revokeObjectURL(u), 120000) };
     el.querySelector('[data-raz]').onclick = () => {
       if (!confirm('Repartir des informations de la fiche ? Ce que tu as rempli dans ce document sera remplacé.')) return;
@@ -508,7 +513,16 @@
     const b = await new Promise(ok => o.toBlob(ok, 'image/png'));
     return SIGN = { data: new Uint8Array(await b.arrayBuffer()), w, h, type: 'png' };
   }
-  async function logoVPS() { if (!LOGO) try { LOGO = await versImage(new Uint8Array(await (await fetch('logo-doc.png')).arrayBuffer())) } catch (_) { } return LOGO }
+  let LOGO_ARS = null;
+  async function logoARS() {
+    if (LOGO_ARS) return LOGO_ARS;
+    try {
+      if (VPSDATA.demo) { const c = document.createElement('canvas'); c.width = 300; c.height = 180; const g = c.getContext('2d'); g.strokeStyle = '#9AA5B1'; g.setLineDash([10, 8]); g.lineWidth = 4; g.strokeRect(4, 4, 292, 172); g.fillStyle = '#6B7785'; g.font = 'bold 40px sans-serif'; g.textAlign = 'center'; g.fillText('Logo ARS', 150, 105); const b = await new Promise(ok => c.toBlob(ok, 'image/png')); LOGO_ARS = await versImage(new Uint8Array(await b.arrayBuffer())) }
+      else LOGO_ARS = await versImage(await VPSDATA.modele((window.VPSCONFIG || {}).logoArsPath));
+    } catch (e) { console.warn('Logo ARS indisponible', e) }
+    return LOGO_ARS;
+  }
+  async function logoVPS() { if (!LOGO) try { LOGO = await versImage(new Uint8Array(await (await fetch('logo-clair.png')).arrayBuffer())) } catch (_) { } return LOGO }
 
   const nomFichier = (genre, o) => {
     const s = (o.structure || 'structure').toUpperCase().replace(/[\\/:*?"<>|#%&]/g, '').trim();

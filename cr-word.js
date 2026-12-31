@@ -180,8 +180,8 @@
     let corps = '';
     const sous = [o.type, o.finess && 'FINESS ' + o.finess, o.commune].filter(Boolean).join('   ·   ');
     corps += rangee([
-      encart(P(R(o.structure || 'Structure', { b: true, z: 23 }) + R('     ' + sous, { z: 15, c: GRIS_TXT }), { a: 0 }), 12.1, 0.85, { fill: GRIS, v: 'ctr', marge: 0.35, margeH: 0.06 }),
-      encart(P(petit('Visite' + (o.intervenant ? ' · ' + o.intervenant : '') + '  ', 'D6E0F2') + R(o.date ? o.date.slice(8, 10) + '/' + o.date.slice(5, 7) + '/' + o.date.slice(0, 4) : '', { b: true, z: 20, c: 'FFFFFF' }), { a: 0, jc: 'center' }), 4.95, 0.85, { fill: BLEU, v: 'ctr', marge: 0.2, margeH: 0.06 })
+      encart(P(R(o.structure || 'Structure', { b: true, z: 23 }) + R('     ' + sous, { z: 15, c: GRIS_TXT }), { a: 0 }), 11.55, 0.85, { fill: GRIS, v: 'ctr', marge: 0.35, margeH: 0.06 }),
+      encart(P(petit('Visite' + (o.intervenant ? ' · ' + o.intervenant : '') + '  ', 'D6E0F2') + R(o.date ? o.date.slice(8, 10) + '/' + o.date.slice(5, 7) + '/' + o.date.slice(0, 4) : '', { b: true, z: 20, c: 'FFFFFF' }), { a: 0, jc: 'center' }), 5.65, 0.85, { fill: BLEU, v: 'ctr', marge: 0.2, margeH: 0.06 })
     ]);
     // 2. Contacts et partenaires
     const carte = (role, nom, fonction, tel, mail) => P(petit(role), { a: 30 }) + P(R(nom || '—', { b: true, z: 21 }), { a: 10 }) + (fonction ? P(R(fonction, { z: 17, c: GRIS_TXT }), { a: 10 }) : '') +
@@ -283,24 +283,33 @@
   }
 
   /* ---------- assemblage commun (compte rendu, certificat) ---------- */
-  function assembler(corps, rel, medias, logo, titreTete) {
+  function assembler(corps, rel, medias, logo, titreTete, page2, noteBas) {
+    if (typeof page2 === 'string') { noteBas = page2; page2 = null }
+    // Titre du document (en haut à droite) sur une pastille arrondie ardoise : distingue le compte rendu du certificat d'un coup d'œil
+    const pastilleTete = t => { const w = 0.7 + String(t).length * 0.2; return fondArrondi(17.47 - w, w, 0.5, { fill: BLEU, rayon: 50000 }).replace('<wp:posOffset>' + cm(0.04) + '</wp:posOffset></wp:positionV>', '<wp:posOffset>' + cm(0.42) + '</wp:posOffset></wp:positionV>').replace('<a:effectLst>', '<a:effectLst>') };
     const dims = (im, wMax, hMax) => { const k = Math.min(wMax / im.w, hMax / im.h); return [im.w * k, im.h * k] };
     const W = 'http://schemas.openxmlformats.org/', O = 'xmlns="' + W + 'package/2006/', H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
     const ns = 'xmlns:w="' + W + 'wordprocessingml/2006/main" xmlns:r="' + W + 'officeDocument/2006/relationships" xmlns:wp="' + W + 'drawingml/2006/wordprocessingDrawing" xmlns:a="' + W + 'drawingml/2006/main" xmlns:pic="' + W + 'drawingml/2006/picture" xmlns:mc="' + W + 'markup-compatibility/2006" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"';
     const ext = logo ? (logo.type === 'jpg' ? 'jpg' : 'png') : '';
-    const entete = H + '<w:hdr ' + ns + '>' + P((logo ? (() => { const [w, h] = dims(logo, 1.15, 0.8); return image('rLogo', w, h) })() : '') +
-      '<w:r><w:tab/></w:r>' + R('PROJET AFFICHAGE DYNAMIQUE', { z: 15, c: GRIS_TXT, esp: 30 }) + '<w:r><w:tab/></w:r>' + R(titreTete, { b: true, z: 16, c: BLEU, esp: 20 }), { a: 0 }).replace('<w:pPr>', '<w:pPr><w:tabs><w:tab w:val="center" w:pos="4950"/><w:tab w:val="right" w:pos="9900"/></w:tabs><w:pBdr><w:bottom w:val="single" w:sz="4" w:space="6" w:color="D9DFE8"/></w:pBdr>') + '</w:hdr>';
-    const pied = H + '<w:ftr ' + ns + '>' + P(R('VidéoPrev Santé · FEMAS Hauts-de-France', { z: 14, c: '9AA5B1' }) + '<w:r><w:tab/></w:r>' + R('page ', { z: 14, c: '9AA5B1' }) +
+    // en-tête : logo(s) à gauche (VidéoPrev Santé, puis ARS pour la charte), libellé au centre, titre du document en pastille à droite
+    const fEntete = (titreT, ars) => H + '<w:hdr ' + ns + '>' + P((logo ? (() => { const [w, h] = dims(logo, 1.15, 0.8); return image('rLogo', w, h) })() : '') + (ars ? (() => { const [w, h] = dims(ars, 1.5, 0.85); return '<w:r><w:t xml:space="preserve">   </w:t></w:r>' + image('rArs', w, h) })() : '') +
+      '<w:r><w:tab/></w:r>' + R('PROJET AFFICHAGE DYNAMIQUE', { z: 15, c: GRIS_TXT, esp: 30 }) + '<w:r><w:tab/></w:r>' + pastilleTete(titreT) + R(titreT, { b: true, z: 15, c: 'FFFFFF', esp: 16 }), { a: 0 }).replace('<w:pPr>', '<w:pPr><w:tabs><w:tab w:val="center" w:pos="4300"/><w:tab w:val="right" w:pos="9730"/></w:tabs><w:pBdr><w:bottom w:val="single" w:sz="4" w:space="6" w:color="D9DFE8"/></w:pBdr>') + '</w:hdr>';
+    const entete = fEntete(titreTete), ars = page2 && page2.logo2, extA = ars ? (ars.type === 'jpg' ? 'jpg' : 'png') : '';
+    const fPied = note => H + '<w:ftr ' + ns + '>' + (note ? P(R(note, { z: 13, c: '8A94A3' }), { a: 80, l: 228 }).replace('<w:pPr>', '<w:pPr><w:pBdr><w:top w:val="single" w:sz="4" w:space="4" w:color="E3E8EF"/></w:pBdr>') : '') + P(R('VidéoPrev Santé · FEMAS Hauts-de-France', { z: 14, c: '9AA5B1' }) + '<w:r><w:tab/></w:r>' + R('page ', { z: 14, c: '9AA5B1' }) +
       '<w:r><w:rPr><w:sz w:val="14"/><w:color w:val="9AA5B1"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:sz w:val="14"/><w:color w:val="9AA5B1"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:rPr><w:sz w:val="14"/><w:color w:val="9AA5B1"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>', { a: 0 })
       .replace('<w:pPr>', '<w:pPr><w:tabs><w:tab w:val="right" w:pos="9900"/></w:tabs>') + '</w:ftr>';
+    const pied = fPied(noteBas);
     return zip([
       ['[Content_Types].xml', H + '<Types ' + O + 'content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="png" ContentType="image/png"/>' +
-        '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>'],
+        '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' + (page2 ? '<Override PartName="/word/header2.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/footer2.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>' : '') + '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>'],
       ['_rels/.rels', H + '<Relationships ' + O + 'relationships"><Relationship Id="rId1" Type="' + W + 'officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
-      ['word/_rels/document.xml.rels', H + '<Relationships ' + O + 'relationships">' + rel.join('') + '<Relationship Id="rHdr" Type="' + W + 'officeDocument/2006/relationships/header" Target="header1.xml"/><Relationship Id="rFtr" Type="' + W + 'officeDocument/2006/relationships/footer" Target="footer1.xml"/></Relationships>'],
+      ['word/_rels/document.xml.rels', H + '<Relationships ' + O + 'relationships">' + rel.join('') + '<Relationship Id="rHdr" Type="' + W + 'officeDocument/2006/relationships/header" Target="header1.xml"/>' + (page2 ? '<Relationship Id="rHdr2" Type="' + W + 'officeDocument/2006/relationships/header" Target="header2.xml"/><Relationship Id="rFtr2" Type="' + W + 'officeDocument/2006/relationships/footer" Target="footer2.xml"/>' : '') + '<Relationship Id="rFtr" Type="' + W + 'officeDocument/2006/relationships/footer" Target="footer1.xml"/></Relationships>'],
       ['word/_rels/header1.xml.rels', H + '<Relationships ' + O + 'relationships">' + (logo ? '<Relationship Id="rLogo" Type="' + W + 'officeDocument/2006/relationships/image" Target="media/logo.' + ext + '"/>' : '') + '</Relationships>'],
       ['word/header1.xml', entete], ['word/footer1.xml', pied],
-      ['word/document.xml', H + '<w:document ' + ns + '><w:body>' + corps + '<w:sectPr><w:headerReference w:type="default" r:id="rHdr"/><w:footerReference w:type="default" r:id="rFtr"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1500" w:right="1000" w:bottom="1000" w:left="1000" w:header="450" w:footer="450" w:gutter="0"/></w:sectPr></w:body></w:document>'],
+      ...(page2 ? [['word/_rels/header2.xml.rels', H + '<Relationships ' + O + 'relationships">' + (logo ? '<Relationship Id="rLogo" Type="' + W + 'officeDocument/2006/relationships/image" Target="media/logo.' + ext + '"/>' : '') + (ars ? '<Relationship Id="rArs" Type="' + W + 'officeDocument/2006/relationships/image" Target="media/logo-ars.' + extA + '"/>' : '') + '</Relationships>'],
+        ['word/header2.xml', fEntete(page2.titre, ars)], ['word/footer2.xml', fPied('')]] : []),
+      ...(ars ? [['word/media/logo-ars.' + extA, ars.data]] : []),
+      ['word/document.xml', H + '<w:document ' + ns + '><w:body>' + corps + (page2 ? '<w:p><w:pPr><w:sectPr><w:headerReference w:type="default" r:id="rHdr"/><w:footerReference w:type="default" r:id="rFtr"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1500" w:right="1000" w:bottom="1000" w:left="1000" w:header="450" w:footer="450" w:gutter="0"/></w:sectPr></w:pPr></w:p>' + page2.corps + '<w:sectPr><w:headerReference w:type="default" r:id="rHdr2"/><w:footerReference w:type="default" r:id="rFtr2"/>' : '<w:sectPr><w:headerReference w:type="default" r:id="rHdr"/><w:footerReference w:type="default" r:id="rFtr"/>') + '<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1500" w:right="1000" w:bottom="1000" w:left="1000" w:header="450" w:footer="450" w:gutter="0"/></w:sectPr></w:body></w:document>'],
       ...(logo ? [['word/media/logo.' + ext, logo.data]] : []),
       ...medias
     ]);
@@ -310,7 +319,7 @@
   /* ---------- Certificat de conformité, même charte que le compte rendu ----------
      o : date, contact, tel, commune, structure, finess, type, localisation, affichage, fir, prestataire, devis, equipements,
          ht, ttc, delai, appareils, referent, materiel [{k, taille|variante, n, ref}] = matériel du DEVIS validé (pas la recommandation) */
-  function fabriquerCert(o, visuels = {}, logo, signature) {
+  function fabriquerCert(o, visuels = {}, logo, signature, logoArs) {
     const titre = t => rangee([encart(P(R(t, { b: true, z: 19, c: BLEU, caps: true, esp: 12 }), { a: 0 }), 17.4, 0.62, { fill: BLEU_CLAIR, v: 'ctr', marge: 0.35, margeH: 0.04 })], { b: 140, a: 70, keep: true });
     ID = 1;
     const medias = [], rel = []; let nR = 1;
@@ -320,10 +329,9 @@
     const eur = n => n === '' || n == null || isNaN(+String(n).replace(',', '.')) ? '' : (+String(n).replace(',', '.')).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
     const dateFr = d => d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : '';
     let corps = '';
-    corps += P(R('Attestation garantissant la conformité technique des installations d’affichage dynamique soumises par voie de devis, dans le cadre de l’« Aide au fonctionnement : information des usagers ». Les installations doivent être compatibles avec la plateforme VidéoPrev Santé. Cette attestation est demandée par le chargé(e) de territoire pour constituer la demande.', { z: 15, c: GRIS_TXT }), { a: 140, l: 260 });
     corps += rangee([
-      encart(P(R(o.structure || 'Structure', { b: true, z: 23 }) + R('     ' + [o.type, o.finess && 'FINESS ' + o.finess, o.commune].filter(Boolean).join('   ·   '), { z: 15, c: GRIS_TXT }), { a: 0 }), 12.1, 0.85, { fill: GRIS, v: 'ctr', marge: 0.35, margeH: 0.06 }),
-      encart(P(petit('Devis validé  ', 'D6E0F2') + R(dateFr(o.date), { b: true, z: 20, c: 'FFFFFF' }), { a: 0, jc: 'center' }), 4.95, 0.85, { fill: BLEU, v: 'ctr', marge: 0.2, margeH: 0.06 })
+      encart(P(R(o.structure || 'Structure', { b: true, z: 23 }) + R('     ' + [o.type, o.finess && 'FINESS ' + o.finess, o.commune].filter(Boolean).join('   ·   '), { z: 15, c: GRIS_TXT }), { a: 0 }), 11.55, 0.85, { fill: GRIS, v: 'ctr', marge: 0.35, margeH: 0.06 }),
+      encart(P(petit('Devis validé  ', 'D6E0F2') + R(dateFr(o.date), { b: true, z: 20, c: 'FFFFFF' }), { a: 0, jc: 'center' }), 5.65, 0.85, { fill: BLEU, v: 'ctr', marge: 0.2, margeH: 0.06 })
     ]);
     const carteTxt = (role, l1, l2) => P(petit(role), { a: 30 }) + P(R(l1 || '—', { b: true, z: 21 }), { a: 10 }) + (l2 ? P(R(l2, { z: 17, c: GRIS_TXT }), { a: 0 }) : '');
     corps += rangee([
@@ -331,12 +339,32 @@
       encart(carteTxt('Prestataire', o.prestataire, o.devis && 'Devis ' + o.devis), 5.65, 1.7, { fill: 'FFFFFF', bord: 'D9DFE8' }),
       encart(P(petit('Montant du devis'), { a: 30 }) + P(R(o.ttc ? eur(o.ttc) : '—', { b: true, z: 28, c: BLEU }), { a: 0 }) + P(R(o.ttc ? 'TTC' + (o.ht ? '   ·   ' + eur(o.ht) + ' HT' : '') : '', { z: 16, c: GRIS_TXT }), { a: 0 }), 5.65, 2.4, { fill: GRIS })
     ]);
-    corps += titre('Le projet');
-    corps += P(petit('Objectif  ') + R('Amélioration de l’information des usagers, campagnes de santé publique et promotion de la santé.', { z: 19 }), { a: 60 });
-    if (o.affichage) corps += P(petit('Type d’affichage  ') + R(o.affichage, { z: 19 }), { a: 60 });
-    const sites = String(o.localisation || '').split(/\s+–\s+(?=Site \d)|\r?\n/).map(x => x.trim()).filter(Boolean);
-    if (sites.length) corps += P(petit('Localisation prévue'), { b: 40, a: 30 }) + puces(sites);
-    if (o.fir) corps += rangee([encart(P(R('Financement FIR  ', { b: true, z: 19, c: BLEU }) + R(o.fir, { z: 19 }), { a: 0 }), 17.4, 0.9 + lignesDe(o.fir, 95) * 0.45, { fill: BLEU_CLAIR, auto: true })], { b: 80 });
+    // « Le projet » à gauche, carte « Écrans » dans une colonne dédiée à droite, alignée sous la carte « Montant du devis »
+    {
+      const sites = String(o.localisation || '').split(/\s+–\s+(?=Site \d)|\r?\n/).map(x => x.trim()).filter(Boolean);
+      let g = P(petit('Objectif  ') + R('Amélioration de l’information des usagers, campagnes de santé publique et promotion de la santé.', { z: 18 }), { a: 50 });
+      if (o.affichage) g += P(petit('Type d’affichage  ') + R(o.affichage, { z: 18 }), { a: 50 });
+      if (sites.length) g += P(petit('Localisation prévue'), { b: 30, a: 20 }) + puces(sites);
+      if (o.fir) g += P(R('Financement FIR  ', { b: true, z: 18, c: BLEU }) + R(o.fir, { z: 18 }), { b: 40, a: 0 });
+      const hG = Math.max(2.3, 0.35 + 1.05) + (o.affichage ? 0.45 : 0) + (sites.length ? 0.5 + sites.length * 0.45 : 0) + (o.fir ? 0.5 + lignesDe(o.fir, 70) * 0.42 : 0);
+      const ecr = (o.materiel || []).filter(m => m.k === 'ecran'), nbE = ecr.reduce((a, m) => a + (+m.n || 0), 0) || (+o.appareils || 0);
+      const det = ecr.map(m => (m.n || 1) + ' × ' + (m.taille || '') + '"').join('  ·  ');
+      // même carte que les tuiles des détails techniques : illustration de l'écran, puis en gras le nombre d'écrans à financer
+      const imE = visuels.ecran, [wE, hE] = imE ? dims(imE, 2.9, 1.3) : [0, 0];
+      const carteE = (imE ? zoneImage(image(vis('ecran'), wE, hE), 1.35) : '') + P(R(nbE ? String(nbE) : '—', { b: true, z: 36, c: BLEU }), { a: 0, jc: 'center' }) +
+        P(R('écran' + (nbE > 1 ? 's' : '') + ' à financer', { b: true, z: 16 }), { a: 10, jc: 'center' }) + (det ? P(R(det, { z: 13, c: GRIS_TXT }), { a: 0, jc: 'center' }) : '');
+      const k = Math.min(1, LARGEUR / 17.45), wG = 11.55 * k, wD = 5.65 * k, gap = GAP * k, hT = 0.72, hTot = hT + 0.15 + hG;
+      const nil = ['top', 'left', 'bottom', 'right'].map(t => '<w:' + t + ' w:val="nil"/>').join('');
+      const tc = (w, x, o2 = {}) => '<w:tc><w:tcPr><w:tcW w:w="' + tw(w) + '" w:type="dxa"/>' + (o2.vm ? '<w:vMerge' + (o2.vm === 'go' ? ' w:val="restart"' : '') + '/>' : '') + '<w:tcBorders>' + nil + '</w:tcBorders>' +
+        '<w:tcMar><w:top w:w="' + tw(o2.mh ?? 0.06) + '" w:type="dxa"/><w:left w:w="' + tw(o2.m ?? 0.35) + '" w:type="dxa"/><w:bottom w:w="' + tw(o2.mh ?? 0.06) + '" w:type="dxa"/><w:right w:w="' + tw(0.3) + '" w:type="dxa"/></w:tcMar><w:vAlign w:val="' + (o2.v || 'top') + '"/></w:tcPr>' + x + '</w:tc>';
+      const vide = tc(gap, P('', { a: 0, l: 20 }), { m: 0, mh: 0 });
+      corps += sep(140, true) + '<w:p><w:pPr><w:keepNext/><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr>' +
+        fondArrondi(0, wG, hT, { fill: BLEU_CLAIR, rayon: 50000 }) + fondArrondi(wG + gap, wD, hTot, { fill: 'FFFFFF' }) + '</w:p>' +
+        '<w:tbl><w:tblPr><w:tblW w:w="' + tw(wG + gap + wD) + '" w:type="dxa"/><w:tblInd w:w="0" w:type="dxa"/><w:tblBorders>' + nil + '<w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar><w:tblLook w:val="0000"/></w:tblPr>' +
+        '<w:tblGrid><w:gridCol w:w="' + tw(wG) + '"/><w:gridCol w:w="' + tw(gap) + '"/><w:gridCol w:w="' + tw(wD) + '"/></w:tblGrid>' +
+        '<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="' + tw(hT) + '" w:hRule="exact"/></w:trPr>' + tc(wG, P(R('Le projet', { b: true, z: 19, c: BLEU, caps: true, esp: 12 }), { a: 0, keep: true }), { v: 'center' }) + vide + tc(wD, carteE, { vm: 'go', mh: 0.2, m: 0.2, v: 'center' }) + '</w:tr>' +
+        '<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="' + tw(hG + 0.15) + '" w:hRule="atLeast"/></w:trPr>' + tc(wG, P('', { a: 0, l: 60 }) + g, { m: 0 }) + vide + tc(wD, P('', { a: 0 }), { vm: 'suite' }) + '</w:tr></w:tbl>' + sep(60);
+    }
     corps += titre('Détails techniques du devis');
     // matériel du devis validé (o.materiel), indépendant de la recommandation du compte rendu
     const M = (o.materiel || []).map(m => { const c = CATALOGUE.find(x => x.k === m.k) || {}; return Object.assign({}, c, m, { ref: m.ref != null && m.ref !== '' ? m.ref : (c.ref || (c.refs && c.refs[m.taille || m.variante]) || '') }) }).filter(m => m.t);
@@ -353,26 +381,52 @@
     corps += titre('Validation de la conformité technique');
     corps += P(petit('Éléments vérifiés avant signature du devis  ') + R('respect du cahier des charges initial, compatibilité technique avec les infrastructures existantes.', { z: 19 }), { a: 60 });
     if (o.appareils) corps += P(petit('Nombre d’appareils  ') + R(o.appareils, { b: true, z: 20, c: BLEU }), { a: 100 });
-    const sig = (role, nom, lignes) => P(petit(role), { a: 40 }) + P(R(nom || ' ', { b: true, z: 20 }), { a: 40 }) + lignes.map(l => P(R(l, { z: 16, c: GRIS_TXT }), { a: 260 })).join('');
-    // Signature du référent : image lue dans SharePoint au moment de la fabrication (jamais dans le dépôt de code)
-    const sigRef = signature ? (() => { const [w, h] = dims(signature, 5.2, 1.35); return P(petit('Référent technique FEMAS'), { a: 40 }) + P(R(o.referent || ' ', { b: true, z: 20 }), { a: 20 }) + P(image(ajout(signature, 'signature'), w, h), { a: 0 }) })() : sig('Référent technique FEMAS', o.referent, ['Signature']);
+    // Encart de signature (les deux identiques) : rôle en haut ; en bas, sur une ligne, Nom · Signature · Date (valeurs au-dessus du filet)
+    const blocSig = (role, nom, img, date) => {
+      const col = [2.75, 2.95, 1.9], bas = '<w:tcBorders><w:bottom w:val="single" w:sz="4" w:space="0" w:color="C9D1DA"/></w:tcBorders>';
+      const cel = (w, x, haut) => '<w:tc><w:tcPr><w:tcW w:w="' + tw(w) + '" w:type="dxa"/>' + (haut ? bas : '') + '<w:vAlign w:val="bottom"/></w:tcPr>' + x + '</w:tc>';
+      const val = [P(R(nom || ' ', { b: true, z: 17 }), { a: 30 }), img ? P(img, { a: 20 }) : P(' ', { a: 0 }), P(R(date || ' ', { b: true, z: 17 }), { a: 30 })];
+      const lab = ['Nom', 'Signature', 'Date'].map(t => P(petit(t), { b: 40, a: 0 }));
+      return P(petit(role), { a: 40 }) + '<w:tbl><w:tblPr><w:tblW w:w="' + tw(7.6) + '" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="60" w:type="dxa"/></w:tblCellMar><w:tblLook w:val="0000"/></w:tblPr><w:tblGrid>' + col.map(c => '<w:gridCol w:w="' + tw(c) + '"/>').join('') + '</w:tblGrid>' +
+        '<w:tr><w:trPr><w:trHeight w:val="' + tw(1.15) + '" w:hRule="atLeast"/></w:trPr>' + col.map((c, k) => cel(c, val[k], true)).join('') + '</w:tr>' +
+        '<w:tr>' + col.map((c, k) => cel(c, lab[k], false)).join('') + '</w:tr></w:tbl>' + P('', { a: 0 });
+    };
+    const imgSig = signature ? (() => { const [w, h] = dims(signature, 2.8, 0.95); return image(ajout(signature, 'signature'), w, h) })() : '';
     corps += rangee([
-      encart(sigRef, 8.6, 2.3, { fill: 'FFFFFF', bord: 'D9DFE8' }),
-      encart(sig('Engagement de la structure (représentant légal)', ' ', ['Nom', 'Signature et date']), 8.6, 2.3, { fill: 'FFFFFF', bord: 'D9DFE8' })
+      encart(blocSig('Référent technique FEMAS', o.referent, imgSig, dateFr(o.date)), 8.6, 2.35, { fill: 'FFFFFF', bord: 'D9DFE8' }),
+      encart(blocSig('Engagement de la structure (représentant légal)', '', '', ''), 8.6, 2.35, { fill: 'FFFFFF', bord: 'D9DFE8' })
     ], { a: 60 });
     corps += P(R('Le représentant légal certifie que les informations fournies sont exactes et conformes aux exigences de l’ARS pour le forfait « Aide au fonctionnement : information des usagers ».', { z: 15, c: GRIS_TXT }), { a: 120 });
     const etapes = [['Validation du devis technique', dateFr(o.date), 'S. PREVOST'], ['Transmission à l’ARS', '', ''], ['Signature de la charte d’engagement', '', ''], ['Signature du CPOM', '', ''], ['Installation réalisée', '', '']];
     // Un seul tableau, gardé d'un bloc avec son titre : il passe entier à la page suivante plutôt que de se couper
-    const ligneSuivi = (e, k) => '<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="' + tw(0.42) + '" w:hRule="atLeast"/></w:trPr>' + [[e[0], 9.4, { b: k === 0, z: 18 }], [e[1] || '…', 4, { z: 18, c: e[1] ? ENCRE : '9AA5B1' }], [e[2], 4, { z: 16, c: GRIS_TXT }]].map(([t, w, f]) =>
+    const ligneSuivi = (e, k) => '<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="' + tw(0.42) + '" w:hRule="atLeast"/></w:trPr>' + [[e[0], 8.9, { b: k === 0, z: 18 }], [e[1] || '…', 3.9, { z: 18, c: e[1] ? ENCRE : '9AA5B1' }], [e[2], 3.9, { z: 16, c: GRIS_TXT }]].map(([t, w, f]) =>
       '<w:tc><w:tcPr><w:tcW w:w="' + tw(w) + '" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="' + (k === 0 ? BLEU_CLAIR : GRIS) + '"/><w:tcMar><w:top w:w="' + tw(0.04) + '" w:type="dxa"/><w:left w:w="' + tw(0.3) + '" w:type="dxa"/><w:bottom w:w="' + tw(0.04) + '" w:type="dxa"/><w:right w:w="' + tw(0.2) + '" w:type="dxa"/></w:tcMar><w:vAlign w:val="center"/></w:tcPr>' +
       P(R(t, f), { a: 0, keep: k < etapes.length - 1 }) + '</w:tc>').join('') + '</w:tr>';
     const blanc = c => ['top', 'left', 'bottom', 'right', 'insideV'].map(t => '<w:' + t + ' w:val="nil"/>').join('') + '<w:insideH w:val="single" w:sz="12" w:space="0" w:color="FFFFFF"/>';
-    corps += sep(100, true) + '<w:tbl><w:tblPr><w:tblW w:w="' + tw(17.3) + '" w:type="dxa"/><w:tblBorders>' + blanc() + '</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar><w:tblLook w:val="0000"/></w:tblPr><w:tblGrid><w:gridCol w:w="' + tw(9.3) + '"/><w:gridCol w:w="' + tw(4) + '"/><w:gridCol w:w="' + tw(4) + '"/></w:tblGrid>' +
+    const tabSuivi = '<w:tbl><w:tblPr><w:tblW w:w="' + tw(16.7) + '" w:type="dxa"/><w:tblBorders>' + blanc() + '</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar><w:tblLook w:val="0000"/></w:tblPr><w:tblGrid><w:gridCol w:w="' + tw(8.9) + '"/><w:gridCol w:w="' + tw(3.9) + '"/><w:gridCol w:w="' + tw(3.9) + '"/></w:tblGrid>' +
       '<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="' + tw(0.62) + '" w:hRule="atLeast"/></w:trPr><w:tc><w:tcPr><w:tcW w:w="' + tw(17.4) + '" w:type="dxa"/><w:gridSpan w:val="3"/><w:shd w:val="clear" w:color="auto" w:fill="' + BLEU_CLAIR + '"/><w:tcMar><w:left w:w="' + tw(0.35) + '" w:type="dxa"/></w:tcMar><w:vAlign w:val="center"/></w:tcPr>' + P(R('Suivi et historique', { b: true, z: 19, c: BLEU, caps: true, esp: 12 }), { a: 0, keep: true }) + '</w:tc></w:tr>' +
       '<w:tr><w:trPr><w:trHeight w:val="' + tw(0.15) + '" w:hRule="exact"/></w:trPr>' + [9.4, 4, 4].map(w => '<w:tc><w:tcPr><w:tcW w:w="' + tw(w) + '" w:type="dxa"/></w:tcPr>' + P('', { a: 0, keep: true }) + '</w:tc>').join('') + '</w:tr>' +
       etapes.map(ligneSuivi).join('') + '</w:tbl>';
+    // dans une carte blanche arrondie et ombrée, comme les autres encarts
+    corps += rangee([encart(tabSuivi + P('', { a: 0, l: 20 }), 17.3, 4.45, { fill: 'FFFFFF', marge: 0.3, margeH: 0.22 })], { b: 140, a: 60, keep: true });
     corps += P(R('Document à conserver dans les archives de la structure pour toute vérification ultérieure par l’ARS ou un autre organisme de contrôle.', { z: 14, c: '9AA5B1' }), { b: 120, a: 0 });
-    return assembler(alignerHorsPhotos(corps), rel, medias, logo, 'CERTIFICAT DE CONFORMITÉ');
+    // ---------- Page 2 : charte d'utilisation des écrans (même mise en forme ; logos VidéoPrev Santé et ARS dans l'en-tête) ----------
+    let c2 = rangee([
+      encart(P(R(o.structure || 'Structure', { b: true, z: 23 }) + R('     ' + [o.type, o.finess && 'FINESS ' + o.finess, o.commune].filter(Boolean).join('   ·   '), { z: 15, c: GRIS_TXT }), { a: 0 }), 11.55, 0.85, { fill: GRIS, v: 'ctr', marge: 0.35, margeH: 0.06 }),
+      encart(P(petit('Charte  ', 'D6E0F2') + R(dateFr(o.date), { b: true, z: 20, c: 'FFFFFF' }), { a: 0, jc: 'center' }), 5.65, 0.85, { fill: BLEU, v: 'ctr', marge: 0.2, margeH: 0.06 })
+    ]);
+    c2 += titre('Charte d’utilisation des écrans de salle d’attente');
+    c2 += P(R('L’Agence Régionale de Santé des Hauts-de-France finance les écrans de salle d’attente des MSP des Hauts-de-France et met gratuitement à disposition sa plateforme VidéoPrev Santé (VPS) aux structures qui respectent la charte d’utilisation suivante.', { z: 19 }), { a: 120, l: 276 });
+    const ligneId = (t, v) => P(petit(t + '  ') + R(v || '…', { b: true, z: 19 }), { a: 40 });
+    c2 += rangee([encart(ligneId('Structure', o.structure) + ligneId('Adresse', o.adresse || o.commune) + ligneId('FINESS', o.finess), 17.3, 1.75, { fill: 'FFFFFF' })], { a: 140 });
+    c2 += P(R('Le représentant de la structure' + (o.representant ? ', ' + o.representant + ',' : '') + ' ainsi que ses collaborateurs s’engagent à respecter la charte d’utilisation des écrans de salle d’attente financés par l’Agence Régionale de Santé Hauts-de-France, à savoir :', { z: 19 }), { a: 100, l: 276 });
+    const ENG = ['Diffuser des messages de prévention et de promotion de la santé provenant de la plateforme VidéoPrev Santé (VPS) mise à disposition par l’ARS Hauts-de-France (https://videoprev.arshdf.fr).',
+      'Autrement, ne diffuser que des informations relatives au fonctionnement de la structure ou à l’actualité sanitaire.',
+      'Ne pas diffuser de messages à caractère publicitaire (industrie pharmaceutique, commerces locaux…), syndical ou politique.'];
+    c2 += rangee([encart(ENG.map((t, k) => P(R(String(k + 1), { b: true, z: 18, c: BLEU }) + R('\t' + t, { z: 19 }), { a: 90, ind: 360, hang: 360 })).join(''), 17.3, 0.45 + ENG.reduce((a, t) => a + lignesDe(t, 100), 0) * 0.42 + ENG.length * 0.16, { fill: GRIS, margeH: 0.3 })], { a: 220 });
+    c2 += rangee([encart(P(''), 8.6, 2.35), encart(blocSig('Pour la structure, le représentant légal', o.representant, '', ''), 8.6, 2.35, { fill: 'FFFFFF', bord: 'D9DFE8' })], { a: 60 });
+    const page2 = { corps: alignerHorsPhotos(c2), titre: 'CHARTE D’ENGAGEMENT', logo2: logoArs };
+    return assembler(alignerHorsPhotos(corps), rel, medias, logo, 'CERTIFICAT DE CONFORMITÉ', page2, 'Attestation garantissant la conformité technique des installations d’affichage dynamique soumises par voie de devis, dans le cadre de l’« Aide au fonctionnement : information des usagers ». Les installations doivent être compatibles avec la plateforme VidéoPrev Santé. Cette attestation est demandée par le chargé(e) de territoire pour constituer la demande.');
   }
 
   window.CRWORD = { CATALOGUE, PETIT, VIGILANCES, TRAVAUX, EQUIP_DEFAUT, equipTexte, totaux, fabriquer, fabriquerCert, couleur(f, c) { BLEU = f; BLEU_CLAIR = c } };

@@ -50,7 +50,7 @@
       un: f.UsageNiveau || '', ud: jour(f.UsageDerniereActivite), us: f.UsageSource || '', uc: f.UsageComptes != null ? f.UsageComptes : '', uk: jour(f.UsageControle), ux: f.UsageDetailComptes || '',
       id: f.Identifiant || f.FINESS || '', it: f.TypeIdentifiant || (f.FINESS ? 'FINESS' : ''),
       y: Array.isArray(f.AnneesAccomp) ? f.AnneesAccomp : (f.AnneesAccomp ? String(f.AnneesAccomp).split(/;#|,\s*/).filter(Boolean) : []),
-      ns: s.lignes.length, sv: s.lignes.slice(0, 5), j: {},
+      ad: f.Adresse || '', ns: s.lignes.length, sv: s.lignes.slice(0, 5), j: {},
       dos: f.DossierSP && f.DossierSP.Url ? f.DossierSP.Url : (typeof f.DossierSP === 'string' ? f.DossierSP : '')
     };
     JALONS.forEach(k => { const d = jour(f[k]); if (d) r.j[k] = d });
