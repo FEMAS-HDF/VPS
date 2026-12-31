@@ -71,6 +71,9 @@ L'appli réserve la place de la barre de défilement (`html{scrollbar-gutter:sta
   - nom en Source Sans ; étape et relance alignées à droite ; une alerte s'affiche en rouge sous la ligne (« ⚠ Devis sans attestation »).
 
 ## 6. Marqueurs, fond et légende de la carte
+- **Légende** : bandeau arrondi en bas à gauche de la carte. Elle ne couvre **jamais** la carte : `CARTE.reserverLegende(boîte)` mesure sa hauteur et le SVG s'arrête 18 px au-dessus (`--mleg-h`, carte.css). Vaut pour Carte, Installations et Prestataires.
+- **Vue Installations** : même marqueur rond que la carte principale, coloré par niveau d'usage (Actif, Ralenti, Inactif, Jamais utilisé, Sans compte, Non contrôlé) ; une installation pas encore Terminé est un anneau creux gris. Les niveaux d'usage (avec « Carences ») remplacent les étapes dans la barre du haut, en groupe segmenté.
+- **Option « n installations VPS »** (case dans la légende de la carte principale, mémorisée `vps-inst`) : ajoute en petits carrés verts néon les fiches installées absentes de la sélection, sans distinguer l'usage.
 - **Marqueur d'une fiche** :
   - rond de 4,6 px de rayon, de la couleur de l'étape, avec un filet fin (0,8 px) de la même couleur assombrie, une ombre légère et un halo de 7,5 px à 20 % (pas de cerclage blanc) ;
   - au survol ou à la sélection : agrandi de 35 %, halo à 38 %, contour `--ink` ;

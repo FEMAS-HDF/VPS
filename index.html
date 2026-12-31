@@ -673,11 +673,11 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<link rel="stylesheet" href="entete.css?v=20261231094155">
-<link rel="stylesheet" href="carte.css?v=20261231094155">
-<link rel="stylesheet" href="colonnes.css?v=20261231094155">
-<link rel="stylesheet" href="responsive.css?v=20261231094155">
-<script>window.BUILD='20261231094155';
+<link rel="stylesheet" href="entete.css?v=20261231094936">
+<link rel="stylesheet" href="carte.css?v=20261231094936">
+<link rel="stylesheet" href="colonnes.css?v=20261231094936">
+<link rel="stylesheet" href="responsive.css?v=20261231094936">
+<script>window.BUILD='20261231094936';
 // Mises à jour : on vérifie au chargement, puis toutes les minutes et à chaque retour sur la fenêtre.
 // Nouvelle version : rechargement automatique, sauf si une saisie est en cours (un bandeau propose alors de recharger).
 (function(){let vu='';
@@ -691,13 +691,13 @@ tr.closed td{color:var(--mute)}
 })();
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261231094155"></script>
-<script src="donnees.js?v=20261231094155"></script>
-<script src="prestataires.js?v=20261231094155"></script>
-<script src="editorial.js?v=20261231094155"></script>
-<script src="alertes.js?v=20261231094155"></script>
-<script src="carte-fond.js?v=20261231094155"></script>
-<script src="colonnes.js?v=20261231094155"></script>
+<script src="config.js?v=20261231094936"></script>
+<script src="donnees.js?v=20261231094936"></script>
+<script src="prestataires.js?v=20261231094936"></script>
+<script src="editorial.js?v=20261231094936"></script>
+<script src="alertes.js?v=20261231094936"></script>
+<script src="carte-fond.js?v=20261231094936"></script>
+<script src="colonnes.js?v=20261231094936"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -990,7 +990,7 @@ const usrc=r=>{const u=upar(r);return u.w+(u.n?' par '+u.n:'')};
 const uline=r=>(r.ud?usrc(r)+' le '+fr(r.ud):UK(r)==='Sans compte'?'aucun compte actif':'aucune activité')+(r.uk?' · contrôle du '+fr(r.uk):' · non contrôlé');
 const rowI=r=>'<button class="row'+(r.i===SEL?' sel':'')+'" data-i="'+r.i+'" style="--c:'+(isT(r)?UC(r):r.p==='Inscription'?'var(--s2)':'var(--s4)')+'"><span class="n">'+esc(r.t)+'</span><span class="st"><b>'+ubadge(r)+'</b>'+(r.ud?fr(r.ud):'')+'</span><small>'+[r.c,r.d,r.p].filter(Boolean).map(esc).join(' · ')+'</small></button>';
 /* raccourcis usage réel (vue Installations) : un clic filtre la carte, « Carences » = tout sauf Actif */
-function drawUchips(){const el=$('#uchips');el.hidden=MM!=='ins';if(el.hidden)return;const pool=base(['st','us']).filter(INST).filter(isT);const car=CAR.every(k=>F.us.has(k))&&F.us.size===CAR.length;
+function drawUchips(){const el=$('#uchips');el.hidden=MM!=='ins';{const d=MM==='ins'?$('#strip'):$('#mapbox');if(d&&el.parentNode!==d)d.insertBefore(el,d.firstChild)}if(el.hidden)return;const pool=base(['st','us']).filter(INST).filter(isT);const car=CAR.every(k=>F.us.has(k))&&F.us.size===CAR.length;
  el.innerHTML='<button class="car" data-u="car" aria-pressed="'+car+'"><i></i>Carences <b>'+pool.filter(r=>CAR.includes(UK(r))).length+'</b></button>'+UL.filter(x=>x.k!=='Non contrôlé'||pool.some(r=>UK(r)===x.k)).map(x=>'<button data-u="'+esc(x.k)+'" aria-pressed="'+(!car&&F.us.has(x.k))+'" style="--u:'+x.c+'" title="'+esc(x.d)+'"><i></i>'+esc(x.k)+' <b>'+pool.filter(r=>UK(r)===x.k).length+'</b></button>').join('')}
 $('#uchips').addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(!b)return;const k=b.dataset.u;const car=CAR.every(x=>F.us.has(x))&&F.us.size===CAR.length;
  if(k==='car')F.us=car?new Set():new Set(CAR);else if(car)F.us=new Set([k]);else{F.us.has(k)?F.us.delete(k):F.us.add(k)}render()});
@@ -1054,8 +1054,7 @@ function markSel(){$$('#list .row').forEach(c=>c.classList.toggle('sel',+c.datas
 const svg=$('#svg'),box=$('#mapbox'),tip=$('#tip'),bub=$('#bub');let VB0=null,VB=null,ANIM=0;
 const PIN='M0 0C-1-4.6-6-8.6-6-14a6 6 0 1 1 12 0c0 5.4-5 9.4-6 14z';
 /* épingle « logo VPS » des fiches Terminé en vue Installations : couleur = niveau d'usage, logo de plus en plus pâle et gris vers la carence */
-const UPIN='M0 0C-2-6-11-11-11-21a11 11 0 1 1 22 0c0 10-9 15-11 21z';
-function upin(r,s,hi,big){const u=UI[UK(r)],c=u.c,z=hi?1.45:1;return '<g class="pin upin" data-i="'+r.i+'" transform="translate('+PX(r)+' '+PY(r)+') scale('+(s*z*1.1).toFixed(3)+')" style="filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.35))'+(hi?' drop-shadow(0 0 6px '+c+')':'')+'"><path d="'+UPIN+'" fill="'+c+'" stroke="'+(hi?'var(--ink)':'rgba(255,255,255,.95)')+'" stroke-width="'+(hi?2:1.3)+'"/><circle cx="0" cy="-21" r="8.7" fill="#fff"/><image href="logo-clair.png" x="-7.7" y="-26.6" width="15.4" height="11.2" opacity="'+u.o+'"'+(u.g?' filter="url(#ugs)"':'')+'/>'+((big||hi)?'<text x="13" y="-18" font-size="11" font-family="Source Sans 3,sans-serif" font-weight="400" fill="var(--ink)" style="paint-order:stroke;stroke:var(--pan);stroke-width:3.5px">'+esc(r.t.split(/ [–-] /)[0])+'</text>':'')+'</g>'}
+
 let GEO='hdf',GF=null;const PX=r=>GEO==='fr'?r.fx:r.x,PY=r=>GEO==='fr'?r.fy:r.yy;
 const HDFD=new Set(['02','59','60','62','80']);
 function buildFr(){$('#gsh').innerHTML='';$('#gcom').innerHTML=Object.entries(GF.deps).map(([c,d])=>'<path class="com fd'+(HDFD.has(c)?' hdf':'')+'" data-d="'+c+'" d="'+d+'"/>').join('');$('#gdep').innerHTML='';HAS=''}
@@ -1079,8 +1078,9 @@ function drawTerr(){const el=$('#terr');if(!el)return;const ins=MM==='ins';const
  const ln=(d,l,L)=>{const n=L.length,x=ins?L.filter(r=>isT(r)&&CAR.includes(UK(r))).length:L.filter(r=>r.rs==='late').length,e=L.reduce((a,r)=>a+(+r.ne||0),0);return '<tr data-d="'+d+'" class="'+(F.dp.size===1&&F.dp.has(d)?'on':'')+'"><td>'+l+'</td><td'+(n?'':' class="z"')+'>'+n+'</td><td'+(e?'':' class="z"')+'>'+e+'</td><td class="'+(x?'l':'z')+'">'+x+'</td></tr>'};
  el.innerHTML='<h3>Hauts-de-France</h3><p class="tsum">'+v.length+(ins?' installation':' fiche')+(v.length>1?'s':'')+(ins?(car.length?', <span style="color:var(--red)">'+car.length+' en carence d\'usage</span>':''):(late.length||on?', <button class="tlate" aria-pressed="'+on+'" title="'+(on?'Retirer le filtre':'Ne montrer que les fiches à relancer')+'">'+late.length+' à relancer</button>':'')+((nal||ALF)?', <button class="tal" aria-pressed="'+ALF+'" title="'+(ALF?'Retirer le filtre':'Devis sans attestation, installation sans prise en main, Terminé sans activité, point de vigilance')+'">'+nal+' en alerte</button>':'')+(CARTE.pret()?', '+CARTE.sansFiche(SUIVIES()).length+' éligibles sans fiche':''))+'</p>'+
   '<table><thead><tr><th>Département</th><th>'+(ins?'Install.':'Fiches')+'</th><th>Écrans</th><th>'+(ins?'Carence':'Relance')+'</th></tr></thead><tbody>'+ds.map(d=>ln(d,DN[d],pool.filter(r=>DEP(r)===d))).join('')+(hr.length?ln('HR','Hors région',hr):'')+'</tbody></table>'}
-BLOCS.surveiller('#mapgrid','vps-colonnes',1101); /* trois blocs en tiers, largeurs réglables */
-$('#mleg').addEventListener('change',e=>{if(e.target.id==='lgfond'){CARTE.basculer(e.target.checked);drawPins();drawTerr()}});
+BLOCS.surveiller('#mapgrid','vps-colonnes',1101);
+CARTE.reserverLegende('#mapbox');
+$('#mleg').addEventListener('change',e=>{if(e.target.id==='lgfond'){CARTE.basculer(e.target.checked);drawPins();drawTerr()}if(e.target.id==='lginst'){CARTE.basculerInstallations(e.target.checked);drawPins()}});
 $('#terr').addEventListener('click',e=>{if(e.target.closest('.tal')){ALF=!ALF;render();return}if(e.target.closest('.tlate')){const on=F.rl.size===1&&F.rl.has('late');F.rl=on?new Set():new Set(['late']);render();return}
  const t=e.target.closest('tbody tr');if(!t)return;const d=t.dataset.d;
  if(d==='HR'){F.dp=new Set();render();return}
@@ -1099,12 +1099,16 @@ function drawPins(){if(!G||!VB)return;const s=scale();if(!isFinite(s)||!s)return
  svg.classList.toggle('zm',big);
  const inV=r=>PX(r)>=VB[0]&&PX(r)<=VB[0]+VB[2]&&PY(r)>=VB[1]&&PY(r)<=VB[1]+VB[3];const EL=GEO!=='fr'?v.filter(inV):[];const EV=EL.length&&EL.length<=14?EL:[];const ES=new Set(EV.map(r=>r.i));
  const top=v.filter(r=>r.i===SEL||r.i===HOV);const list=[...v.filter(r=>!top.includes(r)),...top];
- $('#gpin').innerHTML=CARTE.fond(s,GEO,SUIVIES())+lieuxSvg(s)+list.map(r=>{const ins=MM==='ins',hi=r.i===SEL||r.i===HOV;if(ins&&isT(r))return upin(r,s,hi,big);const z=hi?1.5:1,late=!ins&&r.rs==='late',pc=ins?(r.p==='Inscription'?'var(--s2)':'var(--s4)'):col(r.s);
+ const IX=MM!=='ins'&&GEO!=='fr'&&CARTE.installations()?base('st').filter(r=>INST(r)&&PX(r)!=null&&!v.includes(r)):[];
+ $('#gpin').innerHTML=CARTE.fond(s,GEO,SUIVIES())+lieuxSvg(s)+IX.map(r=>CARTE.marqueurInstall(r,PX(r),PY(r),s,r.i===SEL||r.i===HOV,(big||r.i===SEL||r.i===HOV)?r.t.split(/ [–-] /)[0]:'')).join('')+list.map(r=>{const ins=MM==='ins',hi=r.i===SEL||r.i===HOV;if(ins)return CARTE.marqueur(r,PX(r),PY(r),s,UC(r),hi,false,(big||hi)&&!ES.has(r.i)?r.t.split(/ [–-] /)[0]:'',!isT(r));const z=hi?1.5:1,late=!ins&&r.rs==='late',pc=ins?(r.p==='Inscription'?'var(--s2)':'var(--s4)'):col(r.s);
   return CARTE.marqueur(r,PX(r),PY(r),s,pc,hi,late||(!ins&&ALERTES.autres(r).length>0),(big||hi)&&!ES.has(r.i)?r.t.split(/ [–-] /)[0]:'')}).join('')+edgeLabels(EV,s);
  light();
  const off=visMap().filter(r=>PX(r)==null).length;$('#mleg').textContent=(MM==='ins'?'Logo VPS = Terminé, coloré par usage réel (vert actif → orange → rouge → gris sans compte, logo pâli) · autres installations : bleu Financé, vert Inscription'+(()=>{const k=D.map(r=>r.uk).filter(Boolean).sort().pop();return k?' · contrôle du '+fr(k):''})():(GEO==='fr'?'France entière, affichée car « Hors Région » est sélectionné · Hauts-de-France en surbrillance':''))+(off&&MM==='ins'?' · '+off+' fiche'+(off>1?'s':'')+' hors carte':'');
- $('#mleg').classList.toggle('lg',MM!=='ins'&&GEO!=='fr');
- if(MM!=='ins'&&GEO!=='fr')$('#mleg').innerHTML=CARTE.legende(STEPS.concat(EXITS[0]).map(x=>({c:col(x.k),l:short(x.k)})),CARTE.sansFiche(SUIVIES()).length)+(off?'<span class="lg-sep"></span><span class="lg-txt">'+off+' hors carte</span>':'')}
+ $('#mleg').classList.toggle('lg',GEO!=='fr');
+ if(GEO!=='fr'){const vm=visMap(),hors=off?'<span class="lg-sep"></span><span class="lg-txt">'+off+' hors carte</span>':'';
+  $('#mleg').innerHTML=MM==='ins'
+   ?CARTE.legende({pastilles:UL.map(u=>({c:u.c,l:u.k,n:vm.filter(r=>isT(r)&&UK(r)===u.k).length})).filter(x=>x.n).concat([{c:'var(--mute)',l:'installation en cours',creux:true,n:vm.filter(r=>!isT(r)).length}].filter(x=>x.n)),nbSansFiche:CARTE.sansFiche(SUIVIES()).length})+hors
+   :CARTE.legende({pastilles:STEPS.concat(EXITS[0]).map(x=>({c:col(x.k),l:short(x.k)})),alerte:true,nbSansFiche:CARTE.sansFiche(SUIVIES()).length,installations:{n:base('st').filter(INST).length,on:CARTE.installations()}})+hors}}
 /* numéros FINESS déjà suivis dans VPS (pour ne pas redessiner ces structures dans le fond) */
 const SUIVIES=()=>new Set(D.map(r=>String(r.id||'').replace(/\s/g,'')).filter(Boolean));
 /* étiquettes en bordure : quand peu de fiches sont visibles, leur nom est posé au bord de la carte et relié à l'épingle */
