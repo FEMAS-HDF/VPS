@@ -126,7 +126,7 @@
     } });
   // Paragraphe de hauteur fixe pour une illustration (posée en bas, centrée) : les textes dessous s'alignent d'une carte à l'autre
   const zoneImage = (img, hCm) => '<w:p><w:pPr><w:spacing w:before="0" w:after="80" w:line="' + tw(hCm) + '" w:lineRule="atLeast"/><w:jc w:val="center"/></w:pPr>' + img + '</w:p>';
-  const RETRAIT = 198; // 0,35 cm
+  const RETRAIT = 255; // 0,45 cm, comme le texte des cartes et des barres de titre
   // Texte courant (hors tableaux et hors rangées de photos) : retrait de 0,35 cm, le même que le texte des cartes et des barres de titre
   const alignerHorsPhotos = xml => { let prof = 0; return xml.replace(/<w:tbl>|<\/w:tbl>|<w:p>[\s\S]*?<\/w:p>/g, m => {
     if (m === '<w:tbl>') { prof++; return m } if (m === '</w:tbl>') { prof--; return m }
@@ -147,11 +147,21 @@
       const apres = +((p.match(/w:after="(\d+)"/) || [])[1] || 0) / 567, avant = +((p.match(/w:before="(\d+)"/) || [])[1] || 0) / 567;
       const tailles = [...p.matchAll(/<w:sz w:val="(\d+)"\/>/g)].map(m => +m[1] / 2), pt = tailles.length ? Math.max(...tailles) : 9.5;
       const texte = (p.match(/<w:t[^>]*>[^<]*<\/w:t>/g) || []).map(t => t.replace(/<[^>]+>/g, '')).join('');
-      const parLigne = Math.max(8, larg / (pt * 0.0353 * 0.5)), lignes = texte.trim() ? Math.max(1, Math.ceil(texte.length / parLigne)) + (p.match(/<w:br\/>/g) || []).length : (img ? 0 : 0.4);
-      h += avant + apres + Math.max(img ? img + 0.1 : 0, zone ? +zone / 567 : 0) + lignes * pt * 0.0353 * 1.32;
+      const parLigne = Math.max(8, larg / (pt * 0.0353 * 0.47)), lignes = texte.trim() ? Math.max(1, Math.ceil(texte.length / parLigne)) + (p.match(/<w:br\/>/g) || []).length : (img ? 0 : 0.4);
+      h += avant + apres + Math.max(img ? img + 0.1 : 0, zone ? +zone / 567 : 0) + lignes * pt * 0.0353 * 1.24;
     }
     return h;
   };
+  // Retrait latéral dans une case : appliqué aux paragraphes (et aux tableaux imbriqués) plutôt qu'en marge de cellule,
+  // car Word recale tout le tableau d'après la marge de la première case : les textes sortaient du fond arrondi.
+  const marger = (xml, m) => { if (!m) return xml; const t = tw(m); let prof = 0;
+    return xml.replace(/<w:tbl><w:tblPr>|<\/w:tbl>|<w:p><w:pPr>[\s\S]*?<\/w:pPr>/g, x => {
+      if (x === '<w:tbl><w:tblPr>') { prof++; return prof === 1 ? x + '<w:tblInd w:w="' + t + '" w:type="dxa"/>' : x }
+      if (x === '</w:tbl>') { prof--; return x }
+      if (prof > 0) return x;
+      if (/<w:ind /.test(x)) return x.replace(/<w:ind w:left="(\d+)"/, (y, v) => '<w:ind w:left="' + (+v + t) + '" w:right="' + t + '"');
+      return x.replace(/(<w:spacing [^>]*\/>)/, '$1<w:ind w:left="' + t + '" w:right="' + t + '"/>');
+    }) };
   const rangee = (encarts, o = {}) => {
     let E = encarts.map(e => typeof e === 'object' && e && e.encart ? e : encart(String(e || ''), 4, 0.6));
     const brut = E.reduce((a, e) => a + e.wCm, 0) + GAP * (E.length - 1), k = Math.min(1, LARGEUR / brut);
@@ -168,8 +178,8 @@
       if (q.fill || q.bord) fonds.push(fondArrondi(x, e.wCm, h, q));
       x += e.wCm;
       const tc = '<w:tc><w:tcPr><w:tcW w:w="' + tw(e.wCm) + '" w:type="dxa"/><w:tcBorders>' + nil + '</w:tcBorders>' +
-        '<w:tcMar><w:top w:w="' + mH + '" w:type="dxa"/><w:left w:w="' + m + '" w:type="dxa"/><w:bottom w:w="' + mH + '" w:type="dxa"/><w:right w:w="' + m + '" w:type="dxa"/></w:tcMar>' +
-        '<w:vAlign w:val="' + (q.v === 'ctr' ? 'center' : 'top') + '"/></w:tcPr>' + kp(e.contenu) + '</w:tc>';
+        '<w:tcMar><w:top w:w="' + mH + '" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:bottom w:w="' + mH + '" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tcMar>' +
+        '<w:vAlign w:val="' + (q.v === 'ctr' ? 'center' : 'top') + '"/></w:tcPr>' + kp(marger(e.contenu, m / 567)) + '</w:tc>';
       const vide = '<w:tc><w:tcPr><w:tcW w:w="' + tw(GAP) + '" w:type="dxa"/><w:tcBorders>' + nil + '</w:tcBorders></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p></w:tc>';
       return (i ? vide : '') + tc;
     }).join('');
@@ -375,7 +385,7 @@
       const k = Math.min(1, LARGEUR / (5.65 * 3 + 2 * GAP)), wG = (5.65 * 2 + GAP) * k, wD = 5.65 * k, gap = GAP * k, hT = 0.82, hTot = hT + 0.15 + hG;
       const nil = ['top', 'left', 'bottom', 'right'].map(t => '<w:' + t + ' w:val="nil"/>').join('');
       const tc = (w, x, o2 = {}) => '<w:tc><w:tcPr><w:tcW w:w="' + tw(w) + '" w:type="dxa"/>' + (o2.vm ? '<w:vMerge' + (o2.vm === 'go' ? ' w:val="restart"' : '') + '/>' : '') + '<w:tcBorders>' + nil + '</w:tcBorders>' +
-        '<w:tcMar><w:top w:w="' + tw(o2.mh ?? 0.06) + '" w:type="dxa"/><w:left w:w="' + tw(o2.m ?? 0.35) + '" w:type="dxa"/><w:bottom w:w="' + tw(o2.mh ?? 0.06) + '" w:type="dxa"/><w:right w:w="' + tw(0.3) + '" w:type="dxa"/></w:tcMar><w:vAlign w:val="' + (o2.v || 'top') + '"/></w:tcPr>' + x + '</w:tc>';
+        '<w:tcMar><w:top w:w="' + tw(o2.mh ?? 0.06) + '" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:bottom w:w="' + tw(o2.mh ?? 0.06) + '" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tcMar><w:vAlign w:val="' + (o2.v || 'top') + '"/></w:tcPr>' + marger(x, o2.m ?? 0.45) + '</w:tc>';
       const vide = tc(gap, P('', { a: 0, l: 20 }), { m: 0, mh: 0 });
       corps += sep(140, true) + '<w:p><w:pPr><w:keepNext/><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr>' +
         fondArrondi(0, wG, hT, { fill: BLEU_CLAIR, rayon: 50000 }) + fondArrondi(wG + gap, wD, hTot, { fill: 'FFFFFF' }) + '</w:p>' +
@@ -419,11 +429,11 @@
     const etapes = [['Validation du devis technique', dateFr(o.date), 'S. PREVOST'], ['Transmission à l’ARS', '', ''], ['Signature de la charte d’engagement', '', ''], ['Signature du CPOM', '', ''], ['Installation réalisée', '', '']];
     // Un seul tableau, gardé d'un bloc avec son titre : il passe entier à la page suivante plutôt que de se couper
     const ligneSuivi = (e, k) => '<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="' + tw(0.42) + '" w:hRule="atLeast"/></w:trPr>' + [[e[0], 8.9, { b: k === 0, z: 18 }], [e[1] || '…', 3.9, { z: 18, c: e[1] ? ENCRE : '9AA5B1' }], [e[2], 3.9, { z: 16, c: GRIS_TXT }]].map(([t, w, f]) =>
-      '<w:tc><w:tcPr><w:tcW w:w="' + tw(w) + '" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="' + (k === 0 ? BLEU_CLAIR : GRIS) + '"/><w:tcMar><w:top w:w="' + tw(0.04) + '" w:type="dxa"/><w:left w:w="' + tw(0.3) + '" w:type="dxa"/><w:bottom w:w="' + tw(0.04) + '" w:type="dxa"/><w:right w:w="' + tw(0.2) + '" w:type="dxa"/></w:tcMar><w:vAlign w:val="center"/></w:tcPr>' +
-      P(R(t, f), { a: 0, keep: k < etapes.length - 1 }) + '</w:tc>').join('') + '</w:tr>';
+      '<w:tc><w:tcPr><w:tcW w:w="' + tw(w) + '" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="' + (k === 0 ? BLEU_CLAIR : GRIS) + '"/><w:tcMar><w:top w:w="' + tw(0.04) + '" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:bottom w:w="' + tw(0.04) + '" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tcMar><w:vAlign w:val="center"/></w:tcPr>' +
+      marger(P(R(t, f), { a: 0, keep: k < etapes.length - 1 }), 0.3) + '</w:tc>').join('') + '</w:tr>';
     const blanc = c => ['top', 'left', 'bottom', 'right', 'insideV'].map(t => '<w:' + t + ' w:val="nil"/>').join('') + '<w:insideH w:val="single" w:sz="12" w:space="0" w:color="FFFFFF"/>';
     const tabSuivi = '<w:tbl><w:tblPr><w:tblW w:w="' + tw(16.7) + '" w:type="dxa"/><w:tblBorders>' + blanc() + '</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar><w:tblLook w:val="0000"/></w:tblPr><w:tblGrid><w:gridCol w:w="' + tw(8.9) + '"/><w:gridCol w:w="' + tw(3.9) + '"/><w:gridCol w:w="' + tw(3.9) + '"/></w:tblGrid>' +
-      '<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="' + tw(0.62) + '" w:hRule="atLeast"/></w:trPr><w:tc><w:tcPr><w:tcW w:w="' + tw(17.4) + '" w:type="dxa"/><w:gridSpan w:val="3"/><w:shd w:val="clear" w:color="auto" w:fill="' + BLEU_CLAIR + '"/><w:tcMar><w:left w:w="' + tw(0.35) + '" w:type="dxa"/></w:tcMar><w:vAlign w:val="center"/></w:tcPr>' + P(R('Suivi et historique', { b: true, z: 19, c: BLEU, caps: true, esp: 12 }), { a: 0, keep: true }) + '</w:tc></w:tr>' +
+      '<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="' + tw(0.62) + '" w:hRule="atLeast"/></w:trPr><w:tc><w:tcPr><w:tcW w:w="' + tw(17.4) + '" w:type="dxa"/><w:gridSpan w:val="3"/><w:shd w:val="clear" w:color="auto" w:fill="' + BLEU_CLAIR + '"/><w:vAlign w:val="center"/></w:tcPr>' + marger(P(R('Suivi et historique', { b: true, z: 19, c: BLEU, caps: true, esp: 12 }), { a: 0, keep: true }), 0.3) + '</w:tc></w:tr>' +
       '<w:tr><w:trPr><w:trHeight w:val="' + tw(0.15) + '" w:hRule="exact"/></w:trPr>' + [9.4, 4, 4].map(w => '<w:tc><w:tcPr><w:tcW w:w="' + tw(w) + '" w:type="dxa"/></w:tcPr>' + P('', { a: 0, keep: true }) + '</w:tc>').join('') + '</w:tr>' +
       etapes.map(ligneSuivi).join('') + '</w:tbl>';
     // dans une carte blanche arrondie et ombrée, comme les autres encarts
