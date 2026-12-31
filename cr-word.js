@@ -98,44 +98,61 @@
   const image = (rid, wCm, hCm) => { const i = ID++; return '<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="' + cm(wCm) + '" cy="' + cm(hCm) + '"/><wp:docPr id="' + i + '" name="Image ' + i + '"/>' +
     '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="' + i + '" name="img' + i + '"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="' + rid + '"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>' +
     '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + cm(wCm) + '" cy="' + cm(hCm) + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>' };
-  /* Encarts : cellules de tableau (fond, bordure fine, marges), alignées en rangées par rangee().
-     Pas de zones de texte : leur contenu ne s'affiche pas partout (Word en ligne, téléphone, aperçus) ; un tableau s'affiche
-     et se modifie partout. Utilisé dans une phrase (pastille), un encart devient du texte surligné de sa couleur. */
+  const tw = v => Math.round(v * 567);
+  const sep = (after, keep) => '<w:p><w:pPr>' + (keep ? '<w:keepNext/>' : '') + '<w:spacing w:before="0" w:after="' + after + '" w:line="20" w:lineRule="exact"/></w:pPr><w:r><w:rPr><w:sz w:val="2"/></w:rPr></w:r></w:p>';
+  const espace = cmv => '<w:r><w:rPr><w:sz w:val="4"/></w:rPr><w:t xml:space="preserve">' + ' '.repeat(Math.max(1, Math.round(cmv * 6))) + '</w:t></w:r>';
+  const GAP = 0.25, LARGEUR = 17.3; // largeur utile : rien ne dépasse le cadre de la page
+  // Fond arrondi d'un encart : forme sans texte, derrière le tableau, ancrée dans le paragraphe qui précède la rangée.
+  // Si un lecteur ne dessine pas la forme, seul l'arrondi disparaît : le contenu est dans le tableau.
+  const fondArrondi = (xCm, wCm, hCm, q) => {
+    const i = ID++, fill = q.fill ? '<a:solidFill><a:srgbClr val="' + q.fill + '"/></a:solidFill>' : '<a:noFill/>';
+    const ln = q.bord ? '<a:ln w="9525"><a:solidFill><a:srgbClr val="' + q.bord + '"/></a:solidFill></a:ln>' : '<a:ln><a:noFill/></a:ln>';
+    return '<w:r><mc:AlternateContent><mc:Choice Requires="wps"><w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="' + (100 + i) + '" behindDoc="1" locked="1" layoutInCell="1" allowOverlap="1">' +
+      '<wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="column"><wp:posOffset>' + cm(xCm) + '</wp:posOffset></wp:positionH><wp:positionV relativeFrom="paragraph"><wp:posOffset>' + cm(0.04) + '</wp:posOffset></wp:positionV>' +
+      '<wp:extent cx="' + cm(wCm) + '" cy="' + cm(hCm) + '"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="' + i + '" name="Fond ' + i + '"/><wp:cNvGraphicFramePr/>' +
+      '<a:graphic><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:wsp><wps:cNvSpPr/><wps:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + cm(wCm) + '" cy="' + cm(hCm) + '"/></a:xfrm>' +
+      '<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val ' + (q.rayon || 9000) + '"/></a:avLst></a:prstGeom>' + fill + ln + '</wps:spPr><wps:bodyPr/></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></mc:Choice></mc:AlternateContent></w:r>';
+  };
+  /* Encarts : contenu dans des cellules de tableau (affiché et modifiable partout), fond arrondi dessiné derrière.
+     Utilisé dans une phrase (pastille), un encart devient du texte surligné de sa couleur. */
   const encart = (contenu, wCm, hCm, o = {}) => ({ encart: true, contenu: contenu || P(''), wCm, hCm, o,
-    toString() { // pastille en ligne : les segments de texte du contenu, sur fond coloré
+    toString() {
       const runs = (this.contenu.match(/<w:r>[\s\S]*?<\/w:r>/g) || []).join('');
       return runs.replace(/<w:t xml:space="preserve">([^<]*)<\/w:t>/g, (m, t) => '<w:t xml:space="preserve">\u00a0' + t + '\u00a0</w:t>')
         .replace(/<\/w:rPr>/g, this.o.fill ? '<w:shd w:val="clear" w:color="auto" w:fill="' + this.o.fill + '"/></w:rPr>' : '</w:rPr>');
     } });
-  const tw = v => Math.round(v * 567);
-  const sep = (after, keep) => '<w:p><w:pPr>' + (keep ? '<w:keepNext/>' : '') + '<w:spacing w:before="0" w:after="' + after + '" w:line="20" w:lineRule="exact"/></w:pPr><w:r><w:rPr><w:sz w:val="2"/></w:rPr></w:r></w:p>';
-  const espace = cmv => '<w:r><w:rPr><w:sz w:val="4"/></w:rPr><w:t xml:space="preserve">' + ' '.repeat(Math.max(1, Math.round(cmv * 6))) + '</w:t></w:r>';
-  const GAP = 0.25;
   const rangee = (encarts, o = {}) => {
-    const E = encarts.map(e => typeof e === 'object' && e && e.encart ? e : encart(String(e || ''), 4, 0.6));
+    let E = encarts.map(e => typeof e === 'object' && e && e.encart ? e : encart(String(e || ''), 4, 0.6));
+    const brut = E.reduce((a, e) => a + e.wCm, 0) + GAP * (E.length - 1), k = Math.min(1, LARGEUR / brut);
+    E = E.map(e => Object.assign({}, e, { wCm: e.wCm * k }));
     const h = Math.max(...E.map(e => e.hCm || 0.5));
-    const cols = []; E.forEach((e, k) => { if (k) cols.push(GAP); cols.push(e.wCm) });
+    const cols = []; E.forEach((e, i) => { if (i) cols.push(GAP); cols.push(e.wCm) });
     const total = cols.reduce((a, b) => a + b, 0);
-    const bord = c => ['top', 'left', 'bottom', 'right'].map(t => c ? '<w:' + t + ' w:val="single" w:sz="4" w:space="0" w:color="' + c + '"/>' : '<w:' + t + ' w:val="nil"/>').join('');
+    const nil = ['top', 'left', 'bottom', 'right'].map(t => '<w:' + t + ' w:val="nil"/>').join('');
     const kp = x => o.keep ? x.replace(/<w:pPr>(?!<w:keepNext\/>)/g, '<w:pPr><w:keepNext/>') : x;
-    const cellules = E.map((e, k) => {
+    let x = 0; const fonds = [];
+    const cellules = E.map((e, i) => {
+      if (i) x += GAP;
       const q = e.o, mH = tw(q.margeH ?? 0.18), m = tw(q.marge ?? 0.3);
-      const tc = '<w:tc><w:tcPr><w:tcW w:w="' + tw(e.wCm) + '" w:type="dxa"/><w:tcBorders>' + bord(q.bord || (q.fill && q.fill !== 'FFFFFF' ? q.fill : '')) + '</w:tcBorders>' +
-        (q.fill ? '<w:shd w:val="clear" w:color="auto" w:fill="' + q.fill + '"/>' : '') +
+      if (q.fill || q.bord) fonds.push(fondArrondi(x, e.wCm, h, q));
+      x += e.wCm;
+      const tc = '<w:tc><w:tcPr><w:tcW w:w="' + tw(e.wCm) + '" w:type="dxa"/><w:tcBorders>' + nil + '</w:tcBorders>' +
         '<w:tcMar><w:top w:w="' + mH + '" w:type="dxa"/><w:left w:w="' + m + '" w:type="dxa"/><w:bottom w:w="' + mH + '" w:type="dxa"/><w:right w:w="' + m + '" w:type="dxa"/></w:tcMar>' +
         '<w:vAlign w:val="' + (q.v === 'ctr' ? 'center' : 'top') + '"/></w:tcPr>' + kp(e.contenu) + '</w:tc>';
-      const vide = '<w:tc><w:tcPr><w:tcW w:w="' + tw(GAP) + '" w:type="dxa"/><w:tcBorders>' + bord('') + '</w:tcBorders></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="100" w:lineRule="exact"/></w:pPr></w:p></w:tc>';
-      return (k ? vide : '') + tc;
+      const vide = '<w:tc><w:tcPr><w:tcW w:w="' + tw(GAP) + '" w:type="dxa"/><w:tcBorders>' + nil + '</w:tcBorders></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p></w:tc>';
+      return (i ? vide : '') + tc;
     }).join('');
-    return (o.b ? sep(o.b, false) : '') +
-      '<w:tbl><w:tblPr><w:tblW w:w="' + tw(total) + '" w:type="dxa"/><w:tblInd w:w="0" w:type="dxa"/><w:tblBorders>' + bord('') + '<w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders><w:tblLayout w:type="fixed"/>' +
+    // paragraphe d'ancrage des fonds, collé au tableau (hauteur 1 pt)
+    const ancre = '<w:p><w:pPr><w:keepNext/><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr>' + fonds.join('') + '</w:p>';
+    return (o.b ? sep(o.b, true) : '') + ancre +
+      '<w:tbl><w:tblPr><w:tblW w:w="' + tw(total) + '" w:type="dxa"/><w:tblInd w:w="0" w:type="dxa"/><w:tblBorders>' + nil + '<w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders><w:tblLayout w:type="fixed"/>' +
       '<w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar><w:tblLook w:val="0000"/></w:tblPr><w:tblGrid>' + cols.map(c => '<w:gridCol w:w="' + tw(c) + '"/>').join('') + '</w:tblGrid>' +
       '<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="' + tw(h) + '" w:hRule="atLeast"/></w:trPr>' + cellules + '</w:tr></w:tbl>' + sep(o.a ?? 140, o.keep);
   };
   // Hauteur estimée d'un texte (cm) : lignes × interligne
   const lignesDe = (t, cars) => String(t || '').split(/\r?\n/).reduce((a, l) => a + Math.max(1, Math.ceil(l.length / cars)), 0);
   const petit = (t, c) => R(t, { z: 14, c: c || GRIS_TXT, caps: true, esp: 10 });
-  const titre = t => rangee([encart(P(R(t, { b: true, z: 20, c: BLEU, caps: true, esp: 12 }), { a: 0 }), 17.4, 0.72, { fill: BLEU_CLAIR, rayon: 50000, v: 'ctr', marge: 0.35, margeH: 0.05 })], { b: 220, a: 100, keep: true });
+  const titre = (t, droite) => rangee([encart(P(R(t, { b: true, z: 20, c: BLEU, caps: true, esp: 12 }) + (droite ? '<w:r><w:tab/></w:r>' + droite : ''), { a: 0 }).replace('<w:pPr>', '<w:pPr><w:tabs><w:tab w:val="right" w:pos="9300"/></w:tabs>'), 17.3, 0.72, { fill: BLEU_CLAIR, rayon: 50000, v: 'ctr', marge: 0.35, margeH: 0.05 })], { b: 200, a: 100, keep: true });
   const puces = (L, c) => L.map(l => P(R('•', { b: true, c: c || BLEU }) + R('\t' + l, { z: 19 }), { a: 40, ind: 300, hang: 220 })).join('');
 
   /* ---------- le document ---------- */
@@ -147,29 +164,23 @@
     const dims = (im, wMax, hMax) => { const k = Math.min(wMax / im.w, hMax / im.h); return [im.w * k, im.h * k] };
 
     // 1. Libellé et cartouche
-    let corps = rangee([encart(P(R('PROJET AFFICHAGE DYNAMIQUE', { b: true, z: 17, c: 'FFFFFF', esp: 20 }), { a: 0, jc: 'center' }), 6.4, 0.66, { fill: BLEU, rayon: 50000, v: 'ctr', margeH: 0.04 })], { a: 160 });
+    let corps = '';
     const sous = [o.type, o.finess && 'FINESS ' + o.finess, o.commune].filter(Boolean).join('   ·   ');
     corps += rangee([
-      encart(P(R(o.structure || 'Structure', { b: true, z: 26 }), { a: 0 }) + P(R(sous, { z: 16, c: GRIS_TXT }), { a: 0 }), 12.2, 1.25, { fill: GRIS, v: 'ctr', marge: 0.4, margeH: 0.1 }),
-      encart(P(petit('Visite sur site' + (o.intervenant ? ' · ' + o.intervenant : ''), 'D6E0F2'), { a: 0 }) + P(R(o.date ? o.date.slice(8, 10) + '/' + o.date.slice(5, 7) + '/' + o.date.slice(0, 4) : '', { b: true, z: 24, c: 'FFFFFF' }), { a: 0 }), 4.95, 1.25, { fill: BLEU, v: 'ctr', marge: 0.35, margeH: 0.1 })
+      encart(P(R(o.structure || 'Structure', { b: true, z: 23 }) + R('     ' + sous, { z: 15, c: GRIS_TXT }), { a: 0 }), 12.1, 0.85, { fill: GRIS, v: 'ctr', marge: 0.35, margeH: 0.06 }),
+      encart(P(petit('Visite' + (o.intervenant ? ' · ' + o.intervenant : '') + '  ', 'D6E0F2') + R(o.date ? o.date.slice(8, 10) + '/' + o.date.slice(5, 7) + '/' + o.date.slice(0, 4) : '', { b: true, z: 20, c: 'FFFFFF' }), { a: 0, jc: 'center' }), 4.95, 0.85, { fill: BLEU, v: 'ctr', marge: 0.2, margeH: 0.06 })
     ]);
     // 2. Contacts et partenaires
     const carte = (role, nom, fonction, tel, mail) => P(petit(role), { a: 30 }) + P(R(nom || '—', { b: true, z: 21 }), { a: 10 }) + (fonction ? P(R(fonction, { z: 17, c: GRIS_TXT }), { a: 10 }) : '') +
       (tel ? P(R('Tél.  ', { z: 15, c: GRIS_TXT }) + R(tel, { z: 17 }), { a: 0 }) : '') + (mail ? P(R('Mail  ', { z: 15, c: GRIS_TXT }) + R(mail, { z: 17 }), { a: 0 }) : '');
     const part = [['Chargé(e) de territoire', o.ars], ['Prestataire', o.prestataire], ['Demande', o.service]].filter(x => x[1]);
     corps += rangee([
-      encart(carte('Interlocuteur', o.inter, o.interRole, o.interTel, o.interMail), 5.65, 2.3, { fill: 'FFFFFF', bord: 'D9DFE8' }),
-      encart(carte('Leader', o.leader, o.leaderRole, o.leaderTel, o.leaderMail), 5.65, 2.3, { fill: 'FFFFFF', bord: 'D9DFE8' }),
-      encart(part.map(x => P(petit(x[0]), { a: 0 }) + P(R(x[1], { b: true, z: 18 }), { a: 50 })).join('') || P(''), 5.65, 2.3, { fill: GRIS })
+      encart(carte('Interlocuteur', o.inter, o.interRole, o.interTel, o.interMail), 5.65, 2.55, { fill: 'FFFFFF', bord: 'D9DFE8' }),
+      encart(carte('Leader', o.leader, o.leaderRole, o.leaderTel, o.leaderMail), 5.65, 2.55, { fill: 'FFFFFF', bord: 'D9DFE8' }),
+      encart(part.map(x => P(petit(x[0]), { a: 0 }) + P(R(x[1], { b: true, z: 18 }), { a: 50 })).join('') || P(''), 5.65, 2.55, { fill: GRIS })
     ]);
     const ctx = [['Contexte', o.contexte], ['Adhésion', o.adhesion], ['Observations', o.obs], ['Demandes particulières', o.autres], ['Disponibilités pour le suivi', o.dispo]].filter(x => x[1]);
     if (ctx.length) corps += rangee([encart(ctx.map(x => P(petit(x[0] + '  ') + R(x[1], { z: 18 }), { a: 30 })).join(''), 17.4, 0.45 + ctx.reduce((a, x) => a + lignesDe(x[1], 80), 0) * 0.5, { fill: GRIS, auto: true })]);
-    // 3. Frise des étapes
-    const ETAPES = ['Projet', 'Accompagnement', 'Avis technique', 'Financement', 'Mise en œuvre', 'Terminé'];
-    const iE = Math.max(-1, (parseInt(o.etape, 10) || 0) - 1);
-    if (iE >= 0) corps += rangee(ETAPES.map((e, k) => encart(P(R(e, { z: 15, b: k === iE, c: k === iE ? 'FFFFFF' : k < iE ? BLEU : '9AA5B1' }), { a: 0, jc: 'center' }), 2.78, 0.62,
-      { fill: k === iE ? BLEU : k < iE ? BLEU_CLAIR : GRIS, rayon: 50000, v: 'ctr', marge: 0.05, margeH: 0.03 })), { a: 120 });
-
     // 4. Descriptif
     if (o.descriptif) corps += titre('Descriptif du projet') + String(o.descriptif).split(/\r?\n/).filter(x => x.trim()).map(l => P(R(l, { z: 20 }), { a: 70, l: 276 })).join('');
 
@@ -190,22 +201,21 @@
     // 7. Recommandations techniques : configuration, cartes matériel avec visuels, impératifs, travaux préalables
     const M = (o.locaux || []).some(l => l.equip) ? totaux(o) : (o.materiel || []).map(m => Object.assign({}, CATALOGUE.find(c => c.k === m.k) || {}, m)).filter(m => m.t);
     const nbEcrans = M.filter(m => m.k === 'ecran').reduce((a, m) => a + (+m.n || 0), 0) || o.nb || '';
-    corps += titre('Recommandations techniques pour devis');
-    corps += P(R('Configuration', { z: 20, c: GRIS_TXT }) + R('  ' + (nbEcrans ? nbEcrans + ' écran' + (nbEcrans > 1 ? 's' : '') : '…'), { b: true, z: 26, c: BLEU }) + (o.config && o.config !== String(nbEcrans) ? R('   (configuration ' + o.config + ')', { z: 18, c: GRIS_TXT }) : ''), { a: 100 });
+    corps += titre('Recommandations techniques pour devis', R('Configuration  ', { z: 16, c: GRIS_TXT }) + R(nbEcrans ? nbEcrans + ' écran' + (nbEcrans > 1 ? 's' : '') : '…', { b: true, z: 20, c: BLEU }) + (o.config && o.config !== String(nbEcrans) ? R('  (' + o.config + ')', { z: 15, c: GRIS_TXT }) : ''));
     if (M.length) {
       const imgDe = m => m.k === 'vesa' ? 'vesa-' + (m.variante === 'fixe' ? 'fixe' : 'articule') : m.img;
       const carteM = (m, hRow) => {
         const im = imgDe(m) && visuels[imgDe(m)];
-        const [w, h] = im ? dims(im, 4.4, 2.3) : [0, 0];
+        const [w, h] = im ? dims(im, 2.9, 1.3) : [0, 0];
         const titreM = m.t + (m.taille ? ' ' + m.taille + '"' : '') + (m.variante ? ' ' + m.variante : ''), refM = m.ref || (m.refs && m.refs[m.taille || m.variante]) || 'Référence à préciser';
         const qte = m.n ? (m.u === 'h' ? '≈ ' + m.n + ' h' : '× ' + m.n) : '';
-        return encart((im ? P(image(vis(imgDe(m)), w, h), { a: 60, jc: 'center' }) : '') +
-          P(R(titreM, { b: true, z: 18 }), { a: 10, jc: 'center' }) + P(R(qte, { b: true, z: 22, c: BLEU }), { a: 10, jc: 'center' }) + P(R(refM, { z: 15, b: true, c: ENCRE }), { a: 10, jc: 'center' }) +
-          (m.d ? P(R(m.d, { z: 14, c: GRIS_TXT }), { a: 0, jc: 'center' }) : ''), 5.65, hRow, { fill: GRIS, v: im ? 't' : 'ctr' });
+        return encart((im ? P(image(vis(imgDe(m)), w, h), { a: 40, jc: 'center' }) : '') +
+          P(R(titreM, { b: true, z: 15 }), { a: 0, jc: 'center' }) + P(R(qte, { b: true, z: 18, c: BLEU }), { a: 0, jc: 'center' }) + P(R(refM, { z: 13, b: true, c: ENCRE }), { a: 0, jc: 'center' }) +
+          (m.d ? P(R(m.d, { z: 12, c: GRIS_TXT }), { a: 0, jc: 'center' }) : ''), 4.1, hRow, { fill: GRIS, v: im ? 't' : 'ctr', marge: 0.18, margeH: 0.14 });
       };
       // même hauteur pour toutes les cartes d'une rangée (5,3 cm s'il y a un visuel)
       const cartes = [];
-      for (let i = 0; i < M.length; i += 3) { const rg = M.slice(i, i + 3), hRow = rg.some(m => imgDe(m) && visuels[imgDe(m)]) ? 5.9 : 3.0; cartes.push(rangee(rg.map(m => carteM(m, hRow)), { a: 120 })) }
+      for (let i = 0; i < M.length; i += 4) { const rg = M.slice(i, i + 4), hRow = rg.some(m => imgDe(m) && visuels[imgDe(m)]) ? 4.0 : 2.2; cartes.push(rangee(rg.map(m => carteM(m, hRow)), { a: 100 })) }
       corps += cartes.join('');
     }
     const PM = (o.petit || []).map(x => Object.assign({}, PETIT.find(p => p.k === x.k), x)).filter(x => x.t);
@@ -223,15 +233,21 @@
     const D = String(o.deroule || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
     if (D.length) corps += titre('Proposition de déroulé') + D.map((l, k) => P(encart(P(R(String(k + 1), { b: true, z: 16, c: 'FFFFFF' }), { a: 0, jc: 'center' }), 0.5, 0.5, { fill: BLEU, rayon: 50000, v: 'ctr', marge: 0, margeH: 0 }) + R('   ' + l, { z: 19 }), { a: 70 })).join('');
     const S = String(o.suivi || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-    if (S.length) corps += titre('Suivi') + puces(S);
+    if (S.length || true) corps += titre('Suivi') + puces(S);
+    // Frise des étapes, dans la partie Suivi (après le déroulé et l'énumération du suivi)
+    const ETAPES = ['Projet', 'Accompagnement', 'Avis technique', 'Financement', 'Mise en œuvre', 'Terminé'];
+    const iE = Math.max(-1, (parseInt(o.etape, 10) || 0) - 1);
+    if (iE >= 0) corps += rangee(ETAPES.map((e, k) => encart(P(R(e, { z: 15, b: k === iE, c: k === iE ? 'FFFFFF' : k < iE ? BLEU : '9AA5B1' }), { a: 0, jc: 'center' }), 2.78, 0.62,
+      { fill: k === iE ? BLEU : k < iE ? BLEU_CLAIR : GRIS, rayon: 50000, v: 'ctr', marge: 0.05, margeH: 0.03 })), { b: 80, a: 120 });
+
 
     // 9. En fin de document, quel que soit le nombre de salles — Observations sur site : un bloc par salle — nom, statut et installation prévue sur une ligne, photos en grand, observations
     const L = (o.locaux || []).filter(l => l.local || l.prevu || l.obs || (l.photos || []).length);
     if (L.length) {
       const statut = s => { const c = { 'À installer': [BLEU_CLAIR, BLEU], 'À confirmer': ['F1F1EC', '6B6A55'], 'Existant': [GRIS, GRIS_TXT], 'Travaux requis': ['F6E9E7', '8C3B32'] }[s] || [GRIS, GRIS_TXT];
         return encart(P(R(s || '—', { z: 15, b: true, c: c[1] }), { a: 0, jc: 'center' }), 2.4, 0.55, { fill: c[0], rayon: 50000, v: 'ctr', marge: 0.05, margeH: 0.02 }) };
-      // les salles commencent toujours sur une nouvelle page
-      corps += '<w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:br w:type="page"/></w:r></w:p>' + titre('Observations sur site').replace(/^<w:p><w:pPr>(<w:keepNext\/>)?<w:spacing w:before="\d+"/, '<w:p><w:pPr>$1<w:spacing w:before="0"');
+      // le titre reste attaché à la première salle (pas de saut de page forcé)
+      corps += titre('Observations sur site');
       L.forEach((l, i) => {
         const ph = (l.photos || []).filter(n => photos[n]);
         // en-tête de la salle : nom et statut (à droite) sur une ligne, installation prévue en dessous ; reste attaché aux photos
@@ -240,7 +256,7 @@
         corps += P(petit('Installation prévue  ') + R(l.equip ? equipTexte(l.equip) : (l.prevu || '—'), { z: 18 }), { a: 40, keep: true });
         // photos : 1 → grande (11 cm), 2 → deux de 8,5 cm, 3 et plus → rangées de trois de 5,6 cm ; rognées au même format 4:3
         if (ph.length) {
-          const parLigne = 2, largeur = 8.5; // taille fixe : deux photos par rangée, 8,5 cm, quel que soit leur nombre
+          const parLigne = 3, largeur = 5.55; // taille fixe : trois photos par rangée, 5,55 cm, quel que soit leur nombre
           for (let k = 0; k < ph.length; k += parLigne) {
             corps += P(ph.slice(k, k + parLigne).map(n => image(ajout(Object.assign({ type: 'jpg' }, photos[n]), 'photo' + nR), largeur, largeur * 0.75)).join(espace(0.3)), { b: 80, a: 60, jc: parLigne === 1 ? 'left' : 'left', keep: true });
           }
@@ -259,8 +275,8 @@
     const W = 'http://schemas.openxmlformats.org/', O = 'xmlns="' + W + 'package/2006/', H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
     const ns = 'xmlns:w="' + W + 'wordprocessingml/2006/main" xmlns:r="' + W + 'officeDocument/2006/relationships" xmlns:wp="' + W + 'drawingml/2006/wordprocessingDrawing" xmlns:a="' + W + 'drawingml/2006/main" xmlns:pic="' + W + 'drawingml/2006/picture" xmlns:mc="' + W + 'markup-compatibility/2006" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"';
     const ext = logo ? (logo.type === 'jpg' ? 'jpg' : 'png') : '';
-    const entete = H + '<w:hdr ' + ns + '>' + P((logo ? (() => { const [w, h] = dims(logo, 1.6, 1.15); return image('rLogo', w, h) })() : '') +
-      '<w:r><w:tab/></w:r>' + R(titreTete, { b: true, z: 18, c: BLEU, esp: 20 }), { a: 0 }).replace('<w:pPr>', '<w:pPr><w:tabs><w:tab w:val="right" w:pos="9900"/></w:tabs><w:pBdr><w:bottom w:val="single" w:sz="4" w:space="6" w:color="D9DFE8"/></w:pBdr>') + '</w:hdr>';
+    const entete = H + '<w:hdr ' + ns + '>' + P((logo ? (() => { const [w, h] = dims(logo, 1.15, 0.8); return image('rLogo', w, h) })() : '') +
+      '<w:r><w:tab/></w:r>' + R('\u00a0 PROJET AFFICHAGE DYNAMIQUE \u00a0', { b: true, z: 15, c: 'FFFFFF', esp: 20, fond: BLEU }) + '<w:r><w:tab/></w:r>' + R(titreTete, { b: true, z: 16, c: BLEU, esp: 20 }), { a: 0 }).replace('<w:pPr>', '<w:pPr><w:tabs><w:tab w:val="center" w:pos="4950"/><w:tab w:val="right" w:pos="9900"/></w:tabs><w:pBdr><w:bottom w:val="single" w:sz="4" w:space="6" w:color="D9DFE8"/></w:pBdr>') + '</w:hdr>';
     const pied = H + '<w:ftr ' + ns + '>' + P(R('VidéoPrev Santé · FEMAS Hauts-de-France', { z: 14, c: '9AA5B1' }) + '<w:r><w:tab/></w:r>' + R('page ', { z: 14, c: '9AA5B1' }) +
       '<w:r><w:rPr><w:sz w:val="14"/><w:color w:val="9AA5B1"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:sz w:val="14"/><w:color w:val="9AA5B1"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:rPr><w:sz w:val="14"/><w:color w:val="9AA5B1"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>', { a: 0 })
       .replace('<w:pPr>', '<w:pPr><w:tabs><w:tab w:val="right" w:pos="9900"/></w:tabs>') + '</w:ftr>';
@@ -290,11 +306,11 @@
     const dims = (im, wMax, hMax) => { const k = Math.min(wMax / im.w, hMax / im.h); return [im.w * k, im.h * k] };
     const eur = n => n === '' || n == null || isNaN(+String(n).replace(',', '.')) ? '' : (+String(n).replace(',', '.')).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
     const dateFr = d => d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : '';
-    let corps = rangee([encart(P(R('PROJET AFFICHAGE DYNAMIQUE', { b: true, z: 17, c: 'FFFFFF', esp: 20 }), { a: 0, jc: 'center' }), 6.4, 0.66, { fill: BLEU, rayon: 50000, v: 'ctr', margeH: 0.04 })], { a: 120 });
+    let corps = '';
     corps += P(R('Attestation garantissant la conformité technique des installations d’affichage dynamique soumises par voie de devis, dans le cadre de l’« Aide au fonctionnement : information des usagers ». Les installations doivent être compatibles avec la plateforme VidéoPrev Santé. Cette attestation est demandée par le chargé(e) de territoire pour constituer la demande.', { z: 15, c: GRIS_TXT }), { a: 140, l: 260 });
     corps += rangee([
-      encart(P(R(o.structure || 'Structure', { b: true, z: 26 }), { a: 0 }) + P(R([o.type, o.finess && 'FINESS ' + o.finess, o.commune].filter(Boolean).join('   ·   '), { z: 16, c: GRIS_TXT }), { a: 0 }), 12.2, 1.25, { fill: GRIS, v: 'ctr', marge: 0.4, margeH: 0.1 }),
-      encart(P(petit('Validation du devis', 'D6E0F2'), { a: 0 }) + P(R(dateFr(o.date), { b: true, z: 24, c: 'FFFFFF' }), { a: 0 }), 4.95, 1.25, { fill: BLEU, v: 'ctr', marge: 0.35, margeH: 0.1 })
+      encart(P(R(o.structure || 'Structure', { b: true, z: 23 }) + R('     ' + [o.type, o.finess && 'FINESS ' + o.finess, o.commune].filter(Boolean).join('   ·   '), { z: 15, c: GRIS_TXT }), { a: 0 }), 12.1, 0.85, { fill: GRIS, v: 'ctr', marge: 0.35, margeH: 0.06 }),
+      encart(P(petit('Devis validé  ', 'D6E0F2') + R(dateFr(o.date), { b: true, z: 20, c: 'FFFFFF' }), { a: 0, jc: 'center' }), 4.95, 0.85, { fill: BLEU, v: 'ctr', marge: 0.2, margeH: 0.06 })
     ]);
     const carteTxt = (role, l1, l2) => P(petit(role), { a: 30 }) + P(R(l1 || '—', { b: true, z: 21 }), { a: 10 }) + (l2 ? P(R(l2, { z: 17, c: GRIS_TXT }), { a: 0 }) : '');
     corps += rangee([
@@ -338,7 +354,7 @@
       '<w:tc><w:tcPr><w:tcW w:w="' + tw(w) + '" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="' + (k === 0 ? BLEU_CLAIR : GRIS) + '"/><w:tcMar><w:top w:w="' + tw(0.04) + '" w:type="dxa"/><w:left w:w="' + tw(0.3) + '" w:type="dxa"/><w:bottom w:w="' + tw(0.04) + '" w:type="dxa"/><w:right w:w="' + tw(0.2) + '" w:type="dxa"/></w:tcMar><w:vAlign w:val="center"/></w:tcPr>' +
       P(R(t, f), { a: 0, keep: k < etapes.length - 1 }) + '</w:tc>').join('') + '</w:tr>';
     const blanc = c => ['top', 'left', 'bottom', 'right', 'insideV'].map(t => '<w:' + t + ' w:val="nil"/>').join('') + '<w:insideH w:val="single" w:sz="12" w:space="0" w:color="FFFFFF"/>';
-    corps += sep(100, true) + '<w:tbl><w:tblPr><w:tblW w:w="' + tw(17.4) + '" w:type="dxa"/><w:tblBorders>' + blanc() + '</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar><w:tblLook w:val="0000"/></w:tblPr><w:tblGrid><w:gridCol w:w="' + tw(9.4) + '"/><w:gridCol w:w="' + tw(4) + '"/><w:gridCol w:w="' + tw(4) + '"/></w:tblGrid>' +
+    corps += sep(100, true) + '<w:tbl><w:tblPr><w:tblW w:w="' + tw(17.3) + '" w:type="dxa"/><w:tblBorders>' + blanc() + '</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar><w:tblLook w:val="0000"/></w:tblPr><w:tblGrid><w:gridCol w:w="' + tw(9.3) + '"/><w:gridCol w:w="' + tw(4) + '"/><w:gridCol w:w="' + tw(4) + '"/></w:tblGrid>' +
       '<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="' + tw(0.62) + '" w:hRule="atLeast"/></w:trPr><w:tc><w:tcPr><w:tcW w:w="' + tw(17.4) + '" w:type="dxa"/><w:gridSpan w:val="3"/><w:shd w:val="clear" w:color="auto" w:fill="' + BLEU_CLAIR + '"/><w:tcMar><w:left w:w="' + tw(0.35) + '" w:type="dxa"/></w:tcMar><w:vAlign w:val="center"/></w:tcPr>' + P(R('Suivi et historique', { b: true, z: 19, c: BLEU, caps: true, esp: 12 }), { a: 0, keep: true }) + '</w:tc></w:tr>' +
       '<w:tr><w:trPr><w:trHeight w:val="' + tw(0.15) + '" w:hRule="exact"/></w:trPr>' + [9.4, 4, 4].map(w => '<w:tc><w:tcPr><w:tcW w:w="' + tw(w) + '" w:type="dxa"/></w:tcPr>' + P('', { a: 0, keep: true }) + '</w:tc>').join('') + '</w:tr>' +
       etapes.map(ligneSuivi).join('') + '</w:tbl>';
