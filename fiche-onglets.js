@@ -47,6 +47,7 @@
       if (o.doc) continue;
       for (const n of o.blocs) { const b = blocs.find(x => titre(x) === n); if (b) (o.k === 'suivi' ? p.querySelector('.deux') : p).appendChild(b) }
     }
+    nouvelleEntree(zone);
     zone.addEventListener('click', e => {
       const b = e.target.closest('[data-fo]');
       if (!b) return;
@@ -54,6 +55,30 @@
     });
     rafraichir(zone);
     if (L.find(o => o.k === courant).doc) dessinerDoc(zone, courant);
+  }
+
+  // Téléphone et tablette : le formulaire « Nouvelle entrée » est masqué sous le Suivi et s'ouvre en pleine page
+  // par le bouton « + Nouvelle entrée ». L'état ouvert survit aux redessins de la fiche (choix du type, aperçu) ;
+  // après un ajout réussi, il se referme et la confirmation s'affiche en tête du Suivi.
+  let NE_OUVERT = false, NE_ENVOI = false;
+  function nouvelleEntree(zone) {
+    const sp = zone.querySelector('[data-fp="suivi"]'); if (!sp) return;
+    const blocs = [...sp.querySelectorAll('.deux > .pan.blk')];
+    const ne = blocs.find(x => titre(x) === 'Nouvelle entrée'), sv = blocs.find(x => titre(x) === 'Suivi');
+    if (!ne || !sv) return;
+    ne.classList.add('ne-bloc');
+    const h = ne.querySelector('h3.pa');
+    if (h) h.insertAdjacentHTML('beforeend', '<button type="button" class="ne-fermer" aria-label="Fermer">×</button>');
+    sv.querySelector('h3.pa')?.insertAdjacentHTML('afterend', '<div class="ne-barre"><button type="button" class="btn go ne-ouvrir">+ Nouvelle entrée</button></div>');
+    const ok = ne.querySelector('.done-msg'), txt = ne.querySelector('textarea');
+    // Après « Ajouter au Suivi » : refermé si l'ajout est passé (texte vidé), laissé ouvert s'il y a une erreur à lire
+    if (NE_ENVOI) { NE_ENVOI = false; if ((!txt || !txt.value.trim()) && !(ok && !/^\s*✓/.test(ok.textContent))) NE_OUVERT = false }
+    if (ok && /^\s*✓/.test(ok.textContent)) sv.querySelector('.ne-barre').after(ok.cloneNode(true));
+    const ouvrir = v => { NE_OUVERT = v; ne.classList.toggle('ouvert', v); document.documentElement.classList.toggle('ne-plein', v); if (v) ne.scrollTop = 0 };
+    ouvrir(NE_OUVERT);
+    sv.querySelector('.ne-ouvrir').onclick = () => { ouvrir(true); setTimeout(() => ne.querySelector('textarea, input:not([type=date])')?.focus(), 50) };
+    h && (h.querySelector('.ne-fermer').onclick = () => ouvrir(false));
+    ne.querySelector('#addl')?.addEventListener('click', () => { NE_ENVOI = true });
   }
 
   function choisir(zone, k) {

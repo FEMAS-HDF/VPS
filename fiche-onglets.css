@@ -265,3 +265,14 @@ dialog.phd{width:min(760px,94vw)}
 }
 .v27 .s-eq .eqn{width:42px;height:24px;margin:0 4px 0 2px;border:1px solid #D9DFE8;border-radius:6px;text-align:center;font:600 12.5px "Source Sans 3",sans-serif;color:#1F2933;background:#fff}
 .v27 .v-frise span{cursor:pointer}.v27 .v-frise span:hover{outline:1px solid #C9D1DA}
+/* Nouvelle entrée : sur ordinateur à côté du Suivi ; sur téléphone et tablette, masquée et ouverte en pleine page */
+.ne-barre,.ne-fermer{display:none}
+@media (max-width:900px){
+  .ne-barre{display:flex;justify-content:flex-end;padding:8px 14px 0}
+  .ne-barre .ne-ouvrir{min-height:40px}
+  .fop>.deux>.ne-bloc{display:none}
+  .fop>.deux>.ne-bloc.ouvert{display:block;position:fixed;inset:0;z-index:1000;margin:0;border-radius:0;overflow:auto;-webkit-overflow-scrolling:touch;background:var(--pan);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .ne-bloc.ouvert h3.pa{position:sticky;top:0;z-index:1;background:var(--pan);padding-top:max(10px,env(safe-area-inset-top,0px))}
+  .ne-bloc.ouvert .ne-fermer{display:flex;align-items:center;justify-content:center;margin-left:auto;width:40px;height:40px;border:0;border-radius:50%;background:var(--soft);color:var(--ink);font-size:22px;cursor:pointer}
+  html.ne-plein,html.ne-plein body{overflow:hidden}
+}
