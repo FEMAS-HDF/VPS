@@ -171,3 +171,19 @@ dialog.phd{width:min(760px,94vw)}
 .v27 .mat .rf{font-size:11px;font-weight:600;color:#1F2933}
 .v27 .pm{display:grid;grid-template-columns:1fr 1fr;gap:2px 16px;font-size:12.5px;margin-bottom:10px}.v27 .pm .mi{grid-column:1/-1}.v27 .pm b{color:#2F3B4C}
 .v27 .vl.ctr{text-align:center}.v27 .vl.ctr .vis{height:44px}
+/* Salles : un bloc par salle, photos en grand (même mise en page que le Word) */
+.v27 .salle{border-top:1px solid #D9DFE8;padding:12px 0 10px}
+.v27 .salle:first-child{border-top:0}
+.v27 .s-tete{display:grid;grid-template-columns:minmax(120px,1fr) minmax(0,1.4fr) auto 22px;gap:12px;align-items:center}
+.v27 .s-tete .nm{font-weight:700;font-size:15px}
+.v27 .s-pr{font-size:12.5px}.v27 .s-pr .mi{display:inline;margin-right:6px}
+.v27 .s-tete select{border:0;border-radius:999px;padding:3px 10px;font:700 11px "Source Sans 3",sans-serif;background:#EDF0F4;color:#2F3B4C}
+.v27 .s-tete select.st-1{background:#F1F1EC;color:#6B6A55}.v27 .s-tete select.st-2{background:#F4F6F9;color:#6B7785}.v27 .s-tete select.st-3{background:#F6E9E7;color:#8C3B32}
+.v27 .salle .ph{display:grid;gap:8px;margin:10px 0 8px;grid-template-columns:repeat(3,1fr)}
+.v27 .salle .ph.n1{grid-template-columns:minmax(0,62%)}
+.v27 .salle .ph.n2{grid-template-columns:1fr 1fr}
+.v27 .salle .vg{width:auto;height:auto;aspect-ratio:4/3;border-radius:8px}
+.v27 .salle .ph-plus{width:auto;height:auto;min-height:44px;border-radius:8px;justify-self:start;padding:0 14px}
+.v27 .salle .ph.n0 .ph-plus{grid-column:1}
+.v27 .s-obs{font-size:12.5px}.v27 .s-obs .mi{display:inline;margin-right:6px}
+.v27 .salles+.pr-plus{margin-top:4px}

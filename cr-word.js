@@ -136,25 +136,30 @@
     // 4. Descriptif
     if (o.descriptif) corps += titre('Descriptif du projet') + String(o.descriptif).split(/\r?\n/).filter(x => x.trim()).map(l => P(R(l, { z: 20 }), { a: 70, l: 276 })).join('');
 
-    // 5. Observations sur site (tableau : les photos s'y logent)
+    // 5. Observations sur site : un bloc par salle — nom, statut et installation prévue sur une ligne, photos en grand, observations
     const L = (o.locaux || []).filter(l => l.local || l.prevu || l.obs || (l.photos || []).length);
     if (L.length) {
-      const bord = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(k => '<w:' + k + ' w:val="single" w:sz="4" w:space="0" w:color="' + (k === 'insideV' || k === 'left' || k === 'right' ? 'FFFFFF' : 'D9DFE8') + '"/>').join('');
-      const larg = [1650, 2950, 1900, 1400, 2000];
-      const cel = (c, w, f) => '<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/>' + (f ? '<w:shd w:val="clear" w:color="auto" w:fill="' + f + '"/>' : '') + '<w:tcMar><w:top w:w="90" w:type="dxa"/><w:left w:w="110" w:type="dxa"/><w:bottom w:w="90" w:type="dxa"/><w:right w:w="110" w:type="dxa"/></w:tcMar></w:tcPr>' + c + '</w:tc>';
-      const statut = s => { const c = { 'À installer': [BLEU_CLAIR, BLEU], 'À confirmer': [AMBRE, '8A5A00'], 'Existant': [GRIS, GRIS_TXT], 'Travaux requis': ['FCE8E6', '9B2C2C'] }[s] || [GRIS, GRIS_TXT];
-        return encart(P(R(s, { z: 15, b: true, c: c[1] }), { a: 0, jc: 'center' }), 2.2, 0.55, { fill: c[0], rayon: 50000, v: 'ctr', marge: 0.05, margeH: 0.02 }) };
-      corps += titre('Observations sur site') +
-        '<w:tbl><w:tblPr><w:tblW w:w="' + larg.reduce((a, b) => a + b, 0) + '" w:type="dxa"/><w:tblBorders>' + bord + '</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>' + larg.map(w => '<w:gridCol w:w="' + w + '"/>').join('') + '</w:tblGrid>' +
-        '<w:tr><w:trPr><w:tblHeader/></w:trPr>' + ['Salle', 'Photos', 'Installation prévue', 'Statut', 'Observations'].map((t, i) => cel(P(petit(t, BLEU), { a: 0 }), larg[i], GRIS)).join('') + '</w:tr>' +
-        L.map(l => '<w:tr><w:trPr><w:cantSplit/></w:trPr>' +
-          cel(P(R(l.local, { b: true, z: 19 }), { a: 0 }), larg[0]) +
-          cel((l.photos || []).filter(n => photos[n]).map(n => { const ph = photos[n], [w, h] = dims(ph, 4.7, 3.5); return P(image(ajout(Object.assign({ type: 'jpg' }, ph), 'photo' + nR), w, h), { a: 60, jc: 'center' }) }).join('') || P(''), larg[1]) +
-          cel(P(R(l.prevu, { z: 18 }), { a: 0 }), larg[2]) + cel(P(statut(l.statut), { a: 0 }), larg[3]) + cel(P(R(l.obs, { z: 18 }), { a: 0 }), larg[4]) + '</w:tr>').join('') +
-        '</w:tbl>' + P('', { a: 60 });
+      const statut = s => { const c = { 'À installer': [BLEU_CLAIR, BLEU], 'À confirmer': ['F1F1EC', '6B6A55'], 'Existant': [GRIS, GRIS_TXT], 'Travaux requis': ['F6E9E7', '8C3B32'] }[s] || [GRIS, GRIS_TXT];
+        return encart(P(R(s || '—', { z: 15, b: true, c: c[1] }), { a: 0, jc: 'center' }), 2.4, 0.55, { fill: c[0], rayon: 50000, v: 'ctr', marge: 0.05, margeH: 0.02 }) };
+      corps += titre('Observations sur site');
+      L.forEach((l, i) => {
+        const ph = (l.photos || []).filter(n => photos[n]);
+        // en-tête de la salle sur un seul paragraphe (reste attaché à ses photos) : nom · installation prévue · statut à droite
+        corps += P(R(l.local || 'Salle', { b: true, z: 22 }) + '<w:r><w:tab/></w:r>' + petit('Installation prévue  ') + R(l.prevu || '—', { z: 18 }) + '<w:r><w:tab/></w:r>' + statut(l.statut), { b: i ? 200 : 60, a: 40, keep: true })
+          .replace('<w:pPr>', '<w:pPr><w:keepLines/><w:tabs><w:tab w:val="left" w:pos="3300"/><w:tab w:val="right" w:pos="9880"/></w:tabs>' + (i ? '<w:pBdr><w:top w:val="single" w:sz="4" w:space="10" w:color="D9DFE8"/></w:pBdr>' : ''));
+        // photos : 1 → grande (11 cm), 2 → deux de 8,5 cm, 3 et plus → rangées de trois de 5,6 cm ; rognées au même format 4:3
+        if (ph.length) {
+          const parLigne = ph.length === 1 ? 1 : ph.length === 2 || ph.length === 4 ? 2 : 3, largeur = parLigne === 1 ? 11 : parLigne === 2 ? 8.5 : 5.6;
+          for (let k = 0; k < ph.length; k += parLigne) {
+            corps += P(ph.slice(k, k + parLigne).map(n => image(ajout(Object.assign({ type: 'jpg' }, photos[n]), 'photo' + nR), largeur, largeur * 0.75)).join(espace(0.3)), { b: 80, a: 60, jc: parLigne === 1 ? 'left' : 'left', keep: true });
+          }
+        }
+        if (l.obs) corps += P(petit('Observations  ') + R(l.obs, { z: 19 }), { b: 60, a: 120 });
+        else corps += P('', { a: 80 });
+      });
     }
 
-    // 6. Points de vigilance (encart ambre) ; « sans fil à éviter » montre le visuel
+    // 6. Points de vigilance (encart gris) ; « sans fil à éviter » montre le visuel
     const vig = VIGILANCES.filter(v => (o.vigil || []).includes(v.k) && v.k !== 'sacem').map(v => v.t).concat(String(o.vigilance || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean));
     const sacem = (o.vigil || []).includes('sacem');
     if (vig.length || sacem) {
@@ -192,7 +197,8 @@
     const PM = (o.petit || []).map(x => Object.assign({}, PETIT.find(p => p.k === x.k), x)).filter(x => x.t);
     if (PM.length) {
       const moitie = Math.ceil(PM.length / 2), col = L2 => L2.map(x => P(R('×' + (x.n || 1), { b: true, z: 17, c: BLEU }) + R('   ' + x.t, { z: 18 }), { a: 40 })).join('');
-      corps += rangee([encart(P(petit('Petit matériel'), { a: 60 }) + col(PM.slice(0, moitie)), 8.6, 0.8 + moitie * 0.48, { fill: GRIS }), encart(P(petit(' '), { a: 60 }) + col(PM.slice(moitie)), 8.6, 0.8 + moitie * 0.48, { fill: GRIS })], { a: 120 });
+      corps += PM.length === 1 ? rangee([encart(P(petit('Petit matériel'), { a: 60 }) + col(PM), 17.4, 1.3, { fill: GRIS })], { a: 120 })
+        : rangee([encart(P(petit('Petit matériel'), { a: 60 }) + col(PM.slice(0, moitie)), 8.6, 0.8 + moitie * 0.48, { fill: GRIS }), encart(P(petit(' '), { a: 60 }) + col(PM.slice(moitie)), 8.6, 0.8 + moitie * 0.48, { fill: GRIS })], { a: 120 });
     }
     corps += P(R('Impératif : ', { b: true, z: 19, c: BLEU }) + R('planification allumage et extinction, et BOOT sur supports amovibles.', { z: 19 }), { a: 60 });
     const trav = TRAVAUX.filter(t => (o.travaux || []).includes(t.k)).map(t => t.t);

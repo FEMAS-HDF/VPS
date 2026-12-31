@@ -80,10 +80,12 @@
   const champ = (k, v, lib, ph) => '<div class="cf">' + E(k, v, '', ph) + '<span>' + lib + '</span></div>';
   const barre = t => '<div class="bar">' + t + '</div>';
   const vignette = n => '<span class="vg" data-ph="' + esc(n) + '" title="' + esc(n) + '"><img alt="" data-src="' + esc(n) + '"><button type="button" class="vg-x" title="Retirer">×</button></span>';
-  const ligne = x => '<tr><td>' + E('local', x.local, 'l') + '</td><td><div class="ph">' + (x.photos || []).map(vignette).join('') +
-    '<button type="button" class="ph-plus" title="Ajouter des photos du dossier">+ photo</button></div></td><td>' + E('prevu', x.prevu, 'l') + '</td>' +
-    '<td><select data-l="statut">' + STATUTS.map(s => '<option' + (s === x.statut ? ' selected' : '') + '>' + s + '</option>').join('') + '</select></td>' +
-    '<td>' + E('obs', x.obs, 'l', 'Observations') + '</td><td><button type="button" class="pr-x" title="Retirer la salle">×</button></td></tr>';
+  // Une salle : nom, installation prévue, statut, photos en grand (même mise en page que le Word), observations
+  const ligne = x => '<div class="salle"><div class="s-tete">' + E('local', x.local, 'nm', 'Salle') + '<span class="s-pr"><span class="mi">Installation prévue</span>' + E('prevu', x.prevu, 'in', '—') + '</span>' +
+    '<select data-l="statut" class="st-' + STATUTS.indexOf(x.statut) + '">' + STATUTS.map(s => '<option' + (s === x.statut ? ' selected' : '') + '>' + s + '</option>').join('') + '</select>' +
+    '<button type="button" class="pr-x" title="Retirer la salle">×</button></div>' +
+    '<div class="ph n' + Math.min(3, (x.photos || []).length) + '">' + (x.photos || []).map(vignette).join('') + '<button type="button" class="ph-plus" title="Ajouter des photos du dossier">+ photos</button></div>' +
+    '<div class="s-obs"><span class="mi">Observations</span>' + E('obs', x.obs, 'in w', 'à compléter') + '</div></div>';
 
   const ETAPES_CR = ['Projet', 'Accompagnement', 'Avis technique', 'Financement', 'Mise en œuvre', 'Terminé'];
   const vignetteVisuel = k => '<img class="vis" alt="" data-vis="' + k + '">';
@@ -107,8 +109,7 @@
       (iE >= 0 ? '<div class="v-frise">' + ETAPES_CR.map((e, k) => '<span class="' + (k === iE ? 'on' : k < iE ? 'av' : '') + '">' + e + '</span>').join('') + '</div>' : '') +
       '<div class="v-t">Descriptif du projet</div>' + E('descriptif', P.descriptif, 'bloc') +
       '<div class="v-t">Observations sur site</div>' +
-      '<table class="obs"><thead><tr><th>Salle</th><th>Photos</th><th>Installation prévue</th><th>Statut</th><th>Observations</th><th></th></tr></thead><tbody>' +
-      P.locaux.map(ligne).join('') + '</tbody></table><button type="button" class="pr-plus">+ Ajouter une salle</button>' +
+      '<div class="salles">' + P.locaux.map(ligne).join('') + '</div><button type="button" class="pr-plus">+ Ajouter une salle</button>' +
       '<div class="v-t">Points de vigilance</div><div class="c2 vig">' + vigCo.map(v => '<div class="vl"><b>!</b>' + esc(v.t) + '</div>').join('') +
       E('vigilance', P.vigilance, 'bloc', 'Autre point, un par ligne (les points fréquents se cochent à gauche)') +
       ((P.vigil || []).includes('sansfil') ? '<div class="vl ctr">' + vignetteVisuel('sans-fil') + '</div>' : '') +
@@ -198,9 +199,9 @@
 
   function lire(el, genre) {
     const o = {};
-    [...el.querySelectorAll('.feuille [data-k]')].filter(x => !x.closest('table.obs')).forEach(x => o[x.dataset.k] = x.innerText.replace(/\u00a0/g, ' ').replace(/\n{3,}/g, '\n\n').trim());
+    [...el.querySelectorAll('.feuille [data-k]')].filter(x => !x.closest('.salle')).forEach(x => o[x.dataset.k] = x.innerText.replace(/\u00a0/g, ' ').replace(/\n{3,}/g, '\n\n').trim());
     if (o.date && /^\d\d\/\d\d\/\d{4}$/.test(o.date)) o.date = o.date.slice(6) + '-' + o.date.slice(3, 5) + '-' + o.date.slice(0, 2);
-    if (genre === 'cr') o.locaux = [...el.querySelectorAll('table.obs tbody tr')].map(tr => ({
+    if (genre === 'cr') o.locaux = [...el.querySelectorAll('.salles .salle')].map(tr => ({
       local: tr.querySelector('[data-k=local]').innerText.trim(), prevu: tr.querySelector('[data-k=prevu]').innerText.trim(),
       statut: tr.querySelector('select').value, obs: tr.querySelector('[data-k=obs]').innerText.trim(),
       photos: [...tr.querySelectorAll('.vg')].map(v => v.dataset.ph)
@@ -241,11 +242,11 @@
       garder(); panneau(el, r, genre, suivi, ctx);
     };
     el.onclick = ev => {
-      if (ev.target.closest('.pr-x')) { ev.target.closest('tr').remove(); garder() }
-      if (ev.target.closest('.pr-plus')) { el.querySelector('table.obs tbody').insertAdjacentHTML('beforeend', ligne({ local: 'Salle', prevu: '1 écran 43" + 1 box + support', statut: 'À installer', obs: '', photos: [] })); garder() }
-      if (ev.target.closest('.vg-x')) { ev.target.closest('.vg').remove(); garder() }
+      if (ev.target.closest('.pr-x')) { ev.target.closest('.salle').remove(); garder() }
+      if (ev.target.closest('.pr-plus')) { el.querySelector('.salles').insertAdjacentHTML('beforeend', ligne({ local: 'Salle', prevu: '1 écran 43" + 1 box + support', statut: 'À installer', obs: '', photos: [] })); garder() }
+      if (ev.target.closest('.vg-x')) { ev.target.closest('.vg').remove(); garder(); panneau(el, r, genre, suivi, ctx) }
       const p = ev.target.closest('.ph-plus');
-      if (p) choisirPhotos(r, p.closest('td'), () => { garder(); afficherVignettes(el, r) });
+      if (p) choisirPhotos(r, p.closest('.salle'), () => { garder(); panneau(el, r, genre, suivi, ctx) });
     };
     afficherVignettes(el, r);
   }
@@ -256,14 +257,27 @@
     if (!c.liste) c.liste = VPSDATA.demo ? await demoPhotos(c) : await VPSDATA.photos(r.dos);
     return c;
   }
+  // Démo : photos fictives de salles d'attente (dessinées), pour voir la mise en page
   async function demoPhotos(c) {
-    const teintes = ['#C9A27E', '#7FA6C9', '#9CC97F', '#C97F9C', '#B0B0B0'], L = [];
-    for (let k = 0; k < teintes.length; k++) {
-      const n = 'Photo visite ' + (k + 1) + '.jpg', cv = document.createElement('canvas'); cv.width = 400; cv.height = 300;
-      const g = cv.getContext('2d'); g.fillStyle = teintes[k]; g.fillRect(0, 0, 400, 300); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(40, 60, 140, 180); g.fillRect(230, 90, 130, 80);
-      g.fillStyle = '#fff'; g.font = '22px sans-serif'; g.fillText('Salle (démo) ' + (k + 1), 20, 34);
+    const murs = ['#E9E2D6', '#DDE6EE', '#E7EBDD', '#EFE3E3', '#E4E1EC', '#E8E8E8'], noms = ['Accueil', 'Salle d’attente RDC', 'Salle d’attente étage', 'Couloir', 'Salle kiné', 'Baie de brassage'], L = [];
+    for (let k = 0; k < murs.length; k++) {
+      const n = 'IMG_20261203_' + (101 + k) + '.jpg', cv = document.createElement('canvas'); cv.width = 1200; cv.height = 900;
+      const g = cv.getContext('2d'), sol = g.createLinearGradient(0, 640, 0, 900);
+      g.fillStyle = murs[k]; g.fillRect(0, 0, 1200, 900);
+      sol.addColorStop(0, '#B9A58C'); sol.addColorStop(1, '#8E7A63'); g.fillStyle = sol; g.fillRect(0, 640, 1200, 260);
+      g.fillStyle = 'rgba(0,0,0,.06)'; g.fillRect(0, 630, 1200, 12);
+      if (k === 5) { // baie de brassage
+        g.fillStyle = '#2F3B4C'; g.fillRect(430, 120, 340, 560); g.fillStyle = '#1C232E';
+        for (let i = 0; i < 6; i++) { g.fillRect(460, 160 + i * 80, 280, 50); g.fillStyle = i % 2 ? '#93C01F' : '#5B8FD0'; for (let j = 0; j < 10; j++) g.fillRect(472 + j * 26, 172 + i * 80, 14, 10); g.fillStyle = '#1C232E' }
+      } else {
+        g.fillStyle = '#F7F9FB'; g.fillRect(780, 150, 300, 260); g.strokeStyle = '#9AA5B1'; g.lineWidth = 10; g.strokeRect(780, 150, 300, 260); g.beginPath(); g.moveTo(930, 150); g.lineTo(930, 410); g.stroke(); // fenêtre
+        g.setLineDash([22, 14]); g.strokeStyle = '#2F3B4C'; g.lineWidth = 6; g.strokeRect(170, 170, 420, 250); g.setLineDash([]); // emplacement de l'écran
+        g.fillStyle = '#2F3B4C'; g.font = '600 34px sans-serif'; g.fillText('écran prévu', 290, 305);
+        for (let i = 0; i < 5; i++) { const x = 90 + i * 210; g.fillStyle = ['#5B6B85', '#7D8AA0', '#4E5D73'][i % 3]; g.fillRect(x, 560, 150, 110); g.fillRect(x, 470, 150, 40); g.fillStyle = '#3A4658'; g.fillRect(x + 10, 670, 14, 60); g.fillRect(x + 126, 670, 14, 60) }
+      }
+      g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(0, 0, 1200, 64); g.fillStyle = '#2F3B4C'; g.font = '600 30px sans-serif'; g.fillText(noms[k] + ' (photo de démo)', 24, 42);
       const b = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', .85));
-      c.blobs[n] = b; c.urls[n] = URL.createObjectURL(b); L.push({ n, sous: 'Photos (démo)' });
+      c.blobs[n] = b; c.urls[n] = URL.createObjectURL(b); L.push({ n, sous: 'Photos visite (démo)' });
     }
     return L;
   }
@@ -309,11 +323,15 @@
       };
     } catch (err) { d.querySelector('.phg').textContent = 'Dossier illisible : ' + (err.message || err) }
   }
+  // Photos pour le Word : recadrées au même format 4:3 (1200 × 900), centrées, pour des rangées régulières
   async function imagesPour(r, locaux) {
     const out = {};
     for (const n of new Set(locaux.flatMap(l => l.photos || []))) {
-      const b = await blobPhoto(r, n), im = await createImageBitmap(b);
-      out[n] = { data: new Uint8Array(await b.arrayBuffer()), w: im.width, h: im.height, type: 'jpg' };
+      const im = await createImageBitmap(await blobPhoto(r, n)), W = 1200, H = 900, k = Math.max(W / im.width, H / im.height);
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      cv.getContext('2d').drawImage(im, (W - im.width * k) / 2, (H - im.height * k) / 2, im.width * k, im.height * k);
+      const b = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', .86));
+      out[n] = { data: new Uint8Array(await b.arrayBuffer()), w: W, h: H, type: 'jpg' };
     }
     return out;
   }
