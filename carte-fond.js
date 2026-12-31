@@ -1,7 +1,7 @@
 /* Carte : structures éligibles en fond, marqueurs ronds et légende.
    - Fond : MSP et centres de santé des Hauts-de-France (structures.json, extrait de FINESS, données publiques).
      Ceux qui ont déjà une fiche VPS (même numéro FINESS) ne sont pas dessinés : leur marqueur suffit.
-   - Marqueur : rond de la couleur de l'étape, cerclé de blanc, avec un halo ; pastille rouge = alerte.
+   - Marqueur : rond de la couleur de l'étape, filet fin de la même couleur assombrie, halo léger ; pastille rouge = alerte.
    - Légende : en bas à gauche de la carte, avec l'interrupteur du fond (choix gardé dans le navigateur). */
 (function () {
   'use strict';
@@ -42,10 +42,10 @@
     marqueur(r, x, y, s, c, hi, al, etiquette) {
       const z = hi ? 1.35 : 1;
       return '<g class="pin rond' + (hi ? ' hi' : '') + '" data-i="' + r.i + '" transform="translate(' + x + ' ' + y + ') scale(' + (s * z).toFixed(3) + ')">' +
-        '<circle class="halo" r="' + (hi ? 13 : 10.5) + '" fill="' + c + '"/>' +
-        '<circle class="pt" r="6.3" fill="' + c + '"/>' +
-        (al ? '<circle class="al" cx="5.4" cy="-5.4" r="2.9"/>' : '') +
-        (etiquette ? '<text x="10" y="4.5">' + esc(etiquette) + '</text>' : '') + '</g>';
+        '<circle class="halo" r="' + (hi ? 10 : 7.5) + '" fill="' + c + '"/>' +
+        '<circle class="pt" r="4.6" fill="' + c + '" stroke="color-mix(in srgb,' + c + ' 55%,#000)"/>' +
+        (al ? '<circle class="al" cx="4" cy="-4" r="2.3"/>' : '') +
+        (etiquette ? '<text x="8" y="4.5">' + esc(etiquette) + '</text>' : '') + '</g>';
     },
 
     // légende : étapes (couleurs), éligibles sans fiche (interrupteur), pastille d'alerte

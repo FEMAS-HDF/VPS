@@ -1,12 +1,12 @@
 /* Carte : marqueurs ronds, structures éligibles en fond, légende. Couleurs de la charte VPS (variables de index.html). */
 
-/* marqueurs ronds : couleur de l'étape, cerclé de blanc, halo léger ; plus grand au survol et à la sélection */
+/* marqueurs ronds : couleur de l'étape, filet fin de la même couleur assombrie, halo léger ; plus grand au survol et à la sélection */
 .pin.rond{cursor:pointer}
 .pin.rond .halo{opacity:.2;transition:opacity .15s}
-.pin.rond .pt{stroke:light-dark(#FFFFFF,#F4F5F7);stroke-width:1.9;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.35))}
+.pin.rond .pt{stroke-width:.8;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.35))}
 .pin.rond.hi .halo,.pin.rond:hover .halo{opacity:.38}
-.pin.rond.hi .pt{stroke:var(--ink);stroke-width:2}
-.pin.rond .al{fill:var(--red);stroke:#fff;stroke-width:1.1}
+.pin.rond.hi .pt{stroke:var(--ink);stroke-width:1.7}
+.pin.rond .al{fill:var(--red);stroke:#fff;stroke-width:.9}
 .pin.rond text{font:400 13px "Source Sans 3",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--pan);stroke-width:3.5px;stroke-linejoin:round}
 
 /* structures éligibles sans fiche : points gris discrets (rond = MSP, losange = centre de santé) */

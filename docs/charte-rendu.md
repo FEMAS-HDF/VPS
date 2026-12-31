@@ -71,7 +71,7 @@ L'appli réserve la place de la barre de défilement (`html{scrollbar-gutter:sta
 
 ## 6. Marqueurs, fond et légende de la carte
 - **Marqueur d'une fiche** :
-  - rond de 6,3 px de rayon, de la couleur de l'étape, cerclé de blanc (1,9 px), avec une ombre légère et un halo de 10,5 px à 20 % ;
+  - rond de 4,6 px de rayon, de la couleur de l'étape, avec un filet fin (0,8 px) de la même couleur assombrie, une ombre légère et un halo de 7,5 px à 20 % (pas de cerclage blanc) ;
   - au survol ou à la sélection : agrandi de 35 %, halo à 38 %, contour `--ink` ;
   - **pastille rouge** en haut à droite si la fiche a une relance en retard ou une alerte.
 - **Structures éligibles en fond** :
