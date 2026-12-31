@@ -33,8 +33,9 @@
     const T = trier(F), j = r.j || {};
     return '<div class="dcl">' + GENRES.map(g => {
       const L = T[g.k], d = L[0], env = j[g.jalon];
-      return '<div class="dc' + (d ? '' : ' vide') + '"><div class="dt">' + g.titre +
-        (env ? '<span class="de">' + g.verbe + ' ' + fr(env) + '</span>' : '') + '</div>' +
+      return '<div class="dc' + (d ? '' : ' vide') + '"><div class="dt"><span>' + g.titre + '</span>' +
+        '<button type="button" class="dp" data-prop="' + g.k + '" title="Préparer un ' + (g.k === 'cr' ? 'compte rendu' : 'certificat') + ' à partir de la fiche, à relire avant de créer le Word">Proposer</button>' +
+        '</div>' + (env ? '<div class="de">' + g.verbe + ' ' + fr(env) + '</div>' : '') +
         (d ? '<div class="dn" title="' + esc(d.n) + '">' + esc(d.n) + '</div><div class="dv">' +
              d.v.sort((a, b) => ext(b.n) === 'pdf' ? 1 : -1).map(f => '<a class="x ' + esc(ext(f.n)) + '" href="' + esc(f.url || '#') + '" target="_blank" rel="noopener" title="Ouvrir ' + esc(f.n) + '">' + esc(ext(f.n).toUpperCase()) + '</a>').join('') +
              '<span class="dd">' + fr(d.d) + '</span>' + (L.length > 1 ? '<span class="dm">+' + (L.length - 1) + ' autre' + (L.length > 2 ? 's' : '') + '</span>' : '') + '</div>'

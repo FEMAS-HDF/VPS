@@ -673,12 +673,12 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<link rel="stylesheet" href="entete.css?v=20261231101751">
-<link rel="stylesheet" href="carte.css?v=20261231101751">
-<link rel="stylesheet" href="docs-cles.css?v=20261231101751">
-<link rel="stylesheet" href="colonnes.css?v=20261231101751">
-<link rel="stylesheet" href="responsive.css?v=20261231101751">
-<script>window.BUILD='20261231101751';
+<link rel="stylesheet" href="entete.css?v=20261231102438">
+<link rel="stylesheet" href="carte.css?v=20261231102438">
+<link rel="stylesheet" href="docs-cles.css?v=20261231102438">
+<link rel="stylesheet" href="colonnes.css?v=20261231102438">
+<link rel="stylesheet" href="responsive.css?v=20261231102438">
+<script>window.BUILD='20261231102438';
 // Mises à jour : on vérifie au chargement, puis toutes les minutes et à chaque retour sur la fenêtre.
 // Nouvelle version : rechargement automatique, sauf si une saisie est en cours (un bandeau propose alors de recharger).
 (function(){let vu='';
@@ -692,14 +692,15 @@ tr.closed td{color:var(--mute)}
 })();
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261231101751"></script>
-<script src="donnees.js?v=20261231101751"></script>
-<script src="prestataires.js?v=20261231101751"></script>
-<script src="editorial.js?v=20261231101751"></script>
-<script src="alertes.js?v=20261231101751"></script>
-<script src="carte-fond.js?v=20261231101751"></script>
-<script src="docs-cles.js?v=20261231101751"></script>
-<script src="colonnes.js?v=20261231101751"></script>
+<script src="config.js?v=20261231102438"></script>
+<script src="donnees.js?v=20261231102438"></script>
+<script src="prestataires.js?v=20261231102438"></script>
+<script src="editorial.js?v=20261231102438"></script>
+<script src="alertes.js?v=20261231102438"></script>
+<script src="carte-fond.js?v=20261231102438"></script>
+<script src="docs-cles.js?v=20261231102438"></script>
+<script src="propositions.js?v=20261231102438"></script>
+<script src="colonnes.js?v=20261231102438"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -1081,6 +1082,7 @@ function drawTerr(){const el=$('#terr');if(!el)return;const ins=MM==='ins';const
  el.innerHTML='<h3>Hauts-de-France</h3><p class="tsum">'+v.length+(ins?' installation':' fiche')+(v.length>1?'s':'')+(ins?(car.length?', <span style="color:var(--red)">'+car.length+' en carence d\'usage</span>':''):(late.length||on?', <button class="tlate" aria-pressed="'+on+'" title="'+(on?'Retirer le filtre':'Ne montrer que les fiches à relancer')+'">'+late.length+' à relancer</button>':'')+((nal||ALF)?', <button class="tal" aria-pressed="'+ALF+'" title="'+(ALF?'Retirer le filtre':'Devis sans attestation, installation sans prise en main, Terminé sans activité, point de vigilance')+'">'+nal+' en alerte</button>':'')+(CARTE.pret()?', '+CARTE.sansFiche(SUIVIES()).length+' éligibles sans fiche':''))+'</p>'+
   '<table><thead><tr><th>Département</th><th>'+(ins?'Install.':'Fiches')+'</th><th>Écrans</th><th>'+(ins?'Carence':'Relance')+'</th></tr></thead><tbody>'+ds.map(d=>ln(d,DN[d],pool.filter(r=>DEP(r)===d))).join('')+(hr.length?ln('HR','Hors région',hr):'')+'</tbody></table>'}
 BLOCS.surveiller('#mapgrid','vps-colonnes',1101);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-prop]');if(!b)return;const r=D.find(x=>x.i===SEL);if(!r)return;const L=JR[r.i]?VPSDATA.suivi(JR[r.i]).lignes:r.sv;PROPOSITIONS.ouvrir(r,b.dataset.prop,L&&L.length?L:r.sv||[])});
 CARTE.reserverLegende('#mapbox');
 $('#mleg').addEventListener('change',e=>{if(e.target.id==='lgfond'){CARTE.basculer(e.target.checked);drawPins();drawTerr()}if(e.target.id==='lginst'){CARTE.basculerInstallations(e.target.checked);drawPins()}});
 $('#terr').addEventListener('click',e=>{if(e.target.closest('.tal')){ALF=!ALF;render();return}if(e.target.closest('.tlate')){const on=F.rl.size===1&&F.rl.has('late');F.rl=on?new Set():new Set(['late']);render();return}
