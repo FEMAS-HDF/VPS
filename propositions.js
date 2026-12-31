@@ -44,7 +44,7 @@
     const L = (r.lieux || []).filter(l => l.actif !== false), ne = nbEcrans(r);
     const ct = String(r.ct || '').split(/\s+[–-]\s+|\n/).map(x => x.trim()).filter(Boolean);
     const date = (r.j && r.j.VisiteSite) || auj();
-    const salle = n => ({ local: n, prevu: '1 écran 43" + 1 box + support', statut: 'À installer', obs: '', photos: [] });
+    const salle = n => ({ local: n, equip: window.CRWORD ? CRWORD.EQUIP_DEFAUT() : null, statut: 'À installer', obs: '', photos: [] });
     return {
       etape: r.s || '', type: r.ty || '', commune: [r.cp, r.c].filter(Boolean).join(' '), prestataire: r.pr || '',
       date, intervenant: 'S. PREVOST', structure: nomCourt(r), finess: r.it === 'FINESS' || !r.it ? r.id || '' : '', ars: r.ars || '',
@@ -54,7 +54,7 @@
       descriptif: 'Attendu : mise en place d\'écrans d\'affichage dynamique à destination des patients au sein de la ' + nomCourt(r) + '.\nVisite de site réalisée le ' + frL(date) + ' pour état des lieux et recommandations techniques.',
       locaux: L.length ? L.flatMap(l => Array.from({ length: Math.max(1, +l.ne || 1) }, (_, k) => salle((l.n || 'Salle') + (+l.ne > 1 ? ' – salle ' + (k + 1) : ''))))
         : Array.from({ length: Math.max(1, +ne || 1) }, (_, k) => salle('Salle ' + (k + 1))),
-      materiel: [{ k: 'ecran', n: +ne || 1, taille: '43' }, { k: 'vesa', n: +ne || 1, variante: 'articulé' }, { k: 'leap', n: +ne || 1 }], petit: [],
+      materiel: [], refs: {}, petit: [],   // matériel calculé depuis l'équipement des salles (CRWORD.totaux) ; ici seulement splitter et paramétrage
       vigil: ['sacem'], vigilance: '', travaux: [], recoCompl: '',
       deroule: DEROULE_DEFAUT,
       suivi: 'Prévoir suivi devis et recommandation auprès des prestataires avec S. PREVOST'
@@ -81,19 +81,26 @@
   const barre = t => '<div class="bar">' + t + '</div>';
   const vignette = n => '<span class="vg" data-ph="' + esc(n) + '" title="' + esc(n) + '"><img alt="" data-src="' + esc(n) + '"><button type="button" class="vg-x" title="Retirer">×</button></span>';
   // Une salle : nom, installation prévue, statut, photos en grand (même mise en page que le Word), observations
-  const ligne = x => '<div class="salle"><div class="s-tete">' + E('local', x.local, 'nm', 'Salle') + '<span class="s-pr"><span class="mi">Installation prévue</span>' + E('prevu', x.prevu, 'in', '—') + '</span>' +
+  const ligne = x => {
+    const e = x.equip || (window.CRWORD ? CRWORD.EQUIP_DEFAUT() : {}), C = window.CRWORD, ch = (f, t) => '<label class="eq"><input type="checkbox" data-eq="' + f + '"' + (e[f] ? ' checked' : '') + '>' + t + '</label>';
+    return '<div class="salle"><div class="s-tete">' + E('local', x.local, 'nm', 'Salle') +
     '<select data-l="statut" class="st-' + STATUTS.indexOf(x.statut) + '">' + STATUTS.map(s => '<option' + (s === x.statut ? ' selected' : '') + '>' + s + '</option>').join('') + '</select>' +
     '<button type="button" class="pr-x" title="Retirer la salle">×</button></div>' +
+    '<div class="s-eq"><span class="mi">Installation prévue</span>' +
+      '<label class="eq"><input type="checkbox" data-eq="ecran"' + (e.ecran ? ' checked' : '') + '>Écran <select data-eqv="taille"' + (e.ecran ? '' : ' disabled') + '>' + (C ? C.CATALOGUE[0].tailles : ['43']).map(t => '<option' + ((e.taille || '43') === t ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>"</label>' +
+      '<label class="eq">Support <select data-eqv="support">' + [['', 'aucun'], ['articulé', 'articulé'], ['fixe', 'fixe']].map(([v, t]) => '<option value="' + v + '"' + ((e.support || '') === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>' +
+      ch('box', 'Box') + ch('pc', 'Prise secteur') + ch('rj45', 'Prise RJ45') + '</div>' +
     '<div class="ph n' + Math.min(3, (x.photos || []).length) + '">' + (x.photos || []).map(vignette).join('') + '<button type="button" class="ph-plus" title="Ajouter des photos du dossier">+ photos</button></div>' +
     '<div class="s-obs"><span class="mi">Observations</span>' + E('obs', x.obs, 'in w', 'à compléter') + '</div></div>';
+  };
 
   const ETAPES_CR = ['Projet', 'Accompagnement', 'Avis technique', 'Financement', 'Mise en œuvre', 'Terminé'];
   const vignetteVisuel = k => '<img class="vis" alt="" data-vis="' + k + '">';
   const feuilleCR = P => {
     const C = window.CRWORD || { CATALOGUE: [], VIGILANCES: [], TRAVAUX: [] };
     const iE = (parseInt(P.etape, 10) || 0) - 1;
-    const M = (P.materiel || []).map(m => Object.assign({}, C.CATALOGUE.find(c => c.k === m.k), m)).filter(m => m.t);
-    const nbE = (M.find(m => m.k === 'ecran') || {}).n || '';
+    const M = C.totaux ? C.totaux(P) : [];
+    const nbE = M.filter(m => m.k === 'ecran').reduce((a, m) => a + (+m.n || 0), 0);
     const vigCo = C.VIGILANCES.filter(v => (P.vigil || []).includes(v.k) && v.k !== 'sacem');
     const carte = (role, k, kr, kt, km) => '<div class="c2 ct"><span class="mi">' + role + '</span>' + E(k, P[k], 'nm', 'Nom') + E(kr, P[kr], 'ro', 'Fonction') +
       '<div class="tl"><span>Tél.</span>' + E(kt, P[kt], 'in', '—') + '</div><div class="tl"><span>Mail</span>' + E(km, P[km], 'in', '—') + '</div></div>';
@@ -116,7 +123,7 @@
       ((P.vigil || []).includes('sacem') ? '<div class="vl sac ctr"><b>Info complémentaire :</b> cotisation SACEM à envisager pour la mise en œuvre.</div>' : '') + '</div>' +
       '<div class="v-t">Recommandations techniques pour devis</div>' +
       '<p class="cfg">Configuration <b>' + (nbE ? nbE + ' écran' + (nbE > 1 ? 's' : '') : '…') + '</b></p>' +
-      '<div class="v-mat">' + (M.length ? M.map(m => '<div class="c2 mat">' + vignetteVisuel(imgMat(m, m)) + '<b>' + esc(m.t + (m.taille ? ' ' + m.taille + '"' : '') + (m.variante ? ' ' + m.variante : '')) + '</b><span class="q">' + (m.u === 'h' ? '≈ ' + esc(m.n || 1) + ' h' : '× ' + esc(m.n || 1)) + '</span><span class="rf">' + esc(refMat(m, m) || 'Référence à préciser') + '</span><small>' + esc(m.d || '') + '</small></div>').join('') : '<p class="nb">Coche le matériel à gauche.</p>') + '</div>' +
+      '<div class="v-mat">' + (M.length ? M.map(m => '<div class="c2 mat">' + vignetteVisuel(imgMat(m, m)) + '<b>' + esc(m.t + (m.taille ? ' ' + m.taille + '"' : '') + (m.variante ? ' ' + m.variante : '')) + '</b><span class="q">' + (m.u === 'h' ? '≈ ' + esc(m.n || 1) + ' h' : '× ' + esc(m.n || 1)) + '</span><span class="rf">' + esc(m.ref || 'Référence à préciser') + '</span><small>' + esc(m.d || '') + '</small></div>').join('') : '<p class="nb">Coche le matériel à gauche.</p>') + '</div>' +
       ((P.petit || []).length ? '<div class="c2 pm"><span class="mi">Petit matériel</span>' + P.petit.map(x => { const c = C.PETIT.find(p => p.k === x.k) || {}; return '<div><b>×' + esc(x.n || 1) + '</b> ' + esc(c.t || x.k) + '</div>' }).join('') + '</div>' : '') +
       '<p><b class="bl">Impératif :</b> planification allumage et extinction, et BOOT sur supports amovibles.</p>' +
       (C.TRAVAUX.some(t => (P.travaux || []).includes(t.k)) ? '<p><b>Travaux préalables</b></p><ul>' + C.TRAVAUX.filter(t => (P.travaux || []).includes(t.k)).map(t => '<li>' + esc(t.t) + '</li>').join('') + '</ul>' : '') +
@@ -131,12 +138,15 @@
     const C = window.CRWORD; if (!C) return '';
     const mat = k => (P.materiel || []).find(m => m.k === k);
     const pet = k => (P.petit || []).find(m => m.k === k);
-    return '<aside class="cr-aj"><h4>Matériel</h4>' + C.CATALOGUE.map(c => { const m = mat(c.k);
-      return '<label class="aj m"><input type="checkbox" data-mat="' + c.k + '"' + (m ? ' checked' : '') + '>' + vignetteVisuel(imgMat(c, m)) + '<span class="t">' + esc(c.t) + '</span>' +
-        '<span class="o">' + (c.tailles ? '<select data-taille="' + c.k + '">' + c.tailles.map(t => '<option' + (((m && m.taille) || '43') === t ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>"' : '') +
-        (c.variantes ? '<select data-variante="' + c.k + '">' + c.variantes.map(t => '<option' + (((m && m.variante) || c.variantes[0]) === t ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>' : '') +
-        (c.u === 'h' ? '≈' : '×') + ' <input type="number" min="1" max="99" data-qte="' + c.k + '" value="' + esc((m && m.n) || 1) + '">' + (c.u === 'h' ? ' h' : '') + '</span>' +
-        '<input class="ref" data-ref="' + c.k + '" value="' + esc(refMat(c, m)) + '" placeholder="Référence à préciser" title="Référence transmise au prestataire"></label>' }).join('') +
+    const T = C.totaux(P).filter(m => m.k !== 'splitter' && m.k !== 'param');
+    const cle = m => m.k === 'ecran' ? 'ecran' + m.taille : m.k === 'vesa' ? 'vesa' + m.variante : m.k;
+    return '<aside class="cr-aj"><h4>Matériel</h4><p class="calc">Calculé depuis l’équipement coché dans chaque salle</p>' +
+      (T.length ? T.map(m => '<div class="aj m tot">' + vignetteVisuel(imgMat(m, m)) + '<span class="t"><b>× ' + m.n + '</b> ' + esc(m.t + (m.taille ? ' ' + m.taille + '"' : '') + (m.variante ? ' ' + m.variante : '')) + '</span>' +
+        '<input class="ref" data-refk="' + cle(m) + '" value="' + esc(m.ref || '') + '" placeholder="Référence à préciser" title="Référence transmise au prestataire"></div>').join('') : '<p class="calc">Aucun équipement coché dans les salles.</p>') +
+      C.CATALOGUE.filter(c => c.k === 'splitter' || c.k === 'param').map(c => { const m = mat(c.k);
+        return '<label class="aj m"><input type="checkbox" data-mat="' + c.k + '"' + (m ? ' checked' : '') + '>' + vignetteVisuel(imgMat(c, m)) + '<span class="t">' + esc(c.t) + '</span>' +
+          '<span class="o">' + (c.u === 'h' ? '≈' : '×') + ' <input type="number" min="1" max="99" data-qte="' + c.k + '" value="' + esc((m && m.n) || 1) + '">' + (c.u === 'h' ? ' h' : '') + '</span>' +
+          '<input class="ref" data-ref="' + c.k + '" value="' + esc(refMat(c, m)) + '" placeholder="Référence à préciser"></label>' }).join('') +
       '<h4>Petit matériel</h4>' + C.PETIT.map(c => { const m = pet(c.k); return '<label class="aj p"><input type="checkbox" data-pet="' + c.k + '"' + (m ? ' checked' : '') + '><span class="t">' + esc(c.t) + '</span><input type="number" min="1" max="99" data-pqte="' + c.k + '" value="' + esc((m && m.n) || 1) + '"></label>' }).join('') +
       '<h4>Points de vigilance</h4>' + C.VIGILANCES.map(v => '<label class="aj"><input type="checkbox" data-vig="' + v.k + '"' + ((P.vigil || []).includes(v.k) ? ' checked' : '') + '><span class="t">' + esc(v.t) + '</span></label>').join('') +
       '<h4>Travaux préalables</h4>' + C.TRAVAUX.map(t => '<label class="aj"><input type="checkbox" data-trav="' + t.k + '"' + ((P.travaux || []).includes(t.k) ? ' checked' : '') + '><span class="t">' + esc(t.t) + '</span></label>').join('') + '</aside>';
@@ -202,7 +212,9 @@
     [...el.querySelectorAll('.feuille [data-k]')].filter(x => !x.closest('.salle')).forEach(x => o[x.dataset.k] = x.innerText.replace(/\u00a0/g, ' ').replace(/\n{3,}/g, '\n\n').trim());
     if (o.date && /^\d\d\/\d\d\/\d{4}$/.test(o.date)) o.date = o.date.slice(6) + '-' + o.date.slice(3, 5) + '-' + o.date.slice(0, 2);
     if (genre === 'cr') o.locaux = [...el.querySelectorAll('.salles .salle')].map(tr => ({
-      local: tr.querySelector('[data-k=local]').innerText.trim(), prevu: tr.querySelector('[data-k=prevu]').innerText.trim(),
+      local: tr.querySelector('[data-k=local]').innerText.trim(),
+      equip: { ecran: tr.querySelector('[data-eq=ecran]').checked, taille: tr.querySelector('[data-eqv=taille]').value, support: tr.querySelector('[data-eqv=support]').value,
+        box: tr.querySelector('[data-eq=box]').checked, pc: tr.querySelector('[data-eq=pc]').checked, rj45: tr.querySelector('[data-eq=rj45]').checked },
       statut: tr.querySelector('select').value, obs: tr.querySelector('[data-k=obs]').innerText.trim(),
       photos: [...tr.querySelectorAll('.vg')].map(v => v.dataset.ph)
     }));
@@ -229,6 +241,7 @@
     if (genre !== 'cr') return;
     el.onchange = ev => {
       const t = ev.target, P = ETAT[cle].P, d = t.dataset;
+      if (d.eq || d.eqv || d.refk) { if (d.refk) { P.refs = P.refs || {}; P.refs[d.refk] = t.value.trim() } garder(); panneau(el, r, genre, suivi, ctx); return }
       if (!(d.mat || d.qte || d.taille || d.variante || d.ref || d.vig || d.trav || d.pet || d.pqte)) { garder(); return }
       if (d.pet || d.pqte) { const k = d.pet || d.pqte, L = P.petit = P.petit || []; let m = L.find(x => x.k === k);
         if (d.pet && !t.checked) P.petit = L.filter(x => x.k !== k); else { if (!m) { m = { k }; L.push(m); t.closest('label').querySelector('[data-pet]').checked = true } m.n = +t.closest('label').querySelector('[data-pqte]').value || 1 } }
@@ -243,7 +256,7 @@
     };
     el.onclick = ev => {
       if (ev.target.closest('.pr-x')) { ev.target.closest('.salle').remove(); garder() }
-      if (ev.target.closest('.pr-plus')) { el.querySelector('.salles').insertAdjacentHTML('beforeend', ligne({ local: 'Salle', prevu: '1 écran 43" + 1 box + support', statut: 'À installer', obs: '', photos: [] })); garder() }
+      if (ev.target.closest('.pr-plus')) { el.querySelector('.salles').insertAdjacentHTML('beforeend', ligne({ local: 'Salle ' + (el.querySelectorAll('.salle').length + 1), equip: CRWORD.EQUIP_DEFAUT(), statut: 'À installer', obs: '', photos: [] })); garder(); panneau(el, r, genre, suivi, ctx) }
       if (ev.target.closest('.vg-x')) { ev.target.closest('.vg').remove(); garder(); panneau(el, r, genre, suivi, ctx) }
       const p = ev.target.closest('.ph-plus');
       if (p) choisirPhotos(r, p.closest('.salle'), () => { garder(); panneau(el, r, genre, suivi, ctx) });

@@ -26,6 +26,21 @@
     { k: 'splitter', t: 'Splitter HDMI', img: 'splitter', u: 'splitter', ref: 'Splitter HDMI 1 entrée / 2 sorties', d: 'Duplication du signal vers un second écran' },
     { k: 'param', t: 'Temps de paramétrage', img: 'parametrage', u: 'h', ref: 'Box, compte écran et plateforme VidéoPrev Santé', d: 'Par le prestataire, à l’installation' }
   ];
+  /* Équipement choisi salle par salle → totaux du matériel (calculés, jamais saisis).
+     salle.equip = { ecran: bool, taille: '43', support: 'articulé' | 'fixe' | '', box: bool, pc: bool, rj45: bool }
+     Matériel saisi à part (non lié à une salle) : splitter, temps de paramétrage (o.materiel) ; références modifiées : o.refs[clé]. */
+  const EQUIP_DEFAUT = () => ({ ecran: true, taille: '43', support: 'articulé', box: true, pc: true, rj45: true });
+  const equipTexte = e => !e ? '' : [e.ecran && '1 écran ' + (e.taille || '43') + '"', e.support && 'support ' + e.support, e.box && 'box', e.pc && 'prise secteur', e.rj45 && 'prise RJ45'].filter(Boolean).join(' · ') || 'rien à installer';
+  function totaux(o) {
+    const S = (o.locaux || []).map(l => l.equip).filter(Boolean), refs = o.refs || {}, out = [];
+    const c = k => CATALOGUE.find(x => x.k === k);
+    const tailles = {}; S.filter(e => e.ecran).forEach(e => { tailles[e.taille || '43'] = (tailles[e.taille || '43'] || 0) + 1 });
+    Object.keys(tailles).sort((a, b) => a - b).forEach(t => out.push(Object.assign({}, c('ecran'), { taille: t, n: tailles[t], ref: refs['ecran' + t] || c('ecran').refs[t] || '' })));
+    ['articulé', 'fixe'].forEach(v => { const n = S.filter(e => e.support === v).length; if (n) out.push(Object.assign({}, c('vesa'), { variante: v, n, ref: refs['vesa' + v] || c('vesa').refs[v] })) });
+    [['leap', 'box'], ['elec', 'pc'], ['brassage', 'rj45']].forEach(([k, f]) => { const n = S.filter(e => e[f]).length; if (n) out.push(Object.assign({}, c(k), { n, ref: refs[k] || c(k).ref })) });
+    (o.materiel || []).filter(m => m.k === 'splitter' || m.k === 'param').forEach(m => out.push(Object.assign({}, c(m.k), m, { ref: refs[m.k] || m.ref || c(m.k).ref })));
+    return out;
+  }
   /* Petit matériel (liste à cocher, avec quantité) */
   const PETIT = [
     { k: 'hdmi', t: 'Câble / raccord HDMI court (0,5 à 1 m)' },
@@ -144,9 +159,10 @@
       corps += titre('Observations sur site');
       L.forEach((l, i) => {
         const ph = (l.photos || []).filter(n => photos[n]);
-        // en-tête de la salle sur un seul paragraphe (reste attaché à ses photos) : nom · installation prévue · statut à droite
-        corps += P(R(l.local || 'Salle', { b: true, z: 22 }) + '<w:r><w:tab/></w:r>' + petit('Installation prévue  ') + R(l.prevu || '—', { z: 18 }) + '<w:r><w:tab/></w:r>' + statut(l.statut), { b: i ? 200 : 60, a: 40, keep: true })
-          .replace('<w:pPr>', '<w:pPr><w:keepLines/><w:tabs><w:tab w:val="left" w:pos="3300"/><w:tab w:val="right" w:pos="9880"/></w:tabs>' + (i ? '<w:pBdr><w:top w:val="single" w:sz="4" w:space="10" w:color="D9DFE8"/></w:pBdr>' : ''));
+        // en-tête de la salle : nom et statut (à droite) sur une ligne, installation prévue en dessous ; reste attaché aux photos
+        corps += P(R(l.local || 'Salle', { b: true, z: 22 }) + '<w:r><w:tab/></w:r>' + statut(l.statut), { b: i ? 200 : 60, a: 20, keep: true })
+          .replace('<w:pPr>', '<w:pPr><w:keepLines/><w:tabs><w:tab w:val="right" w:pos="9880"/></w:tabs>' + (i ? '<w:pBdr><w:top w:val="single" w:sz="4" w:space="10" w:color="D9DFE8"/></w:pBdr>' : ''));
+        corps += P(petit('Installation prévue  ') + R(l.equip ? equipTexte(l.equip) : (l.prevu || '—'), { z: 18 }), { a: 40, keep: true });
         // photos : 1 → grande (11 cm), 2 → deux de 8,5 cm, 3 et plus → rangées de trois de 5,6 cm ; rognées au même format 4:3
         if (ph.length) {
           const parLigne = ph.length === 1 ? 1 : ph.length === 2 || ph.length === 4 ? 2 : 3, largeur = parLigne === 1 ? 11 : parLigne === 2 ? 8.5 : 5.6;
@@ -174,8 +190,8 @@
     }
 
     // 7. Recommandations techniques : configuration, cartes matériel avec visuels, impératifs, travaux préalables
-    const M = (o.materiel || []).map(m => Object.assign({}, CATALOGUE.find(c => c.k === m.k) || {}, m)).filter(m => m.t);
-    const nbEcrans = (M.find(m => m.k === 'ecran') || {}).n || o.nb || '';
+    const M = (o.locaux || []).some(l => l.equip) ? totaux(o) : (o.materiel || []).map(m => Object.assign({}, CATALOGUE.find(c => c.k === m.k) || {}, m)).filter(m => m.t);
+    const nbEcrans = M.filter(m => m.k === 'ecran').reduce((a, m) => a + (+m.n || 0), 0) || o.nb || '';
     corps += titre('Recommandations techniques pour devis');
     corps += P(R('Configuration', { z: 20, c: GRIS_TXT }) + R('  ' + (nbEcrans ? nbEcrans + ' écran' + (nbEcrans > 1 ? 's' : '') : '…'), { b: true, z: 26, c: BLEU }) + (o.config && o.config !== String(nbEcrans) ? R('   (configuration ' + o.config + ')', { z: 18, c: GRIS_TXT }) : ''), { a: 100 });
     if (M.length) {
@@ -233,5 +249,5 @@
     ]);
   }
 
-  window.CRWORD = { CATALOGUE, PETIT, VIGILANCES, TRAVAUX, fabriquer, couleur(f, c) { BLEU = f; BLEU_CLAIR = c } };
+  window.CRWORD = { CATALOGUE, PETIT, VIGILANCES, TRAVAUX, EQUIP_DEFAUT, equipTexte, totaux, fabriquer, couleur(f, c) { BLEU = f; BLEU_CLAIR = c } };
 })();
