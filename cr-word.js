@@ -19,8 +19,8 @@
       d: 'Gamme affichage dynamique LG ou Iiyama · planification allumage / extinction · BOOT sur support amovible' },
     { k: 'vesa', t: 'Support mural VESA', img: 'vesa', u: 'support', variantes: ['articulé', 'fixe'],
       refs: { 'articulé': 'Bras articulé orientable, compatible VESA 200×200 à 400×400', fixe: 'Support plat fixe (ou inclinable), compatible VESA 200×200 à 400×400' }, d: 'Adapté à la taille et au poids de l’écran' },
+    // une seule box désormais (31/12/26) : Strong Leap S3+ V2
     { k: 'leap', t: 'Box Strong Leap S3+ V2', img: 'box', u: 'box', ref: 'Strong Leap S3+ V2', d: 'Pilotage centralisé · raccordement RJ45' },
-    { k: 'thomson', t: 'Box Thomson', img: 'box', u: 'box', ref: 'Thomson Streaming Box 240 / 245', d: 'Pilotage centralisé · raccordement RJ45' },
     { k: 'brassage', t: 'Brassage réseau', img: 'brassage', u: 'prise', ref: 'Câble RJ45 Cat. 6 depuis la baie, prise RJ45 murale, cordon de brassage', d: 'Un port de switch libre par écran' },
     { k: 'elec', t: 'Câblage électrique', img: 'prise', u: 'prise', ref: 'Prise 2P+T derrière chaque écran (2 PC : écran et box)', d: 'Alimentation depuis le tableau électrique' },
     { k: 'splitter', t: 'Splitter HDMI', img: 'splitter', u: 'splitter', ref: 'Splitter HDMI 1 entrée / 2 sorties', d: 'Duplication du signal vers un second écran' },
