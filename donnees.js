@@ -316,6 +316,15 @@
   }
   addEventListener('online', () => viderPhotos());
 
+  const nomBrouillon = g => g === 'cr' ? 'brouillon-cr.json' : 'brouillon-certificat.json';
+  // Adresse d'un fichier dans le dossier de la structure (à compléter par son nom puis ':' ou ':/content')
+  const BASES = {};
+  async function baseFichiers(url, nom, an) {
+    const k = url || ('#' + nom + '|' + an);
+    if (!BASES[k]) BASES[k] = url ? appel(baseDossier(url) + '?$select=id,parentReference').then(d => 'https://graph.microsoft.com/v1.0/drives/' + d.parentReference.driveId + '/items/' + d.id + ':/').catch(e => { delete BASES[k]; throw e })
+      : Promise.resolve('https://graph.microsoft.com/v1.0/sites/' + C.siteId + '/drive/root:/' + cheminURL(API.dossierParDefaut(nom, an)) + '/');
+    return BASES[k];
+  }
   const API = window.VPSDATA = {
     versFiche, suivi, jour, insererSuivi,
     get demo() { return S.demo },
@@ -411,6 +420,23 @@
       const u = URL.createObjectURL(office ? new Blob([b], { type: 'application/pdf' }) : b);
       Object.assign(document.createElement('a'), { href: u, download: n }).click();
       setTimeout(() => URL.revokeObjectURL(u), 120000);
+    },
+    // Brouillon d'un document (compte rendu, certificat) gardé dans le dossier de la structure : brouillon-cr.json /
+    // brouillon-certificat.json. Lu à l'ouverture de l'onglet (null s'il n'existe pas) ; réécrit à chaque enregistrement
+    // (c'est le seul fichier remplacé, sa fonction étant d'être à jour).
+    async lireBrouillon(url, nom, an, genre) {
+      try { const j = await appel((await baseFichiers(url, nom, an)) + encodeURIComponent(nomBrouillon(genre)) + ':?$select=id,parentReference'); return JSON.parse(await (await this.image(j.parentReference.driveId, j.id)).text()) }
+      catch (e) { if (/not found|introuvable|404|itemNotFound/i.test(e.message)) return null; throw e }
+    },
+    async ecrireBrouillon(url, nom, an, genre, obj) {
+      await appel((await baseFichiers(url, nom, an)) + encodeURIComponent(nomBrouillon(genre)) + ':/content?@microsoft.graph.conflictBehavior=replace', { method: 'PUT', body: JSON.stringify(obj), headers: { 'Content-Type': 'application/json' } });
+    },
+    // Aperçu PDF d'un document NON déposé : le Word est posé dans un dossier de travail du site (config apercuPath,
+    // hors du dossier de la structure, remplacé à chaque aperçu), SharePoint le convertit, le PDF est remis à l'écran.
+    async apercuPDF(blob, nomFichier) {
+      const chemin = (C.apercuPath || '02 - ACCOMPAGNEMENTS/00- MODELES APPLI/Apercus') + '/' + String(nomFichier).replace(/[\\/:*?"<>|#%]/g, ' ');
+      const w = await appel('https://graph.microsoft.com/v1.0/sites/' + C.siteId + '/drive/root:/' + cheminURL(chemin) + ':/content?@microsoft.graph.conflictBehavior=replace', { method: 'PUT', body: blob, headers: { 'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' } });
+      await this.ouvrirLocal(w.parentReference.driveId, w.id, w.name);
     },
     async image(drive, id) {
       const jeton = await jetonFrais();

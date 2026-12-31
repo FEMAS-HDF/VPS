@@ -7,8 +7,6 @@
 .fong .ong .on{background:var(--pan);box-shadow:inset 0 3px var(--c,var(--neon));margin-bottom:-1px;padding-bottom:1px;z-index:1}
 .fong .ong .on button{color:var(--ink)}
 .fong .ong .oga{margin-left:auto}
-.fong .ong .oga,.fong .ong .ogb{background:color-mix(in srgb,var(--neon) 10%,var(--soft));border-color:color-mix(in srgb,var(--neon) 40%,var(--line))}
-.fong .ong .oga.on,.fong .ong .ogb.on{background:var(--pan)}
 .fong .st{font-style:normal;font-size:11px;border-radius:999px;padding:0 8px;line-height:18px}
 .fong .st:empty{display:none}
 .fong .st.ok{background:color-mix(in srgb,var(--neon) 30%,transparent);color:var(--ink)}
@@ -277,3 +275,15 @@ dialog.phd{width:min(760px,94vw)}
   html.ne-plein,html.ne-plein body{overflow:hidden}
 }
 .pf.ouv{opacity:.5}
+/* Onglet sélectionné : ardoise, texte blanc, pareil pour les six (31/12/26) */
+.fong .ong .on{background:#2F3B4C;border-color:#2F3B4C;box-shadow:none}
+.fong .ong .on button,.fong .ong .on button:hover{color:#fff}
+.fong .ong .on .st{filter:none}
+/* Actions du document : Voir, Déposer, Dernière version, menu ⋯ */
+.dmenu{position:relative}
+.dmenu summary{list-style:none;display:flex;align-items:center;justify-content:center;width:36px;height:34px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-weight:700;color:var(--mute)}
+.dmenu summary::-webkit-details-marker{display:none}
+.dmenu>div{position:absolute;right:0;top:40px;z-index:5;min-width:200px;padding:6px;border-radius:10px;background:var(--pan);box-shadow:0 6px 24px rgba(31,41,51,.18)}
+.dmenu>div button{display:block;width:100%;min-height:40px;padding:0 12px;border:0;border-radius:8px;background:none;text-align:left;font:inherit;color:var(--ink);cursor:pointer}
+.dmenu>div button:hover{background:var(--soft)}
+.dact .dmenu{order:9}

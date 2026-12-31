@@ -191,8 +191,6 @@
   // Brouillon gardé sur l'appareil (localStorage), à chaque saisie : rien n'est perdu si la page se ferme avant « Créer »
   const CLE_B = c => 'vps-brouillon-' + c;
   const lireB = c => { try { return JSON.parse(localStorage.getItem(CLE_B(c)) || 'null') } catch (_) { return null } };
-  const minB = {};
-  const garderB = c => { clearTimeout(minB[c]); minB[c] = setTimeout(() => { try { const st = ETAT[c]; st && st.P ? localStorage.setItem(CLE_B(c), JSON.stringify({ P: st.P, source: 'brouillon', nouvelle: st.nouvelle, le: Date.now() })) : localStorage.removeItem(CLE_B(c)) } catch (_) { } }, 400) };
   const ETAT = {};   // « fiche|genre » → { P, source, nouvelle }
   const PHOTOS = {}; // fiche → { liste, urls, blobs }
 
@@ -202,34 +200,71 @@
     try { const t = await VPSDATA.lireTexte(r.dos, genre === 'cr' ? 'proposition-cr.json' : 'proposition-certificat.json'); return t ? JSON.parse(t) : null } catch (_) { return null }
   }
 
+  /* Circuit d'un document (31/12/26, validé avec Seb) : Remplir → Voir → Déposer → corriger et redéposer.
+     - Le brouillon s'enregistre tout seul : sur l'appareil tout de suite, dans le dossier de la structure quelques secondes après
+       (brouillon-cr.json / brouillon-certificat.json) ; repris à l'ouverture sur n'importe quel appareil (le plus récent gagne).
+     - Voir : PDF de ce qui est rempli, sans rien déposer dans le dossier de la structure.
+     - Déposer : Word + PDF, nom simple puis v2, v3… (jamais d'écrasement), ligne datée en tête du Suivi.
+     - Dernière version : PDF de la dernière version déposée. « Repartir de la fiche » : menu ⋯, avec confirmation. */
+  const frJ = () => { const t = new Date(), z = n => String(n).padStart(2, '0'); return z(t.getDate()) + '/' + z(t.getMonth() + 1) + '/' + String(t.getFullYear()).slice(2) };
+  const sigDe = P => { try { return JSON.stringify(P) } catch (_) { return '' } };
+  const heureC = t => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const numVersion = n => { const b = String(n).replace(/\.[^.]+$/, ''); let m = / v(\d+)$/i.exec(b); if (m) return +m[1]; m = / (\d+)$/.exec(b); return m ? +m[1] + 1 : 1 };
+  // Dernière version déposée parmi les documents de ce genre retrouvés dans le dossier
+  const derniereVersion = L => {
+    const T = (L || []).map(g => ({ v: numVersion(g.n), n: g.n, d: g.d, pdf: g.v.find(f => /\.pdf$/i.test(f.n)), word: g.v.find(f => /\.docx?$/i.test(f.n)) }));
+    return T.sort((a, b) => (b.v - a.v) || String(b.d).localeCompare(String(a.d)))[0] || null;
+  };
+  function texteEtat(st, dep) {
+    const sauve = st.sauve === 'distant' ? 'brouillon enregistré à ' + heureC(st.leDistant || st.le) : st.sauve === 'local' ? 'brouillon gardé sur l’appareil' + (VPSDATA.demo ? ' (démo)' : ', enregistrement…') : st.sauve === 'erreur' ? 'brouillon gardé sur l’appareil seulement (dossier injoignable)' : '';
+    const etat = dep ? 'Déposé le ' + frC(dep.d) + ' (v' + dep.v + ')' + (st.sigDepot && st.sigDepot !== sigDe(st.P) ? ' · modifié depuis' : '') : st.le ? 'Brouillon' : 'À faire';
+    return etat + (sauve ? ' · ' + sauve : '');
+  }
   function panneau(el, r, genre, suivi, ctx) {
-    const cle = r.i + '|' + genre, ex = (ctx.existants || [])[0];
+    const cle = r.i + '|' + genre;
     const titre = genre === 'cr' ? 'Compte rendu de visite' : 'Certificat de conformité';
     const env = r.j && r.j[genre === 'cr' ? 'CREnvoye' : 'AttestationEnvoyee'];
-    if (!ETAT[cle]) { const b = lireB(cle); if (b && b.P) ETAT[cle] = b }
-    let st = ETAT[cle];
-    // Déjà dans le dossier : on montre le document, on ne propose rien
-    if (ex && !(st && st.nouvelle)) {
-      const pdf = f => /\.pdf$/i.test(f.n);
-      el.innerHTML = '<div class="dstat ok"><div><b>' + titre + '</b><span>déjà dans le dossier' + (env ? ' · envoyé le ' + frC(env) : '') + '</span></div>' +
-        '<div class="dact">' + ex.v.map(f => '<a class="btn" href="' + esc(f.url || '#') + '" target="_blank" rel="noopener">Ouvrir le ' + (pdf(f) ? 'PDF' : 'Word') + '</a>').join('') +
-        '<button type="button" class="btn" data-nv>Préparer une nouvelle version</button></div></div>' +
-        '<div class="dfic"><b class="x ' + (pdf(ex.v[0]) ? 'pdf' : 'docx') + '">' + (pdf(ex.v[0]) ? 'PDF' : 'DOCX') + '</b><span>' + esc(ex.n) + '</span><span class="mute">' + frC(ex.d) + '</span></div>';
-      el.querySelector('[data-nv]').onclick = () => { ETAT[cle] = Object.assign(ETAT[cle] || {}, { nouvelle: true }); panneau(el, r, genre, suivi, ctx) };
-      return;
-    }
-    if (st && st.P && genre === 'cr' && !st.P.etapeChoisie && r.s) st.P.etape = r.s;
-    if (!st || !st.P) {
-      st = ETAT[cle] = Object.assign(st || {}, { P: genre === 'cr' ? proposerCR(r) : proposerCert(r), source: 'fiche' });
-      chargerProposition(r, genre).then(p => { if (p && ETAT[cle].source === 'fiche') { ETAT[cle].P = Object.assign(ETAT[cle].P, p); ETAT[cle].source = 'claude'; if (el.isConnected) panneau(el, r, genre, suivi, ctx) } });
-    }
-    el.innerHTML = '<div class="dstat' + (env ? ' env' : '') + '"><div><b>' + titre + '</b><span>' +
-      (st.source === 'claude' ? 'proposition rédigée à partir de tes notes et du compte rendu Upmeet' : ex ? 'nouvelle version (« ' + esc(ex.n) + ' » est déjà dans le dossier) · pré-rempli depuis la fiche' : ctx.charge || VPSDATA.demo ? 'pas encore dans le dossier · pré-rempli depuis la fiche' : 'lecture du dossier…') +
-      (env ? ' · envoi noté le ' + frC(env) : '') + '</span></div>' +
-      '<div class="dact"><span class="pr-ok"></span><button type="button" class="btn" data-raz title="Revenir au pré-remplissage depuis la fiche">Réinitialiser</button><button type="button" class="btn go" data-creer>' + (genre === 'cr' ? 'Créer le Word' : 'Créer Word + PDF signé') + '</button></div></div>' +
+    if (!ETAT[cle]) { const b = lireB(cle); ETAT[cle] = b && b.P ? Object.assign(b, { sauve: b.sauve || 'local' }) : {}; chargerDistant(el, r, genre, suivi, ctx, cle) }
+    const st = ETAT[cle];
+    if (st.P && genre === 'cr' && !st.P.etapeChoisie && r.s) st.P.etape = r.s;
+    if (!st.P) st.P = genre === 'cr' ? proposerCR(r) : proposerCert(r), st.source = 'fiche';
+    const dep = derniereVersion(ctx.existants);
+    el.innerHTML = '<div class="dstat' + (dep ? ' ok' : '') + '"><div><b>' + titre + '</b><span class="d-etat">' + esc(texteEtat(st, dep)) + '</span>' + (env ? '<span> · envoi noté le ' + frC(env) + '</span>' : '') + '</div>' +
+      '<div class="dact"><span class="pr-ok"></span>' +
+      '<button type="button" class="btn" data-apercu title="Le PDF de ce que tu as rempli, sans rien déposer">Voir</button>' +
+      '<button type="button" class="btn go" data-deposer title="Word et PDF dans le dossier de la structure, ligne dans le Suivi">Déposer' + (dep ? ' la v' + (dep.v + 1) : '') + '</button>' +
+      (dep && (dep.pdf || dep.word) && (dep.pdf || dep.word).id ? '<button type="button" class="btn" data-derniere title="' + esc((dep.pdf || dep.word).n) + '">Dernière version (v' + dep.v + ')</button>' : '') +
+      '<details class="dmenu"><summary title="Autres actions">⋯</summary><div><button type="button" data-raz>Repartir de la fiche</button></div></details>' +
+      '</div></div>' +
       (genre === 'cr' ? feuilleCR(st.P) : feuilleCert(st.P));
-    brancher(el, r, genre, suivi, ctx, cle);
+    brancher(el, r, genre, suivi, ctx, cle, dep);
     afficherVisuels(el);
+  }
+  // À la première ouverture : brouillon du dossier (s'il est plus récent que celui de l'appareil), sinon proposition de Claude
+  async function chargerDistant(el, r, genre, suivi, ctx, cle) {
+    if (VPSDATA.demo) return;
+    const st = ETAT[cle];
+    try {
+      const d = await VPSDATA.lireBrouillon(r.dos, r.t, VPSDATA.anDossier(r), genre);
+      if (d && d.P && (!st.le || (d.le || 0) > st.le)) { Object.assign(st, d, { sauve: 'distant', leDistant: d.le }); garderLocal(cle) }
+      else if (d && d.P) { st.sauve = st.le > (d.le || 0) ? 'local' : 'distant'; if (st.sauve === 'local') planifierDistant(r, genre, cle) }
+      else if (!st.le) { const p = await chargerProposition(r, genre); if (p) { st.P = Object.assign(st.P || (genre === 'cr' ? proposerCR(r) : proposerCert(r)), p); st.source = 'claude' } }
+      else planifierDistant(r, genre, cle);
+    } catch (_) { if (st.le) st.sauve = 'erreur' }
+    if (el.isConnected) panneau(el, r, genre, suivi, ctx);
+  }
+  const garderLocal = c => { try { const st = ETAT[c]; localStorage.setItem(CLE_B(c), JSON.stringify({ P: st.P, source: st.source, le: st.le, sigDepot: st.sigDepot, sauve: st.sauve })) } catch (_) { } };
+  const minD = {};
+  function planifierDistant(r, genre, cle) {
+    if (VPSDATA.demo) return;
+    clearTimeout(minD[cle]);
+    minD[cle] = setTimeout(async () => {
+      const st = ETAT[cle], le = st.le;
+      try { await VPSDATA.ecrireBrouillon(r.dos, r.t, VPSDATA.anDossier(r), genre, { P: st.P, source: st.source, le, sigDepot: st.sigDepot }); if (st.le === le) { st.sauve = 'distant'; st.leDistant = le } }
+      catch (_) { st.sauve = 'erreur'; minD[cle] = setTimeout(() => planifierDistant(r, genre, cle), 30000) }
+      garderLocal(cle);
+      document.querySelectorAll('.d-etat').forEach(x => { if (x.closest('[data-cle="' + cle + '"]')) x.textContent = texteEtat(st, x.closest('[data-cle]')._dep) });
+    }, 3000);
   }
 
   function lire(el, genre) {
@@ -246,48 +281,42 @@
     return o;
   }
 
-  function brancher(el, r, genre, suivi, ctx, cle) {
-    const garder = () => { ETAT[cle].P = Object.assign(ETAT[cle].P, lire(el, genre)); garderB(cle) };
+  function brancher(el, r, genre, suivi, ctx, cle, dep) {
+    el.dataset.cle = cle; el._dep = dep;
+    const st = ETAT[cle];
+    const majEtat = () => { const x = el.querySelector('.d-etat'); if (x) x.textContent = texteEtat(st, dep) };
+    const garder = () => { st.P = Object.assign(st.P, lire(el, genre)); st.le = Date.now(); st.sauve = 'local'; garderLocal(cle); planifierDistant(r, genre, cle); majEtat() };
     el.oninput = garder; el.onchange = garder;
-    el.querySelector('[data-raz]').onclick = () => { delete ETAT[cle].P; try { localStorage.removeItem(CLE_B(cle)) } catch (_) { } ETAT[cle].source = 'fiche'; panneau(el, r, genre, suivi, ctx) };
-    el.querySelector('[data-creer]').onclick = async e => {
-      garder();
-      const o = ETAT[cle].P, b = e.currentTarget, ok = el.querySelector('.pr-ok');
-      b.disabled = true; ok.textContent = 'Fabrication…';
+    const ok = el.querySelector('.pr-ok'), occupe = (b, t) => { el.querySelectorAll('.dact .btn').forEach(x => x.disabled = !!b); ok.textContent = t || '' };
+    const fabriquer = async o => genre === 'cr' ? CRWORD.fabriquer(o, await imagesPour(r, o.locaux), await chargerVisuels(), await logoVPS()) : CRWORD.fabriquerCert(o, await chargerVisuels(), await logoVPS(), await signatureReferent());
+    const telecharger = (blob, n) => { const u = URL.createObjectURL(blob); Object.assign(document.createElement('a'), { href: u, download: n }).click(); setTimeout(() => URL.revokeObjectURL(u), 120000) };
+    el.querySelector('[data-raz]').onclick = () => {
+      if (!confirm('Repartir des informations de la fiche ? Ce que tu as rempli dans ce document sera remplacé.')) return;
+      st.P = genre === 'cr' ? proposerCR(r) : proposerCert(r); st.source = 'fiche'; st.le = Date.now(); st.sauve = 'local'; garderLocal(cle); planifierDistant(r, genre, cle); panneau(el, r, genre, suivi, ctx);
+    };
+    el.querySelector('[data-apercu]').onclick = async () => {
+      garder(); occupe(1, 'Préparation de l’aperçu…');
+      try { const n = nomFichier(genre, st.P), blob = await fabriquer(st.P); if (VPSDATA.demo) { telecharger(blob, n); occupe(0, 'Démo : Word téléchargé (en vrai, le PDF s’ouvre).') } else { await VPSDATA.apercuPDF(blob, (genre === 'cr' ? 'apercu-cr-' : 'apercu-certificat-') + r.i + '.docx'); occupe(0, '') } }
+      catch (err) { occupe(0, 'Aperçu impossible : ' + (err.message || err)) }
+    };
+    const der = el.querySelector('[data-derniere]');
+    if (der) der.onclick = async () => { const f = dep.pdf || dep.word; occupe(1, 'Ouverture…'); try { await VPSDATA.ouvrirLocal(f.drive, f.id, f.n); occupe(0, '') } catch (err) { occupe(0, 'Ouverture impossible : ' + (err.message || err)) } };
+    el.querySelector('[data-deposer]').onclick = async () => {
+      garder(); occupe(1, 'Fabrication…');
       try {
-        const n = nomFichier(genre, o);
-        if (genre === 'cr') {
-          // Compte rendu : Word seul (Seb le retouche avant l'envoi), déposé dans le dossier de la structure ; en démo, téléchargé
-          const blob = CRWORD.fabriquer(o, await imagesPour(r, o.locaux), await chargerVisuels(), await logoVPS());
-          if (VPSDATA.demo) {
-            const url = URL.createObjectURL(blob);
-            Object.assign(document.createElement('a'), { href: url, download: n }).click();
-            setTimeout(() => URL.revokeObjectURL(url), 120000);
-            ok.textContent = 'Démo : Word téléchargé. En vrai, il est déposé dans le dossier de la structure.';
-          } else {
-            ok.textContent = 'Dépôt du Word dans le dossier…';
-            const d = await VPSDATA.deposerDocument(r.dos, r.t, await versionDansDossier(r, n), blob, false, VPSDATA.anDossier(r));
-            ok.innerHTML = 'Déposé dans le dossier : ' + voir(d.word, 'Voir (PDF)') + ' · <a href="' + esc(d.word.url) + '" target="_blank" rel="noopener">Word dans SharePoint ↗</a>';
-            rafraichirPJ(r);
-          }
-        } else {
-          // Certificat : signé, Word + PDF déposés dans le dossier de la structure (au clic, jamais d'écrasement)
-          const blob = CRWORD.fabriquerCert(o, await chargerVisuels(), await logoVPS(), await signatureReferent());
-          if (VPSDATA.demo) {
-            const url = URL.createObjectURL(blob);
-            Object.assign(document.createElement('a'), { href: url, download: n }).click();
-            setTimeout(() => URL.revokeObjectURL(url), 5000);
-            ok.textContent = 'Démo : Word téléchargé (signature fictive). En vrai, le Word et le PDF signé sont déposés dans le dossier de la structure.';
-          } else {
-            ok.textContent = 'Dépôt du Word dans le dossier…';
-            const d = await VPSDATA.deposerDocument(r.dos, r.t, await versionDansDossier(r, n), blob, true, VPSDATA.anDossier(r));
-            const lien = (x, t) => '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + t + ' ↗</a>';
-            ok.innerHTML = 'Déposés dans le dossier : ' + (d.pdf ? voir(d.pdf, 'Voir le PDF') + ' · ' : '') + lien(d.word, 'Word dans SharePoint') + (d.pdf ? ' · ' + lien(d.pdf, 'PDF dans SharePoint') : ' · <b>PDF non obtenu</b> (' + esc(d.erreurPdf || '') + ') : ouvre le Word et enregistre-le en PDF');
-            rafraichirPJ(r);
-          }
-        }
-      } catch (err) { ok.textContent = 'Échec : ' + (err.message || err) }
-      b.disabled = false;
+        const o = st.P, blob = await fabriquer(o);
+        let n = nomFichier(genre, o);
+        if (VPSDATA.demo) { telecharger(blob, n); occupe(0, 'Démo : Word téléchargé. En vrai : Word + PDF déposés dans le dossier, et une ligne dans le Suivi.'); return }
+        n = await versionDansDossier(r, n);
+        occupe(1, 'Dépôt du Word et du PDF…');
+        const d = await VPSDATA.deposerDocument(r.dos, r.t, n, blob, true, VPSDATA.anDossier(r));
+        const v = numVersion(d.word.n), nom = genre === 'cr' ? 'Compte rendu' : 'Certificat de conformité';
+        st.sigDepot = sigDe(o); garderLocal(cle); planifierDistant(r, genre, cle);
+        occupe(0, d.pdf ? 'Déposé : ' + d.word.n + ' et son PDF.' : 'Word déposé ; PDF non obtenu (' + (d.erreurPdf || '') + ').');
+        // trace datée en tête du Suivi
+        try { const res = await VPSDATA.ecrire(r.i, {}, frJ() + ' : ' + nom + ' déposé (v' + v + ')'); if (res && typeof VPSDATA.surEnregistre === 'function') VPSDATA.surEnregistre(res) } catch (_) { }
+        rafraichirPJ(r);
+      } catch (err) { occupe(0, 'Dépôt impossible : ' + (err.message || err)) }
     };
     el.onchange = ev => {
       const t = ev.target, P = ETAT[cle].P, d = t.dataset;
@@ -450,9 +479,6 @@
   async function chargerVisuels() { const o = {}; for (const k of NOMS_VISUELS) { const v = await unVisuel(k); if (v) o[k] = v } return o }
   function afficherVisuels(el) { el.querySelectorAll('img[data-vis]').forEach(async i => { const v = await unVisuel(i.dataset.vis); if (v) i.src = v.url; else i.classList.add('absent') }) }
   let LOGO = null;
-  // Bouton « Voir » : ouvre le document avec le compte de l'appli (PDF), utile sur un téléphone dont le compte Microsoft est autre
-  const voir = (x, t) => x && x.id ? '<button type="button" class="btn" data-voir="' + esc(x.drive) + '|' + esc(x.id) + '|' + esc(x.n) + '">' + t + '</button>' : '';
-  document.addEventListener('click', async e => { const b = e.target.closest('[data-voir]'); if (!b) return; const [dr, id, n] = b.dataset.voir.split('|'); b.disabled = true; try { await VPSDATA.ouvrirLocal(dr, id, n) } catch (err) { alert('Ouverture impossible : ' + (err.message || err)) } b.disabled = false });
   async function versionDansDossier(r, n) { try { return nomVersion(n, await VPSDATA.fichiers(r.dos, r.t, VPSDATA.anDossier(r))) } catch (_) { return n } }
   // Après un dépôt : relit le dossier pour les pièces jointes et les pastilles des onglets
   function rafraichirPJ(r) { if (typeof window.rechargerPJ === 'function') window.rechargerPJ(r); else if (window.FONGLETS && VPSDATA.fichiers) VPSDATA.fichiers(r.dos, r.t, VPSDATA.anDossier(r)).then(L => FONGLETS.fichiers(r, L)).catch(() => {}) }

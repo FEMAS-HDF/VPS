@@ -12,5 +12,6 @@ window.VPSCONFIG = {
   affichesListId: '63823db2-0373-425c-a0c6-fc0e488ee7e2',    // bibliothèque « Bibliothèque Affiche » : lecture seule
   deplPath: '01- PILOTAGE PROJET/1- PROJET VPS/deplacements-vps.json', // déplacements VPS (notes de frais), dans la bibliothèque Documents du site
   signaturePath: '02 - ACCOMPAGNEMENTS/Signure 001.jpg', // signature du référent (image sur fond blanc), lue seulement pour le certificat ; jamais copiée dans le dépôt
+  apercuPath: '02 - ACCOMPAGNEMENTS/00- MODELES APPLI/Apercus', // dossier de travail des aperçus PDF (documents non déposés), remplacés à chaque aperçu
   scopes: ['User.Read', 'Sites.ReadWrite.All']
 };

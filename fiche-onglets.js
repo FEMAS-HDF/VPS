@@ -48,6 +48,8 @@
       for (const n of o.blocs) { const b = blocs.find(x => titre(x) === n); if (b) (o.k === 'suivi' ? p.querySelector('.deux') : p).appendChild(b) }
     }
     nouvelleEntree(zone);
+    // l'onglet ouvert reste visible dans la ligne d'onglets (téléphone : la ligne défile)
+    { const o = zone.querySelector('.ong .on'), l = zone.querySelector('.ong'); if (o && l && l.scrollWidth > l.clientWidth) l.scrollLeft = o.offsetLeft - 8 }
     zone.addEventListener('click', e => {
       const b = e.target.closest('[data-fo]');
       if (!b) return;
