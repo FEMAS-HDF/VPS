@@ -16,6 +16,32 @@
   const frL = d => d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : '';
   const frC = d => d ? String(d).slice(8, 10) + '/' + String(d).slice(5, 7) + '/' + String(d).slice(2, 4) : '';
   const eur = n => n === '' || n == null || isNaN(+String(n).replace(',', '.')) ? '' : (+String(n).replace(',', '.')).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  /* Découpe un champ de contact de la fiche en morceaux propres (premier contact seulement, avant « ; ») :
+     « Dr Corentin Leroux – c.leroux@x.fr – 06 03 54 18 84 », « Sarah Brière (ARS, Douaisis) – s@ars.fr »,
+     « IMC – Informatique Maintenance Conseil (12 chemin au Sac, Santes) – Christophe Goffart, dirigeant – 06… – x@y.fr »
+     → { nom, role, tel, mail, org } ; jamais la chaîne brute recopiée dans un seul champ. */
+  const coord = (txt, avecOrg) => {
+    const brut = String(txt || '').split(/\s*;\s*|\n/)[0].trim(), o = { nom: '', role: '', tel: '', mail: '', org: '' };
+    if (!brut) return o;
+    const morceaux = brut.split(/\s+[–—-]\s+/).map(x => x.trim()).filter(Boolean), autres = [];
+    for (const m of morceaux) {
+      if (/@/.test(m) && !o.mail) o.mail = m.replace(/^mail\s*:?\s*/i, '');
+      else if (/^(?:t[ée]l\.?\s*:?\s*)?(?:\+33\s?|0)[1-9](?:[\s.]?\d\d){4}$/i.test(m) && !o.tel) o.tel = m.replace(/^t[ée]l\.?\s*:?\s*/i, '');
+      else autres.push(m);
+    }
+    const sansParenth = t => t.replace(/\s*\([^)]*\)/g, '').trim(), parenth = t => (t.match(/\(([^)]+)\)/) || ['', ''])[1];
+    if (avecOrg) {
+      // prestataire : la société (sigle et nom réunis), puis « Personne, fonction »
+      const pers = autres.findIndex((m, k) => k > 0 && (/,/.test(sansParenth(m)) || /^(M\.|Mme|Mr|Dr|Pr)\s/.test(m)));
+      const soc = (pers > 0 ? autres.slice(0, pers) : autres.slice(0, 1)).map(sansParenth).join(' – ');
+      o.org = soc; const p = pers > 0 ? autres[pers] : '';
+      if (p) { const [n, ...r] = sansParenth(p).split(','); o.nom = n.trim(); o.role = r.join(',').trim() || parenth(p) }
+    } else {
+      const p = autres[0] || '';
+      const q = sansParenth(p); o.nom = q.split(',')[0].trim(); o.role = parenth(p) || (q.includes(',') ? q.split(',').slice(1).join(',').trim() : '') || autres.slice(1).map(sansParenth).join(' · ');
+    }
+    return o;
+  };
   const nomCourt = r => String(r.t || '').split(/\s+[–-]\s+/)[0];
   const tel = ct => (String(ct || '').match(/(?:\+33\s?|0)[1-9](?:[\s.]?\d\d){4}/) || [''])[0];
   const mail = ct => (String(ct || '').match(/[\w.+-]+@[\w-]+\.[\w.-]+/) || [''])[0];
@@ -46,10 +72,11 @@
     const date = (r.j && r.j.VisiteSite) || auj();
     const salle = n => ({ local: n, equip: window.CRWORD ? CRWORD.EQUIP_DEFAUT() : null, statut: 'À installer', obs: '', photos: [] });
     return {
-      etape: r.s || '', type: r.ty || '', commune: [r.cp, r.c].filter(Boolean).join(' '), prestataire: r.pr || '',
-      date, intervenant: 'S. PREVOST', structure: nomCourt(r), finess: r.it === 'FINESS' || !r.it ? r.id || '' : '', ars: r.ars || '',
-      inter: (ct[0] || '').replace(/\s*\([^)]*\)/, ''), interRole: ((ct[0] || '').match(/\(([^)]+)\)/) || ['', ''])[1], interTel: tel(r.ct), interMail: mail(r.ct),
-      leader: '', leaderRole: '', leaderTel: '', leaderMail: '',
+      etape: r.s || '', type: r.ty || '', commune: [r.cp, r.c].filter(Boolean).join(' '),
+      date, intervenant: 'S. PREVOST', structure: nomCourt(r), finess: r.it === 'FINESS' || !r.it ? r.id || '' : '',
+      ...(c => ({ ars: c.nom, arsRole: c.role, arsTel: c.tel, arsMail: c.mail }))(coord(r.ars)),
+      ...(c => ({ prestataire: c.org || c.nom, prestaNom: c.org ? c.nom : '', prestaRole: c.role, prestaTel: c.tel, prestaMail: c.mail }))(coord(r.pr, true)),
+      ...(c => ({ inter: c.nom, interRole: c.role, interTel: c.tel, interMail: c.mail }))(coord(r.ct)),
       adhesion: '', obs: '', service: 'Accompagnement affichage dynamique', contexte: '', autres: '', dispo: '',
       descriptif: 'Attendu : mise en place d\'écrans d\'affichage dynamique à destination des patients au sein de la ' + nomCourt(r) + '.\nVisite de site réalisée le ' + frL(date) + ' pour état des lieux et recommandations techniques.',
       locaux: L.length ? L.flatMap(l => Array.from({ length: Math.max(1, +l.ne || 1) }, (_, k) => salle((l.n || 'Salle') + (+l.ne > 1 ? ' – salle ' + (k + 1) : ''))))
@@ -63,12 +90,12 @@
   const proposerCert = r => {
     const L = (r.lieux || []).filter(l => l.actif !== false), ne = nbEcrans(r);
     return {
-      date: auj(), contact: String(r.ct || '').split(/\s+[–-]\s+|\n/)[0].trim(), commune: [r.c, r.cp && '(' + r.cp + ')'].filter(Boolean).join(' '),
-      structure: nomCourt(r), finess: r.it === 'FINESS' || !r.it ? r.id || '' : '', tel: tel(r.ct),
+      date: auj(), contact: (c => c.nom + (c.role ? ' (' + c.role + ')' : ''))(coord(r.ct)), commune: [r.c, r.cp && '(' + r.cp + ')'].filter(Boolean).join(' '),
+      structure: nomCourt(r), finess: r.it === 'FINESS' || !r.it ? r.id || '' : '', tel: coord(r.ct).tel,
       localisation: L.map((l, k) => 'Site ' + (k + 1) + ' – ' + [l.n, l.a, l.c].filter(Boolean).join(', ') + (l.ne ? ' : ' + l.ne + ' écran' + (l.ne > 1 ? 's' : '') : '')).join(' – '),
       affichage: 'Écran mural',
       fir: ne ? 'La structure sollicite la mobilisation du FIR pour ' + ne + ' forfait' + (ne > 1 ? 's' : '') + ' (1 500 € par écran, soit ' + eur(ne * 1500) + ').' : '',
-      prestataire: r.pr || '', devis: '', equipements: '',
+      prestataire: (c => c.org || c.nom)(coord(r.pr, true)), devis: '', equipements: '',
       ht: r.dv !== '' && r.dv != null ? (Math.round(r.dv / 1.2 * 100) / 100).toFixed(2) : '', ttc: r.dv !== '' && r.dv != null ? String(r.dv) : '',
       delai: 'Installation à programmer avec le prestataire après accord du financement FIR.',
       appareils: ne ? ne + ' écran' + (ne > 1 ? 's' : '') + (L.length > 1 ? ' en multisite' : '') : '', referent: 'PREVOST Sébastien',
@@ -115,8 +142,10 @@
       '<div class="v-lib">PROJET AFFICHAGE DYNAMIQUE</div>' +
       '<div class="v-r1"><div class="c2 id">' + E('structure', P.structure, 'big', 'Structure') + '<div class="sous">' + E('type', P.type, 'in', 'type') + ' · FINESS ' + E('finess', P.finess, 'in', '—') + ' · ' + E('commune', P.commune, 'in', 'commune') + '</div></div>' +
       '<div class="c2 vis-b"><span class="mi">Visite sur site</span>' + E('date', frL(P.date), 'dt', 'jj/mm/aaaa') + E('intervenant', P.intervenant, 'iv') + '</div></div>' +
-      '<div class="v-r2">' + carte('Interlocuteur', 'inter', 'interRole', 'interTel', 'interMail') + carte('Leader', 'leader', 'leaderRole', 'leaderTel', 'leaderMail') +
-      '<div class="c2 pa"><span class="mi">Chargé(e) de territoire</span>' + E('ars', P.ars, 'nm2', '—') + '<span class="mi">Prestataire</span>' + E('prestataire', P.prestataire, 'nm2', '—') + '<span class="mi">Demande</span>' + E('service', P.service, 'nm2', '—') + '</div></div>' +
+      '<div class="v-r2">' + carte('Interlocuteur', 'inter', 'interRole', 'interTel', 'interMail') + carte('Chargé(e) de territoire', 'ars', 'arsRole', 'arsTel', 'arsMail') +
+      '<div class="c2 ct"><span class="mi">Prestataire</span>' + E('prestataire', P.prestataire, 'nm', 'Société') + E('prestaNom', P.prestaNom, 'ro', 'Contact') + E('prestaRole', P.prestaRole, 'ro', 'Fonction') +
+      '<div class="tl"><span>Tél.</span>' + E('prestaTel', P.prestaTel, 'in', '—') + '</div><div class="tl"><span>Mail</span>' + E('prestaMail', P.prestaMail, 'in', '—') + '</div></div></div>' +
+      '<div class="c2 ctx" style="margin-bottom:8px"><div><span class="mi">Demande</span>' + E('service', P.service, 'in w', '—') + '</div></div>' +
       '<div class="c2 ctx"><div><span class="mi">Contexte</span>' + E('contexte', P.contexte, 'in w', '—') + '</div><div><span class="mi">Adhésion</span>' + E('adhesion', P.adhesion, 'in', '—') + '</div><div><span class="mi">Observations</span>' + E('obs', P.obs, 'in w', '—') + '</div>' +
       '<div><span class="mi">Demandes particulières</span>' + E('autres', P.autres, 'in w', '—') + '</div><div><span class="mi">Disponibilités pour le suivi</span>' + E('dispo', P.dispo, 'in w', '—') + '</div><p class="nb">Les rubriques vides ne s\'impriment pas.</p></div>' +
       ('<div class="v-frise">' + ETAPES_CR.map((e, k) => '<span role="button" tabindex="0" title="Choisir cette étape pour le compte rendu" data-etp="' + (k + 1) + '" class="' + (k === iE ? 'on' : k < iE ? 'av' : '') + '">' + e + '</span>').join('') + '</div>') +

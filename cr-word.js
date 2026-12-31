@@ -189,10 +189,10 @@
     const part = [['Chargé(e) de territoire', o.ars], ['Prestataire', o.prestataire], ['Demande', o.service]].filter(x => x[1]);
     corps += rangee([
       encart(carte('Interlocuteur', o.inter, o.interRole, o.interTel, o.interMail), 5.65, 2.55, { fill: 'FFFFFF', bord: 'D9DFE8' }),
-      encart(carte('Leader', o.leader, o.leaderRole, o.leaderTel, o.leaderMail), 5.65, 2.55, { fill: 'FFFFFF', bord: 'D9DFE8' }),
-      encart(part.map(x => P(petit(x[0]), { a: 0 }) + P(R(x[1], { b: true, z: 18 }), { a: 50 })).join('') || P(''), 5.65, 2.55, { fill: GRIS })
+      encart(carte('Chargé(e) de territoire', o.ars, o.arsRole, o.arsTel, o.arsMail), 5.65, 2.55, { fill: 'FFFFFF', bord: 'D9DFE8' }),
+      encart(carte('Prestataire', o.prestataire, [o.prestaNom, o.prestaRole].filter(Boolean).join(', '), o.prestaTel, o.prestaMail), 5.65, 2.55, { fill: 'FFFFFF', bord: 'D9DFE8' })
     ]);
-    const ctx = [['Contexte', o.contexte], ['Adhésion', o.adhesion], ['Observations', o.obs], ['Demandes particulières', o.autres], ['Disponibilités pour le suivi', o.dispo]].filter(x => x[1]);
+    const ctx = [['Demande', o.service], ['Contexte', o.contexte], ['Adhésion', o.adhesion], ['Observations', o.obs], ['Demandes particulières', o.autres], ['Disponibilités pour le suivi', o.dispo]].filter(x => x[1]);
     if (ctx.length) corps += rangee([encart(ctx.map(x => P(petit(x[0] + '  ') + R(x[1], { z: 18 }), { a: 30 })).join(''), 17.4, 0.45 + ctx.reduce((a, x) => a + lignesDe(x[1], 80), 0) * 0.5, { fill: GRIS, auto: true })]);
     // 4. Descriptif
     if (o.descriptif) corps += titre('Descriptif du projet') + String(o.descriptif).split(/\r?\n/).filter(x => x.trim()).map(l => P(R(l, { z: 20 }), { a: 70, l: 276 })).join('');
@@ -286,14 +286,15 @@
   function assembler(corps, rel, medias, logo, titreTete, page2, noteBas) {
     if (typeof page2 === 'string') { noteBas = page2; page2 = null }
     // Titre du document (en haut à droite) sur une pastille arrondie ardoise : distingue le compte rendu du certificat d'un coup d'œil
-    const pastilleTete = t => { const w = 0.7 + String(t).length * 0.2; return fondArrondi(17.47 - w, w, 0.5, { fill: BLEU, rayon: 50000 }).replace('<wp:posOffset>' + cm(0.04) + '</wp:posOffset></wp:positionV>', '<wp:posOffset>' + cm(0.42) + '</wp:posOffset></wp:positionV>').replace('<a:effectLst>', '<a:effectLst>') };
+    const largPastille = t => 0.9 + String(t).length * 0.2;
+    const pastilleTete = t => { const w = largPastille(t); return fondArrondi(17.47 - w, w, 0.5, { fill: BLEU, rayon: 50000 }).replace('<wp:posOffset>' + cm(0.04) + '</wp:posOffset></wp:positionV>', '<wp:posOffset>' + cm(0.47) + '</wp:posOffset></wp:positionV>').replace('<a:effectLst>', '<a:effectLst>') };
     const dims = (im, wMax, hMax) => { const k = Math.min(wMax / im.w, hMax / im.h); return [im.w * k, im.h * k] };
     const W = 'http://schemas.openxmlformats.org/', O = 'xmlns="' + W + 'package/2006/', H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
     const ns = 'xmlns:w="' + W + 'wordprocessingml/2006/main" xmlns:r="' + W + 'officeDocument/2006/relationships" xmlns:wp="' + W + 'drawingml/2006/wordprocessingDrawing" xmlns:a="' + W + 'drawingml/2006/main" xmlns:pic="' + W + 'drawingml/2006/picture" xmlns:mc="' + W + 'markup-compatibility/2006" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"';
     const ext = logo ? (logo.type === 'jpg' ? 'jpg' : 'png') : '';
     // en-tête : logo(s) à gauche (VidéoPrev Santé, puis ARS pour la charte), libellé au centre, titre du document en pastille à droite
     const fEntete = (titreT, ars) => H + '<w:hdr ' + ns + '>' + P((logo ? (() => { const [w, h] = dims(logo, 1.15, 0.8); return image('rLogo', w, h) })() : '') + (ars ? (() => { const [w, h] = dims(ars, 1.5, 0.85); return '<w:r><w:t xml:space="preserve">   </w:t></w:r>' + image('rArs', w, h) })() : '') +
-      '<w:r><w:tab/></w:r>' + R('PROJET AFFICHAGE DYNAMIQUE', { z: 15, c: GRIS_TXT, esp: 30 }) + '<w:r><w:tab/></w:r>' + pastilleTete(titreT) + R(titreT, { b: true, z: 15, c: 'FFFFFF', esp: 16 }), { a: 0 }).replace('<w:pPr>', '<w:pPr><w:tabs><w:tab w:val="center" w:pos="4300"/><w:tab w:val="right" w:pos="9730"/></w:tabs><w:pBdr><w:bottom w:val="single" w:sz="4" w:space="6" w:color="D9DFE8"/></w:pBdr>') + '</w:hdr>';
+      '<w:r><w:tab/></w:r>' + R('PROJET AFFICHAGE DYNAMIQUE', { z: 15, c: GRIS_TXT, esp: 30 }) + '<w:r><w:tab/></w:r>' + pastilleTete(titreT) + R(titreT, { b: true, z: 15, c: 'FFFFFF', esp: 16 }), { a: 0 }).replace('<w:pPr>', '<w:pPr><w:tabs><w:tab w:val="center" w:pos="4300"/><w:tab w:val="center" w:pos="' + Math.round((17.47 - largPastille(titreT) / 2) * 567) + '"/></w:tabs><w:pBdr><w:bottom w:val="single" w:sz="4" w:space="6" w:color="D9DFE8"/></w:pBdr>') + '</w:hdr>';
     const entete = fEntete(titreTete), ars = page2 && page2.logo2, extA = ars ? (ars.type === 'jpg' ? 'jpg' : 'png') : '';
     const fPied = note => H + '<w:ftr ' + ns + '>' + (note ? P(R(note, { z: 13, c: '8A94A3' }), { a: 80, l: 228 }).replace('<w:pPr>', '<w:pPr><w:pBdr><w:top w:val="single" w:sz="4" w:space="4" w:color="E3E8EF"/></w:pBdr>') : '') + P(R('VidéoPrev Santé · FEMAS Hauts-de-France', { z: 14, c: '9AA5B1' }) + '<w:r><w:tab/></w:r>' + R('page ', { z: 14, c: '9AA5B1' }) +
       '<w:r><w:rPr><w:sz w:val="14"/><w:color w:val="9AA5B1"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:sz w:val="14"/><w:color w:val="9AA5B1"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:rPr><w:sz w:val="14"/><w:color w:val="9AA5B1"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>', { a: 0 })
