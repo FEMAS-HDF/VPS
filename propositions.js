@@ -265,7 +265,7 @@
             ok.textContent = 'Démo : Word téléchargé. En vrai, il est déposé dans le dossier de la structure.';
           } else {
             ok.textContent = 'Dépôt du Word dans le dossier…';
-            const d = await VPSDATA.deposerDocument(r.dos, r.t, n, blob, false, VPSDATA.anDossier(r));
+            const d = await VPSDATA.deposerDocument(r.dos, r.t, await versionDansDossier(r, n), blob, false, VPSDATA.anDossier(r));
             ok.innerHTML = 'Déposé dans le dossier : ' + voir(d.word, 'Voir (PDF)') + ' · <a href="' + esc(d.word.url) + '" target="_blank" rel="noopener">Word dans SharePoint ↗</a>';
             rafraichirPJ(r);
           }
@@ -279,7 +279,7 @@
             ok.textContent = 'Démo : Word téléchargé (signature fictive). En vrai, le Word et le PDF signé sont déposés dans le dossier de la structure.';
           } else {
             ok.textContent = 'Dépôt du Word dans le dossier…';
-            const d = await VPSDATA.deposerDocument(r.dos, r.t, n, blob, true, VPSDATA.anDossier(r));
+            const d = await VPSDATA.deposerDocument(r.dos, r.t, await versionDansDossier(r, n), blob, true, VPSDATA.anDossier(r));
             const lien = (x, t) => '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + t + ' ↗</a>';
             ok.innerHTML = 'Déposés dans le dossier : ' + (d.pdf ? voir(d.pdf, 'Voir le PDF') + ' · ' : '') + lien(d.word, 'Word dans SharePoint') + (d.pdf ? ' · ' + lien(d.pdf, 'PDF dans SharePoint') : ' · <b>PDF non obtenu</b> (' + esc(d.erreurPdf || '') + ') : ouvre le Word et enregistre-le en PDF');
             rafraichirPJ(r);
@@ -452,6 +452,7 @@
   // Bouton « Voir » : ouvre le document avec le compte de l'appli (PDF), utile sur un téléphone dont le compte Microsoft est autre
   const voir = (x, t) => x && x.id ? '<button type="button" class="btn" data-voir="' + esc(x.drive) + '|' + esc(x.id) + '|' + esc(x.n) + '">' + t + '</button>' : '';
   document.addEventListener('click', async e => { const b = e.target.closest('[data-voir]'); if (!b) return; const [dr, id, n] = b.dataset.voir.split('|'); b.disabled = true; try { await VPSDATA.ouvrirLocal(dr, id, n) } catch (err) { alert('Ouverture impossible : ' + (err.message || err)) } b.disabled = false });
+  async function versionDansDossier(r, n) { try { return nomVersion(n, await VPSDATA.fichiers(r.dos, r.t, VPSDATA.anDossier(r))) } catch (_) { return n } }
   // Après un dépôt : relit le dossier pour les pièces jointes et les pastilles des onglets
   function rafraichirPJ(r) { if (typeof window.rechargerPJ === 'function') window.rechargerPJ(r); else if (window.FONGLETS && VPSDATA.fichiers) VPSDATA.fichiers(r.dos, r.t, VPSDATA.anDossier(r)).then(L => FONGLETS.fichiers(r, L)).catch(() => {}) }
   /* Signature du référent pour le certificat : image sur fond blanc lue dans SharePoint (config signaturePath), détourée ici
@@ -485,6 +486,14 @@
   const nomFichier = (genre, o) => {
     const s = (o.structure || 'structure').toUpperCase().replace(/[\\/:*?"<>|#%&]/g, '').trim();
     return genre === 'cert' ? 'Attestation conformité ' + s + '.docx' : (o.date || auj()).slice(2).replace(/-/g, '') + '-CR ' + s + '.docx';
+  };
+  // Versions : la première garde le nom simple, les suivantes « v2 », « v3 »… d'après ce qui est déjà dans le dossier
+  // (jamais d'écrasement ; un ancien nom renommé par SharePoint, « … 1.docx », compte aussi).
+  const nomVersion = (n, existants) => {
+    const base = n.replace(/\.docx$/i, ''), q = base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp('^' + q + '(?: v(\\d+)| (\\d+))?\\.(docx|pdf)$', 'i');
+    const v = (existants || []).map(f => re.exec(f.n || '')).filter(Boolean).map(m => m[1] ? +m[1] : m[2] ? +m[2] + 1 : 1);
+    return v.length ? base + ' v' + (Math.max(...v) + 1) + '.docx' : n;
   };
 
   /* ---------- Word (fabriqué dans la page, sans bibliothèque) ---------- */

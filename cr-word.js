@@ -150,17 +150,17 @@
     let corps = rangee([encart(P(R('PROJET AFFICHAGE DYNAMIQUE', { b: true, z: 17, c: 'FFFFFF', esp: 20 }), { a: 0, jc: 'center' }), 6.4, 0.66, { fill: BLEU, rayon: 50000, v: 'ctr', margeH: 0.04 })], { a: 160 });
     const sous = [o.type, o.finess && 'FINESS ' + o.finess, o.commune].filter(Boolean).join('   ·   ');
     corps += rangee([
-      encart(P(R(o.structure || 'Structure', { b: true, z: 34 }), { a: 30 }) + P(R(sous, { z: 18, c: GRIS_TXT }), { a: 0 }), 12.2, 2.0, { fill: GRIS, v: 'ctr', marge: 0.45 }),
-      encart(P(petit('Visite sur site', 'D6E0F2'), { a: 30 }) + P(R(o.date ? o.date.slice(8, 10) + '/' + o.date.slice(5, 7) + '/' + o.date.slice(0, 4) : '', { b: true, z: 28, c: 'FFFFFF' }), { a: 10 }) + P(R(o.intervenant, { z: 17, c: 'D6E0F2' }), { a: 0 }), 4.95, 2.0, { fill: BLEU, v: 'ctr', marge: 0.4 })
+      encart(P(R(o.structure || 'Structure', { b: true, z: 26 }), { a: 0 }) + P(R(sous, { z: 16, c: GRIS_TXT }), { a: 0 }), 12.2, 1.25, { fill: GRIS, v: 'ctr', marge: 0.4, margeH: 0.1 }),
+      encart(P(petit('Visite sur site' + (o.intervenant ? ' · ' + o.intervenant : ''), 'D6E0F2'), { a: 0 }) + P(R(o.date ? o.date.slice(8, 10) + '/' + o.date.slice(5, 7) + '/' + o.date.slice(0, 4) : '', { b: true, z: 24, c: 'FFFFFF' }), { a: 0 }), 4.95, 1.25, { fill: BLEU, v: 'ctr', marge: 0.35, margeH: 0.1 })
     ]);
     // 2. Contacts et partenaires
     const carte = (role, nom, fonction, tel, mail) => P(petit(role), { a: 30 }) + P(R(nom || '—', { b: true, z: 21 }), { a: 10 }) + (fonction ? P(R(fonction, { z: 17, c: GRIS_TXT }), { a: 10 }) : '') +
       (tel ? P(R('Tél.  ', { z: 15, c: GRIS_TXT }) + R(tel, { z: 17 }), { a: 0 }) : '') + (mail ? P(R('Mail  ', { z: 15, c: GRIS_TXT }) + R(mail, { z: 17 }), { a: 0 }) : '');
     const part = [['Chargé(e) de territoire', o.ars], ['Prestataire', o.prestataire], ['Demande', o.service]].filter(x => x[1]);
     corps += rangee([
-      encart(carte('Interlocuteur', o.inter, o.interRole, o.interTel, o.interMail), 5.65, 2.9, { fill: 'FFFFFF', bord: 'D9DFE8' }),
-      encart(carte('Leader', o.leader, o.leaderRole, o.leaderTel, o.leaderMail), 5.65, 2.9, { fill: 'FFFFFF', bord: 'D9DFE8' }),
-      encart(part.map(x => P(petit(x[0]), { a: 0 }) + P(R(x[1], { b: true, z: 18 }), { a: 50 })).join('') || P(''), 5.65, 2.9, { fill: GRIS })
+      encart(carte('Interlocuteur', o.inter, o.interRole, o.interTel, o.interMail), 5.65, 2.3, { fill: 'FFFFFF', bord: 'D9DFE8' }),
+      encart(carte('Leader', o.leader, o.leaderRole, o.leaderTel, o.leaderMail), 5.65, 2.3, { fill: 'FFFFFF', bord: 'D9DFE8' }),
+      encart(part.map(x => P(petit(x[0]), { a: 0 }) + P(R(x[1], { b: true, z: 18 }), { a: 50 })).join('') || P(''), 5.65, 2.3, { fill: GRIS })
     ]);
     const ctx = [['Contexte', o.contexte], ['Adhésion', o.adhesion], ['Observations', o.obs], ['Demandes particulières', o.autres], ['Disponibilités pour le suivi', o.dispo]].filter(x => x[1]);
     if (ctx.length) corps += rangee([encart(ctx.map(x => P(petit(x[0] + '  ') + R(x[1], { z: 18 }), { a: 30 })).join(''), 17.4, 0.45 + ctx.reduce((a, x) => a + lignesDe(x[1], 80), 0) * 0.5, { fill: GRIS, auto: true })]);
@@ -281,6 +281,7 @@
      o : date, contact, tel, commune, structure, finess, type, localisation, affichage, fir, prestataire, devis, equipements,
          ht, ttc, delai, appareils, referent, materiel [{k, taille|variante, n, ref}] = matériel du DEVIS validé (pas la recommandation) */
   function fabriquerCert(o, visuels = {}, logo, signature) {
+    const titre = t => rangee([encart(P(R(t, { b: true, z: 19, c: BLEU, caps: true, esp: 12 }), { a: 0 }), 17.4, 0.62, { fill: BLEU_CLAIR, v: 'ctr', marge: 0.35, margeH: 0.04 })], { b: 140, a: 70, keep: true });
     ID = 1;
     const medias = [], rel = []; let nR = 1;
     const ajout = (im, nom) => { const rid = 'rM' + (nR++); const ext = im.type === 'jpg' ? 'jpg' : 'png'; medias.push(['word/media/' + nom + '.' + ext, im.data]); rel.push('<Relationship Id="' + rid + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/' + nom + '.' + ext + '"/>'); return rid };
@@ -289,15 +290,15 @@
     const eur = n => n === '' || n == null || isNaN(+String(n).replace(',', '.')) ? '' : (+String(n).replace(',', '.')).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
     const dateFr = d => d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : '';
     let corps = rangee([encart(P(R('PROJET AFFICHAGE DYNAMIQUE', { b: true, z: 17, c: 'FFFFFF', esp: 20 }), { a: 0, jc: 'center' }), 6.4, 0.66, { fill: BLEU, rayon: 50000, v: 'ctr', margeH: 0.04 })], { a: 120 });
-    corps += P(R('Attestation garantissant la conformité technique des installations d’affichage dynamique soumises par voie de devis, dans le cadre de l’« Aide au fonctionnement : information des usagers ». Les installations doivent être compatibles avec la plateforme VidéoPrev Santé. Cette attestation est demandée par le chargé(e) de territoire pour constituer la demande.', { z: 17, c: GRIS_TXT }), { a: 140, l: 260 });
+    corps += P(R('Attestation garantissant la conformité technique des installations d’affichage dynamique soumises par voie de devis, dans le cadre de l’« Aide au fonctionnement : information des usagers ». Les installations doivent être compatibles avec la plateforme VidéoPrev Santé. Cette attestation est demandée par le chargé(e) de territoire pour constituer la demande.', { z: 15, c: GRIS_TXT }), { a: 140, l: 260 });
     corps += rangee([
-      encart(P(R(o.structure || 'Structure', { b: true, z: 34 }), { a: 30 }) + P(R([o.type, o.finess && 'FINESS ' + o.finess, o.commune].filter(Boolean).join('   ·   '), { z: 18, c: GRIS_TXT }), { a: 0 }), 12.2, 2.0, { fill: GRIS, v: 'ctr', marge: 0.45 }),
-      encart(P(petit('Validation du devis', 'D6E0F2'), { a: 30 }) + P(R(dateFr(o.date), { b: true, z: 28, c: 'FFFFFF' }), { a: 10 }) + P(R('Référent technique FEMAS', { z: 15, c: 'D6E0F2' }), { a: 0 }), 4.95, 2.0, { fill: BLEU, v: 'ctr', marge: 0.4 })
+      encart(P(R(o.structure || 'Structure', { b: true, z: 26 }), { a: 0 }) + P(R([o.type, o.finess && 'FINESS ' + o.finess, o.commune].filter(Boolean).join('   ·   '), { z: 16, c: GRIS_TXT }), { a: 0 }), 12.2, 1.25, { fill: GRIS, v: 'ctr', marge: 0.4, margeH: 0.1 }),
+      encart(P(petit('Validation du devis', 'D6E0F2'), { a: 0 }) + P(R(dateFr(o.date), { b: true, z: 24, c: 'FFFFFF' }), { a: 0 }), 4.95, 1.25, { fill: BLEU, v: 'ctr', marge: 0.35, margeH: 0.1 })
     ]);
     const carteTxt = (role, l1, l2) => P(petit(role), { a: 30 }) + P(R(l1 || '—', { b: true, z: 21 }), { a: 10 }) + (l2 ? P(R(l2, { z: 17, c: GRIS_TXT }), { a: 0 }) : '');
     corps += rangee([
-      encart(carteTxt('Contact de la structure', o.contact, o.tel && 'Tél.  ' + o.tel), 5.65, 2.4, { fill: 'FFFFFF', bord: 'D9DFE8' }),
-      encart(carteTxt('Prestataire', o.prestataire, o.devis && 'Devis ' + o.devis), 5.65, 2.4, { fill: 'FFFFFF', bord: 'D9DFE8' }),
+      encart(carteTxt('Contact de la structure', o.contact, o.tel && 'Tél.  ' + o.tel), 5.65, 1.7, { fill: 'FFFFFF', bord: 'D9DFE8' }),
+      encart(carteTxt('Prestataire', o.prestataire, o.devis && 'Devis ' + o.devis), 5.65, 1.7, { fill: 'FFFFFF', bord: 'D9DFE8' }),
       encart(P(petit('Montant du devis'), { a: 30 }) + P(R(o.ttc ? eur(o.ttc) : '—', { b: true, z: 28, c: BLEU }), { a: 0 }) + P(R(o.ttc ? 'TTC' + (o.ht ? '   ·   ' + eur(o.ht) + ' HT' : '') : '', { z: 16, c: GRIS_TXT }), { a: 0 }), 5.65, 2.4, { fill: GRIS })
     ]);
     corps += titre('Le projet');
@@ -311,10 +312,10 @@
     const M = (o.materiel || []).map(m => { const c = CATALOGUE.find(x => x.k === m.k) || {}; return Object.assign({}, c, m, { ref: m.ref != null && m.ref !== '' ? m.ref : (c.ref || (c.refs && c.refs[m.taille || m.variante]) || '') }) }).filter(m => m.t);
     if (M.length) {
       const imgDe = m => m.k === 'vesa' ? 'vesa-' + (m.variante === 'fixe' ? 'fixe' : 'articule') : m.img;
-      const carteM = (m, h) => { const im = imgDe(m) && visuels[imgDe(m)], [w, hh] = im ? dims(im, 3.4, 1.7) : [0, 0];
+      const carteM = (m, h) => { const im = imgDe(m) && visuels[imgDe(m)], [w, hh] = im ? dims(im, 3.0, 1.25) : [0, 0];
         return encart((im ? P(image(vis(imgDe(m)), w, hh), { a: 40, jc: 'center' }) : '') + P(R((m.u === 'h' ? '≈ ' + m.n + ' h  ' : '× ' + m.n + '  ') + m.t + (m.taille ? ' ' + m.taille + '"' : '') + (m.variante ? ' ' + m.variante : ''), { b: true, z: 16 }), { a: 10, jc: 'center' }) +
           P(R(m.ref || 'Référence à préciser', { z: 14, c: GRIS_TXT }), { a: 0, jc: 'center' }), 4.2, h, { fill: GRIS, v: 't', marge: 0.2 }) };
-      for (let i = 0; i < M.length; i += 4) corps += rangee(M.slice(i, i + 4).map(m => carteM(m, 4.1)), { a: 100 });
+      for (let i = 0; i < M.length; i += 4) corps += rangee(M.slice(i, i + 4).map(m => carteM(m, 3.0)), { a: 60 });
     }
     if (o.equipements) corps += P(petit('Équipements et services fournis'), { b: 40, a: 30 }) + puces(String(o.equipements).split(/\r?\n/).map(x => x.trim()).filter(Boolean));
     corps += P(petit('Conformité  ') + R('le prestataire certifie que l’ensemble des équipements respecte les recommandations VidéoPrev Santé.', { z: 19 }), { b: 60, a: 60 });
@@ -324,15 +325,22 @@
     if (o.appareils) corps += P(petit('Nombre d’appareils  ') + R(o.appareils, { b: true, z: 20, c: BLEU }), { a: 100 });
     const sig = (role, nom, lignes) => P(petit(role), { a: 40 }) + P(R(nom || ' ', { b: true, z: 20 }), { a: 40 }) + lignes.map(l => P(R(l, { z: 16, c: GRIS_TXT }), { a: 260 })).join('');
     // Signature du référent : image lue dans SharePoint au moment de la fabrication (jamais dans le dépôt de code)
-    const sigRef = signature ? (() => { const [w, h] = dims(signature, 5.6, 1.7); return P(petit('Référent technique FEMAS'), { a: 40 }) + P(R(o.referent || ' ', { b: true, z: 20 }), { a: 20 }) + P(image(ajout(signature, 'signature'), w, h), { a: 0 }) })() : sig('Référent technique FEMAS', o.referent, ['Signature']);
+    const sigRef = signature ? (() => { const [w, h] = dims(signature, 5.2, 1.35); return P(petit('Référent technique FEMAS'), { a: 40 }) + P(R(o.referent || ' ', { b: true, z: 20 }), { a: 20 }) + P(image(ajout(signature, 'signature'), w, h), { a: 0 }) })() : sig('Référent technique FEMAS', o.referent, ['Signature']);
     corps += rangee([
-      encart(sigRef, 8.6, 3.4, { fill: 'FFFFFF', bord: 'D9DFE8' }),
-      encart(sig('Engagement de la structure (représentant légal)', ' ', ['Nom', 'Signature et date']), 8.6, 3.4, { fill: 'FFFFFF', bord: 'D9DFE8' })
+      encart(sigRef, 8.6, 2.3, { fill: 'FFFFFF', bord: 'D9DFE8' }),
+      encart(sig('Engagement de la structure (représentant légal)', ' ', ['Nom', 'Signature et date']), 8.6, 2.3, { fill: 'FFFFFF', bord: 'D9DFE8' })
     ], { a: 60 });
     corps += P(R('Le représentant légal certifie que les informations fournies sont exactes et conformes aux exigences de l’ARS pour le forfait « Aide au fonctionnement : information des usagers ».', { z: 15, c: GRIS_TXT }), { a: 120 });
-    corps += titre('Suivi et historique');
     const etapes = [['Validation du devis technique', dateFr(o.date), 'S. PREVOST'], ['Transmission à l’ARS', '', ''], ['Signature de la charte d’engagement', '', ''], ['Signature du CPOM', '', ''], ['Installation réalisée', '', '']];
-    corps += etapes.map((e, k) => rangee([encart(P(R(e[0], { b: k === 0, z: 18 }) + '<w:r><w:tab/></w:r>' + R(e[1] || '…', { z: 18, c: e[1] ? ENCRE : '9AA5B1' }) + '<w:r><w:tab/></w:r>' + R(e[2], { z: 16, c: GRIS_TXT }), { a: 0 }).replace('<w:pPr>', '<w:pPr><w:tabs><w:tab w:val="left" w:pos="5600"/><w:tab w:val="left" w:pos="7800"/></w:tabs>'), 17.4, 0.62, { fill: k === 0 ? BLEU_CLAIR : GRIS, v: 'ctr', rayon: 30000, margeH: 0.04 })], { a: 40 })).join('');
+    // Un seul tableau, gardé d'un bloc avec son titre : il passe entier à la page suivante plutôt que de se couper
+    const ligneSuivi = (e, k) => '<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="' + tw(0.42) + '" w:hRule="atLeast"/></w:trPr>' + [[e[0], 9.4, { b: k === 0, z: 18 }], [e[1] || '…', 4, { z: 18, c: e[1] ? ENCRE : '9AA5B1' }], [e[2], 4, { z: 16, c: GRIS_TXT }]].map(([t, w, f]) =>
+      '<w:tc><w:tcPr><w:tcW w:w="' + tw(w) + '" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="' + (k === 0 ? BLEU_CLAIR : GRIS) + '"/><w:tcMar><w:top w:w="' + tw(0.04) + '" w:type="dxa"/><w:left w:w="' + tw(0.3) + '" w:type="dxa"/><w:bottom w:w="' + tw(0.04) + '" w:type="dxa"/><w:right w:w="' + tw(0.2) + '" w:type="dxa"/></w:tcMar><w:vAlign w:val="center"/></w:tcPr>' +
+      P(R(t, f), { a: 0, keep: k < etapes.length - 1 }) + '</w:tc>').join('') + '</w:tr>';
+    const blanc = c => ['top', 'left', 'bottom', 'right', 'insideV'].map(t => '<w:' + t + ' w:val="nil"/>').join('') + '<w:insideH w:val="single" w:sz="12" w:space="0" w:color="FFFFFF"/>';
+    corps += sep(100, true) + '<w:tbl><w:tblPr><w:tblW w:w="' + tw(17.4) + '" w:type="dxa"/><w:tblBorders>' + blanc() + '</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar><w:tblLook w:val="0000"/></w:tblPr><w:tblGrid><w:gridCol w:w="' + tw(9.4) + '"/><w:gridCol w:w="' + tw(4) + '"/><w:gridCol w:w="' + tw(4) + '"/></w:tblGrid>' +
+      '<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="' + tw(0.62) + '" w:hRule="atLeast"/></w:trPr><w:tc><w:tcPr><w:tcW w:w="' + tw(17.4) + '" w:type="dxa"/><w:gridSpan w:val="3"/><w:shd w:val="clear" w:color="auto" w:fill="' + BLEU_CLAIR + '"/><w:tcMar><w:left w:w="' + tw(0.35) + '" w:type="dxa"/></w:tcMar><w:vAlign w:val="center"/></w:tcPr>' + P(R('Suivi et historique', { b: true, z: 19, c: BLEU, caps: true, esp: 12 }), { a: 0, keep: true }) + '</w:tc></w:tr>' +
+      '<w:tr><w:trPr><w:trHeight w:val="' + tw(0.15) + '" w:hRule="exact"/></w:trPr>' + [9.4, 4, 4].map(w => '<w:tc><w:tcPr><w:tcW w:w="' + tw(w) + '" w:type="dxa"/></w:tcPr>' + P('', { a: 0, keep: true }) + '</w:tc>').join('') + '</w:tr>' +
+      etapes.map(ligneSuivi).join('') + '</w:tbl>';
     corps += P(R('Document à conserver dans les archives de la structure pour toute vérification ultérieure par l’ARS ou un autre organisme de contrôle.', { z: 14, c: '9AA5B1' }), { b: 120, a: 0 });
     return assembler(corps, rel, medias, logo, 'CERTIFICAT DE CONFORMITÉ');
   }
