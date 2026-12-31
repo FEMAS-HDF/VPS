@@ -71,6 +71,7 @@ L'appli réserve la place de la barre de défilement (`html{scrollbar-gutter:sta
   - nom en Source Sans ; étape et relance alignées à droite ; une alerte s'affiche en rouge sous la ligne (« ⚠ Devis sans attestation »).
 
 ## 6. Marqueurs, fond et légende de la carte
+- **Écrans tactiles** (`CARTE.tactile`) : un doigt fait toujours défiler la page (touch-action pan-y), deux doigts déplacent et zooment la carte ; un doigt qui glisse horizontalement sur la carte affiche 1,4 s « Utilisez deux doigts pour déplacer la carte » (voile sombre). Le tap sur un point ouvre toujours la fiche. Vaut pour les trois cartes.
 - **Légende** : bandeau arrondi en bas à gauche de la carte. Elle ne couvre **jamais** la carte : `CARTE.reserverLegende(boîte)` mesure sa hauteur et le SVG s'arrête 18 px au-dessus (`--mleg-h`, carte.css). Vaut pour Carte, Installations et Prestataires.
 - **Vue Installations** : carré arrondi (`CARTE.marqueurInstall`, 8,6 px, coins 2 px, halo carré), coloré par niveau d'usage (Actif, Ralenti, Inactif, Jamais utilisé, Sans compte, Non contrôlé) ; une installation pas encore Terminé est un carré creux gris. Légende en carrés (`carre:true`). Le carré signifie toujours « installation VPS », le rond « fiche d'accompagnement ». Les niveaux d'usage (avec « Carences ») remplacent les étapes dans la barre du haut, en groupe segmenté.
 - **Option « n installations VPS »** (case dans la légende de la carte principale, mémorisée `vps-inst`) : ajoute en petits carrés verts néon les fiches installées absentes de la sélection, sans distinguer l'usage.

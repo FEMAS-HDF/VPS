@@ -73,3 +73,8 @@ svg.drag .eli{pointer-events:none}
 .pin.inst.creux .halo{opacity:0}
 .pin.inst.creux .pt{fill:var(--pan);stroke:var(--c,var(--mute));stroke-width:2}
 .mleg i.lg-carre{border-radius:2px}
+
+/* Écrans tactiles : un doigt = défilement de la page, deux doigts = carte (CARTE.tactile) */
+@media (pointer:coarse){.mapbox,.mapbox>svg{touch-action:pan-y!important}}
+.carte-indice{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;font:400 16px Outfit,system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .25s}
+.carte-indice.on{opacity:1}

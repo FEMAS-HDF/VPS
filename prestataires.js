@@ -288,8 +288,11 @@
     const W = G.w * G.k, H = G.h * G.k; VB0 = [-W * .03, -H * .03, W * 1.06, H * 1.06]; VB = [...VB0]; ready = true; legende(); window.CARTE && CARTE.reserverLegende('#pbox');
     const s = svg(), box = $('#pbox'), tip = $('#ptip');
     s.addEventListener('wheel', e => { e.preventDefault(); cancelAnimationFrame(ANIM); zoom(e.deltaY > 0 ? 1.2 : 1 / 1.2, e.clientX, e.clientY) }, { passive: false });
-    s.addEventListener('pointerdown', e => { cancelAnimationFrame(ANIM); drag = { x: e.clientX, y: e.clientY, v: [...VB], m: false, t: e.target, id: e.pointerId } });
+    s.addEventListener('pointerdown', e => { cancelAnimationFrame(ANIM); drag = { x: e.clientX, y: e.clientY, v: [...VB], m: false, t: e.target, id: e.pointerId, tch: e.pointerType === 'touch' } });
+    s.addEventListener('pointercancel', () => { drag = null; s.classList.remove('drag') });
+    window.CARTE && CARTE.tactile(s, box, { lire: () => VB, ecrire: v => { VB = v; s.setAttribute('viewBox', VB.join(' ')) }, fin: () => dessiner(), min: () => VB0[2] / 30, max: () => VB0[2] * 1.3, debut: () => { drag = null; tip.hidden = true } });
     s.addEventListener('pointermove', e => {
+      if (drag && drag.tch) { if (!drag.mv && Math.abs(e.clientX - drag.x) > 12 && Math.abs(e.clientX - drag.x) > Math.abs(e.clientY - drag.y)) { drag.mv = true; window.CARTE && CARTE.indice(box) } return }
       if (drag && (drag.m || Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 4)) { if (!drag.m) try { s.setPointerCapture(drag.id) } catch (_) { } drag.m = true; s.classList.add('drag'); const k = scale(); VB = [drag.v[0] - (e.clientX - drag.x) * k, drag.v[1] - (e.clientY - drag.y) * k, VB[2], VB[3]]; s.setAttribute('viewBox', VB.join(' ')); tip.hidden = true; return }
       const pi = e.target.closest('.ppin'), si = e.target.closest('.psite'), co = e.target.closest('.com'); let t = '';
       if (pi) t = ''; // la fiche s'allume à côté, dans la liste
@@ -299,7 +302,7 @@
       let h = pi ? +pi.dataset.p : null; if (si) { const z = S.find(z => z.r.i === +si.dataset.i); h = z ? (z.qui.some(p => p.i === HOV) ? HOV : SEL == null && !T ? z.qui[0].i : null) : null }
       if (h !== HOV && !drag) { HOV = h; dessiner(); allumer() }
     });
-    s.addEventListener('pointerup', () => { const d = drag; drag = null; s.classList.remove('drag'); if (!d) return; if (d.m) { dessiner(); return }
+    s.addEventListener('pointerup', e => { const d = drag; drag = null; s.classList.remove('drag'); if (!d) return; if (e.pointerType === 'touch' && (d.mv || (window.CARTE && CARTE.enGeste()))) return; if (d.m) { dessiner(); return }
       const pi = d.t.closest('.ppin'), si = d.t.closest('.psite'), co = d.t.closest('.com');
       if (pi) choisir(+pi.dataset.p); else if (si) { const z = S.find(z => z.r.i === +si.dataset.i); if (z) { if (!z.qui.some(p => p.i === SEL)) choisir(z.qui[0].i); FOC = z.r.i; fiche(); dessiner(); const l = $('#pbub .ph.on'); if (l) l.scrollIntoView({ block: 'center' }) } }
       else if (SEL != null) fermer(); else if (co) { const a = G.com[co.dataset.c]; viser({ n: a[0], x: a[2], y: a[3] }) } });

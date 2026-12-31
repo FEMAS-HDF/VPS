@@ -673,11 +673,11 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<link rel="stylesheet" href="entete.css?v=20261231095558">
-<link rel="stylesheet" href="carte.css?v=20261231095558">
-<link rel="stylesheet" href="colonnes.css?v=20261231095558">
-<link rel="stylesheet" href="responsive.css?v=20261231095558">
-<script>window.BUILD='20261231095558';
+<link rel="stylesheet" href="entete.css?v=20261231100400">
+<link rel="stylesheet" href="carte.css?v=20261231100400">
+<link rel="stylesheet" href="colonnes.css?v=20261231100400">
+<link rel="stylesheet" href="responsive.css?v=20261231100400">
+<script>window.BUILD='20261231100400';
 // Mises à jour : on vérifie au chargement, puis toutes les minutes et à chaque retour sur la fenêtre.
 // Nouvelle version : rechargement automatique, sauf si une saisie est en cours (un bandeau propose alors de recharger).
 (function(){let vu='';
@@ -691,13 +691,13 @@ tr.closed td{color:var(--mute)}
 })();
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261231095558"></script>
-<script src="donnees.js?v=20261231095558"></script>
-<script src="prestataires.js?v=20261231095558"></script>
-<script src="editorial.js?v=20261231095558"></script>
-<script src="alertes.js?v=20261231095558"></script>
-<script src="carte-fond.js?v=20261231095558"></script>
-<script src="colonnes.js?v=20261231095558"></script>
+<script src="config.js?v=20261231100400"></script>
+<script src="donnees.js?v=20261231100400"></script>
+<script src="prestataires.js?v=20261231100400"></script>
+<script src="editorial.js?v=20261231100400"></script>
+<script src="alertes.js?v=20261231100400"></script>
+<script src="carte-fond.js?v=20261231100400"></script>
+<script src="colonnes.js?v=20261231100400"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -1126,8 +1126,11 @@ const toSvg=(cx,cy)=>{const p=svg.createSVGPoint();p.x=cx;p.y=cy;return p.matrix
 function zoom(f,cx,cy){const b=svg.getBoundingClientRect();const p=toSvg(cx??b.left+b.width/2,cy??b.top+b.height/2);const w=Math.min(VB0[2]*1.3,Math.max(VB0[2]/30,VB[2]*f)),k=w/VB[2];VB=[p.x-(p.x-VB[0])*k,p.y-(p.y-VB[1])*k,w,VB[3]*k];setVB()}
 svg.addEventListener('wheel',e=>{e.preventDefault();cancelAnimationFrame(ANIM);zoom(e.deltaY>0?1.2:1/1.2,e.clientX,e.clientY)},{passive:false});
 let drag=null;
-svg.addEventListener('pointerdown',e=>{cancelAnimationFrame(ANIM);drag={x:e.clientX,y:e.clientY,v:[...VB],moved:false,t:e.target,id:e.pointerId}});
+svg.addEventListener('pointerdown',e=>{cancelAnimationFrame(ANIM);drag={x:e.clientX,y:e.clientY,v:[...VB],moved:false,t:e.target,id:e.pointerId,tch:e.pointerType==='touch'}});
+svg.addEventListener('pointercancel',()=>{drag=null;svg.classList.remove('drag')});
+CARTE.tactile(svg,box,{lire:()=>VB,ecrire:v=>{VB=v;svg.setAttribute('viewBox',VB.join(' '))},fin:()=>drawPins(),min:()=>VB0[2]/30,max:()=>VB0[2]*1.3,debut:()=>{drag=null;tip.hidden=true}});
 svg.addEventListener('pointermove',e=>{const b=box.getBoundingClientRect();
+ if(drag&&drag.tch){if(!drag.mv&&Math.abs(e.clientX-drag.x)>12&&Math.abs(e.clientX-drag.x)>Math.abs(e.clientY-drag.y)){drag.mv=true;CARTE.indice(box)}return}
  if(drag&&(drag.moved||Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>4)){if(!drag.moved){try{svg.setPointerCapture(drag.id)}catch(_){}}drag.moved=true;svg.classList.add('drag');const s=scale();VB=[drag.v[0]-(e.clientX-drag.x)*s,drag.v[1]-(e.clientY-drag.y)*s,VB[2],VB[3]];svg.setAttribute('viewBox',VB.join(' '));tip.hidden=true;return}
  const pin=e.target.closest('.pin'),com=e.target.closest('.com');let t='';
  const lieu=e.target.closest('.lieu');if(lieu){const r=D.find(x=>x.i===SEL),l=r&&r.lieux&&r.lieux.filter(l=>LX(l)!=null)[+lieu.dataset.k];if(l)t=lieuTxt(l)}
@@ -1136,7 +1139,7 @@ svg.addEventListener('pointermove',e=>{const b=box.getBoundingClientRect();
  else if(com&&com.dataset.d){const c=com.dataset.d,v=visMap().filter(r=>PX(r)!=null&&(r.d===c||(r.cp||'').startsWith(c)));t=GF.names[c]+' ('+c+')'+(v.length?' · '+(v.length===1?v[0].t:v.length+' fiches'):'')}
  else if(com){const c=com.dataset.c,a=G.com[c],v=visMap().filter(r=>r.cc===c);t=a[0]+' ('+c.slice(0,2)+')'+(v.length?' · '+(v.length===1?v[0].t:v.length+' fiches : '+v.slice(0,3).map(r=>r.t).join(', ')+(v.length>3?'…':'')):'')}
  if(t){tip.hidden=false;tip.textContent=t;tip.style.left=(e.clientX-b.left)+'px';tip.style.top=(e.clientY-b.top)+'px'}else tip.hidden=true});
-svg.addEventListener('pointerup',e=>{const d=drag;drag=null;svg.classList.remove('drag');if(d&&d.moved){drawPins();return}
+svg.addEventListener('pointerup',e=>{const d=drag;drag=null;svg.classList.remove('drag');if(e.pointerType==='touch'&&(CARTE.enGeste()||!d||d.mv))return;if(d&&d.moved){drawPins();return}
  const tg=(d&&d.t)||e.target,pin=tg.closest('.pin'),com=tg.closest('.com');
  if(tg.closest('.lieu'))return;
  if(pin){SEL=+pin.dataset.i;markSel();openBub()}

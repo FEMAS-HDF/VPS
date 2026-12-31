@@ -74,6 +74,46 @@
         (pret ? '<span class="lg-sep"></span><label class="lg-opt" title="MSP (rond) et centres de santé (losange) des Hauts-de-France, d\'après FINESS"><input type="checkbox" id="lgfond"' + (visible ? ' checked' : '') + '><i class="lg-eli"></i>' + o.nbSansFiche + ' éligibles sans fiche</label>' : '');
     },
 
+    /* Écrans tactiles : un doigt fait défiler la page, deux doigts déplacent et zooment la carte.
+       o = { lire() → VB, ecrire(VB) (sans redessiner), fin() (redessiner), min, max (largeurs de VB permises, nombre ou fonction),
+             debut() (facultatif) }. Un doigt seul qui glisse sur la carte affiche un rappel. */
+    tactile(svg, boite, o) {
+      if (!svg || svg._tactile) return;
+      svg._tactile = true;
+      let g = null, fini = 0;
+      const mil = t => ({ x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2 });
+      const ecart = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1;
+      svg.addEventListener('touchstart', e => {
+        if (e.touches.length < 2) return;
+        e.preventDefault();
+        const R = svg.getBoundingClientRect(), v = o.lire(), sc = Math.max(v[2] / R.width, v[3] / R.height), m = mil(e.touches);
+        const cx = (R.width * sc - v[2]) / 2, cy = (R.height * sc - v[3]) / 2;
+        g = { v, R, sc, cx, cy, d: ecart(e.touches), px: v[0] + (m.x - R.left) * sc - cx, py: v[1] + (m.y - R.top) * sc - cy };
+        CARTE._geste = true; o.debut && o.debut();
+      }, { passive: false });
+      svg.addEventListener('touchmove', e => {
+        if (!g || e.touches.length < 2) return;
+        e.preventDefault();
+        const m = mil(e.touches), v = g.v;
+        const lim = k => typeof o[k] === 'function' ? o[k]() : o[k];
+        const f = Math.min(lim('max') / v[2], Math.max(lim('min') / v[2], g.d / ecart(e.touches)));
+        o.ecrire([g.px - f * ((m.x - g.R.left) * g.sc - g.cx), g.py - f * ((m.y - g.R.top) * g.sc - g.cy), v[2] * f, v[3] * f]);
+      }, { passive: false });
+      const stop = e => {
+        if (!g || e.touches.length >= 2) return;
+        g = null; o.fin && o.fin();
+        clearTimeout(fini); fini = setTimeout(() => { CARTE._geste = false }, 350);
+      };
+      svg.addEventListener('touchend', stop); svg.addEventListener('touchcancel', stop);
+      boite._indice = boite.querySelector('.carte-indice') || boite.appendChild(Object.assign(document.createElement('div'), { className: 'carte-indice', textContent: 'Utilisez deux doigts pour déplacer la carte' }));
+    },
+    enGeste() { return !!CARTE._geste; },
+    indice(boite) {
+      const el = boite && boite._indice;
+      if (!el || CARTE._geste) return;
+      el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 1400);
+    },
+
     /* La légende (.mleg) ne couvre jamais la carte : on mesure sa hauteur et la zone
        dessinée du SVG s'arrête au-dessus (variable CSS --mleg-h, voir carte.css). */
     reserverLegende(boite) {
