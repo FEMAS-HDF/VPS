@@ -367,12 +367,32 @@
     },
     // Modèle Word lu dans le site VPS (chemin depuis la racine de la bibliothèque), LECTURE SEULE → octets
     async modele(chemin) {
-      if (!chemin) throw new Error('chemin du modèle non renseigné (config.js : modeleCR)');
+      if (!chemin) throw new Error('chemin du fichier non renseigné (config.js)');
       const jeton = await jetonFrais();
       if (!jeton) throw new Error('reconnexion Microsoft nécessaire');
       const rep = await fetch('https://graph.microsoft.com/v1.0/sites/' + C.siteId + '/drive/root:/' + chemin.split('/').map(encodeURIComponent).join('/') + ':/content', { headers: { Authorization: 'Bearer ' + jeton } });
-      if (!rep.ok) throw new Error('modèle introuvable (' + rep.status + ')');
+      if (!rep.ok) throw new Error('fichier introuvable dans le site VPS (' + rep.status + ') : ' + chemin);
       return new Uint8Array(await rep.arrayBuffer());
+    },
+    // ÉCRITURE, au geste de l'utilisateur seulement : dépose un document fabriqué par l'appli (certificat) dans le dossier
+    // de la structure, sans jamais écraser (un nom pris est renommé) ; avec pdf, SharePoint en tire aussi le PDF, déposé à côté.
+    // → { word: {n, url}, pdf: {n, url} | null, erreurPdf }
+    async deposerDocument(url, nom, fichier, blob, pdf) {
+      const base = url ? await appel(baseDossier(url) + '?$select=id,parentReference').then(d => 'https://graph.microsoft.com/v1.0/drives/' + d.parentReference.driveId + '/items/' + d.id + ':/')
+        : 'https://graph.microsoft.com/v1.0/sites/' + C.siteId + '/drive/root:/' + cheminURL(API.dossierParDefaut(nom)) + '/';
+      const mettre = (n, b, type) => appel(base + encodeURIComponent(n) + ':/content?@microsoft.graph.conflictBehavior=rename', { method: 'PUT', body: b, headers: { 'Content-Type': type } });
+      const w = await mettre(fichier, blob, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+      const out = { word: { n: w.name, url: w.webUrl }, pdf: null };
+      if (!pdf) return out;
+      try {
+        const jeton = await jetonFrais();
+        let rep = null;
+        for (let k = 0; k < 4 && !(rep && rep.ok); k++) { if (k) await pause(2500); rep = await fetch('https://graph.microsoft.com/v1.0/drives/' + w.parentReference.driveId + '/items/' + w.id + '/content?format=pdf', { headers: { Authorization: 'Bearer ' + jeton } }) }
+        if (!rep.ok) throw new Error('conversion PDF refusée (' + rep.status + ')');
+        const p = await mettre(w.name.replace(/\.docx$/i, '') + '.pdf', await rep.blob(), 'application/pdf');
+        out.pdf = { n: p.name, url: p.webUrl };
+      } catch (e) { out.erreurPdf = e.message || String(e) }
+      return out;
     },
     async image(drive, id) {
       const jeton = await jetonFrais();

@@ -11,5 +11,6 @@ window.VPSCONFIG = {
   editoListId: 'eab0c09d-8b49-4be2-b872-f2e300feefb9',      // liste « TB COMITE-EDITORIAL » : LECTURE SEULE (onglet Axe éditorial)
   affichesListId: '63823db2-0373-425c-a0c6-fc0e488ee7e2',    // bibliothèque « Bibliothèque Affiche » : lecture seule
   deplPath: '01- PILOTAGE PROJET/1- PROJET VPS/deplacements-vps.json', // déplacements VPS (notes de frais), dans la bibliothèque Documents du site
+  signaturePath: '02 - ACCOMPAGNEMENTS/Signure 001.jpg', // signature du référent (image sur fond blanc), lue seulement pour le certificat ; jamais copiée dans le dépôt
   scopes: ['User.Read', 'Sites.ReadWrite.All']
 };

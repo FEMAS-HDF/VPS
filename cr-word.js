@@ -258,7 +258,7 @@
   /* ---------- Certificat de conformité, même charte que le compte rendu ----------
      o : date, contact, tel, commune, structure, finess, type, localisation, affichage, fir, prestataire, devis, equipements,
          ht, ttc, delai, appareils, referent, materiel [{k, taille|variante, n, ref}] = matériel du DEVIS validé (pas la recommandation) */
-  function fabriquerCert(o, visuels = {}, logo) {
+  function fabriquerCert(o, visuels = {}, logo, signature) {
     ID = 1;
     const medias = [], rel = []; let nR = 1;
     const ajout = (im, nom) => { const rid = 'rM' + (nR++); const ext = im.type === 'jpg' ? 'jpg' : 'png'; medias.push(['word/media/' + nom + '.' + ext, im.data]); rel.push('<Relationship Id="' + rid + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/' + nom + '.' + ext + '"/>'); return rid };
@@ -301,9 +301,11 @@
     corps += P(petit('Éléments vérifiés avant signature du devis  ') + R('respect du cahier des charges initial, compatibilité technique avec les infrastructures existantes.', { z: 19 }), { a: 60 });
     if (o.appareils) corps += P(petit('Nombre d’appareils  ') + R(o.appareils, { b: true, z: 20, c: BLEU }), { a: 100 });
     const sig = (role, nom, lignes) => P(petit(role), { a: 40 }) + P(R(nom || ' ', { b: true, z: 20 }), { a: 40 }) + lignes.map(l => P(R(l, { z: 16, c: GRIS_TXT }), { a: 260 })).join('');
+    // Signature du référent : image lue dans SharePoint au moment de la fabrication (jamais dans le dépôt de code)
+    const sigRef = signature ? (() => { const [w, h] = dims(signature, 5.6, 1.7); return P(petit('Référent technique FEMAS'), { a: 40 }) + P(R(o.referent || ' ', { b: true, z: 20 }), { a: 20 }) + P(image(ajout(signature, 'signature'), w, h), { a: 0 }) })() : sig('Référent technique FEMAS', o.referent, ['Signature']);
     corps += rangee([
-      encart(sig('Référent technique FEMAS', o.referent, ['Signature']), 8.6, 3.1, { fill: 'FFFFFF', bord: 'D9DFE8' }),
-      encart(sig('Engagement de la structure (représentant légal)', ' ', ['Nom', 'Signature et date']), 8.6, 3.1, { fill: 'FFFFFF', bord: 'D9DFE8' })
+      encart(sigRef, 8.6, 3.4, { fill: 'FFFFFF', bord: 'D9DFE8' }),
+      encart(sig('Engagement de la structure (représentant légal)', ' ', ['Nom', 'Signature et date']), 8.6, 3.4, { fill: 'FFFFFF', bord: 'D9DFE8' })
     ], { a: 60 });
     corps += P(R('Le représentant légal certifie que les informations fournies sont exactes et conformes aux exigences de l’ARS pour le forfait « Aide au fonctionnement : information des usagers ».', { z: 15, c: GRIS_TXT }), { a: 120 });
     corps += titre('Suivi et historique');

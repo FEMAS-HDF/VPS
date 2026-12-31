@@ -218,7 +218,7 @@
     el.innerHTML = '<div class="dstat' + (env ? ' env' : '') + '"><div><b>' + titre + '</b><span>' +
       (st.source === 'claude' ? 'proposition rédigée à partir de tes notes et du compte rendu Upmeet' : ex ? 'nouvelle version (« ' + esc(ex.n) + ' » est déjà dans le dossier) · pré-rempli depuis la fiche' : ctx.charge || VPSDATA.demo ? 'pas encore dans le dossier · pré-rempli depuis la fiche' : 'lecture du dossier…') +
       (env ? ' · envoi noté le ' + frC(env) : '') + '</span></div>' +
-      '<div class="dact"><span class="pr-ok"></span><button type="button" class="btn" data-raz title="Revenir au pré-remplissage depuis la fiche">Réinitialiser</button><button type="button" class="btn go" data-creer>Créer le Word</button></div></div>' +
+      '<div class="dact"><span class="pr-ok"></span><button type="button" class="btn" data-raz title="Revenir au pré-remplissage depuis la fiche">Réinitialiser</button><button type="button" class="btn go" data-creer>' + (genre === 'cr' ? 'Créer le Word' : 'Créer Word + PDF signé') + '</button></div></div>' +
       (genre === 'cr' ? feuilleCR(st.P) : feuilleCert(st.P));
     brancher(el, r, genre, suivi, ctx, cle);
     afficherVisuels(el);
@@ -247,11 +247,29 @@
       const o = ETAT[cle].P, b = e.currentTarget, ok = el.querySelector('.pr-ok');
       b.disabled = true; ok.textContent = 'Fabrication…';
       try {
-        const imgs = genre === 'cr' ? await imagesPour(r, o.locaux) : {};
-        const n = nomFichier(genre, o), url = URL.createObjectURL(genre === 'cr' ? CRWORD.fabriquer(o, imgs, await chargerVisuels(), await logoVPS()) : CRWORD.fabriquerCert(o, await chargerVisuels(), await logoVPS()));
-        Object.assign(document.createElement('a'), { href: url, download: n }).click();
-        setTimeout(() => URL.revokeObjectURL(url), 5000);
-        ok.textContent = 'Word créé : ' + n + ' · à déposer dans le dossier (X- ' + (o.date || auj()).slice(0, 4) + ')';
+        const n = nomFichier(genre, o);
+        if (genre === 'cr') {
+          // Compte rendu : Word seul, téléchargé (Seb le retouche avant l'envoi)
+          const url = URL.createObjectURL(CRWORD.fabriquer(o, await imagesPour(r, o.locaux), await chargerVisuels(), await logoVPS()));
+          Object.assign(document.createElement('a'), { href: url, download: n }).click();
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+          ok.textContent = 'Word créé : ' + n + ' · à déposer dans le dossier (X- ' + (o.date || auj()).slice(0, 4) + ')';
+        } else {
+          // Certificat : signé, Word + PDF déposés dans le dossier de la structure (au clic, jamais d'écrasement)
+          const blob = CRWORD.fabriquerCert(o, await chargerVisuels(), await logoVPS(), await signatureReferent());
+          if (VPSDATA.demo) {
+            const url = URL.createObjectURL(blob);
+            Object.assign(document.createElement('a'), { href: url, download: n }).click();
+            setTimeout(() => URL.revokeObjectURL(url), 5000);
+            ok.textContent = 'Démo : Word téléchargé (signature fictive). En vrai, le Word et le PDF signé sont déposés dans le dossier de la structure.';
+          } else {
+            ok.textContent = 'Dépôt du Word dans le dossier…';
+            const d = await VPSDATA.deposerDocument(r.dos, r.t, n, blob, true);
+            const lien = (x, t) => '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + t + ' ↗</a>';
+            ok.innerHTML = 'Déposés dans le dossier : ' + lien(d.word, 'Word') + (d.pdf ? ' · ' + lien(d.pdf, 'PDF') : ' · <b>PDF non obtenu</b> (' + esc(d.erreurPdf || '') + ') : ouvre le Word et enregistre-le en PDF');
+            if (r.dos && window.FONGLETS && VPSDATA.fichiers) VPSDATA.fichiers(r.dos).then(L => FONGLETS.fichiers(r, L)).catch(() => {});
+          }
+        }
       } catch (err) { ok.textContent = 'Échec : ' + (err.message || err) }
       b.disabled = false;
     };
@@ -414,6 +432,32 @@
   async function chargerVisuels() { const o = {}; for (const k of NOMS_VISUELS) { const v = await unVisuel(k); if (v) o[k] = v } return o }
   function afficherVisuels(el) { el.querySelectorAll('img[data-vis]').forEach(async i => { const v = await unVisuel(i.dataset.vis); if (v) i.src = v.url; else i.classList.add('absent') }) }
   let LOGO = null;
+  /* Signature du référent pour le certificat : image sur fond blanc lue dans SharePoint (config signaturePath), détourée ici
+     (fond blanc rendu transparent, encre foncée, rognée). Jamais copiée dans le dépôt de code. En démo : signature fictive dessinée. */
+  let SIGN = null;
+  async function signatureReferent() {
+    if (SIGN) return SIGN;
+    let im;
+    if (VPSDATA.demo) {
+      const c = document.createElement('canvas'); c.width = 600; c.height = 200; const g = c.getContext('2d');
+      g.strokeStyle = '#222'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(40, 150);
+      for (let x = 40; x < 560; x += 8) g.lineTo(x, 110 + Math.sin(x / 23) * 38 * Math.cos(x / 61) - (x - 40) / 12); g.stroke();
+      im = await createImageBitmap(c);
+    } else im = await createImageBitmap(new Blob([await VPSDATA.modele((window.VPSCONFIG || {}).signaturePath)]));
+    const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height), px = d.data; let x0 = c.width, y0 = c.height, x1 = 0, y1 = 0;
+    for (let i = 0; i < px.length; i += 4) {
+      const l = 255 - (255 - (px[i] + px[i + 1] + px[i + 2]) / 3) * px[i + 3] / 255, a = l > 215 ? 0 : Math.min(255, Math.round((215 - l) * 2.2));
+      px[i] = px[i + 1] = px[i + 2] = 25; px[i + 3] = a;
+      if (a > 150) { const p = i / 4, x = p % c.width, y = (p / c.width) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y }
+    }
+    g.putImageData(d, 0, 0);
+    if (x1 <= x0) throw new Error('signature illisible');
+    const m = 8, w = Math.min(c.width, x1 + m) - Math.max(0, x0 - m), h = Math.min(c.height, y1 + m) - Math.max(0, y0 - m);
+    const o = document.createElement('canvas'); o.width = w; o.height = h; o.getContext('2d').drawImage(c, Math.max(0, x0 - m), Math.max(0, y0 - m), w, h, 0, 0, w, h);
+    const b = await new Promise(ok => o.toBlob(ok, 'image/png'));
+    return SIGN = { data: new Uint8Array(await b.arrayBuffer()), w, h, type: 'png' };
+  }
   async function logoVPS() { if (!LOGO) try { LOGO = await versImage(new Uint8Array(await (await fetch('logo-clair.png')).arrayBuffer())) } catch (_) { } return LOGO }
 
   const nomFichier = (genre, o) => {
