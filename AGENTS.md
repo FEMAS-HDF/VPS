@@ -1,6 +1,6 @@
 # Consignes pour toute IA ou tout développeur qui reprend ce dépôt
 
-Ce fichier suffit pour travailler sur l'appli sans autre contexte. Lire aussi `README.md` (vue d'ensemble), `docs/donnees.md` (listes et champs) et `docs/modele-crm.md` (processus, charte, indicateurs).
+Ce fichier suffit pour travailler sur l'appli sans autre contexte. Lire aussi `README.md` (vue d'ensemble), `docs/donnees.md` (listes, champs, alertes), `docs/modele-crm.md` (processus, indicateurs) et `docs/charte-rendu.md` (rendu au pixel, à reproduire tel quel dans toute appli FEMAS).
 
 ## L'appli en bref
 - « Pilotage VPS » : CRM de la FEMAS Hauts-de-France pour le projet VidéoPrev Santé.
@@ -23,20 +23,24 @@ Ce fichier suffit pour travailler sur l'appli sans autre contexte. Lire aussi `R
 |---|---|
 | `index.html` | Interface : styles principaux, en-tête, vues Carte, Tableau, Kanban, Installations, Indicateurs, Fiche. Graphiques SVG maison (`gLines`, `gBars`). Logique d'état et de rendu (`render()`). |
 | `entete.css` | Socle visuel commun aux applis FEMAS (calé sur Facilitation) : neutres, en-tête, étapes en jalons, filtres, recherche, trois blocs de l'écran Carte (290 px, carte, 340 px), fonds. Les couleurs de la charte VPS restent dans `index.html`. |
+| `carte.css` | Carte : marqueurs ronds, structures éligibles en fond, légende, affichage des alertes. |
 | `responsive.css` | Tablette (≤ 1100 px) et téléphone (≤ 700 px). |
+| `alertes.js` | Règles d'alerte calculées sur les fiches (`window.ALERTES`) : relance, devis sans attestation, installation sans prise en main, Terminé sans activité, point de vigilance. |
+| `carte-fond.js` | Carte (`window.CARTE`) : fond des structures éligibles, marqueur rond, légende. |
+| `structures.json` | MSP et centres de santé des Hauts-de-France (FINESS, données publiques, sans téléphone), avec latitude et longitude. |
 | `config.js` | Identifiants publics (`window.VPSCONFIG`). |
 | `donnees.js` | Connexion MSAL, lecture paginée Graph, conversion des champs SharePoint vers les objets de l'appli (`versFiche`, `versVideo`, `versAffiche`), écritures (`ecrire`, `insererSuivi`, `remplacerSuivi`), mode démo. Expose `window.VPSDATA`. |
 | `editorial.js` | Module de l'axe Contenus (`window.EDITO`) : trame commune des trois visions (Tous les médias, Vidéos, Affiches), kanban, listes au clic. |
 | `prestataires.js` | Volet Prestataires : carte, aires d'influence, installations, rapprochement par nom ou alias. |
 | `geo.json`, `france.json`, `proj.json` | Fonds de carte HDF et France, projection lat/long → carte. |
-| `publier.sh` | Publication : version dans `version.json`, `?v=` sur les scripts, `entete.css` et `responsive.css`, commit, push. |
+| `publier.sh` | Publication : version dans `version.json`, `?v=` sur les scripts et les feuilles de style, commit, push. |
 | `tests/verif.py` | Contrôle automatique (Playwright) du mode démo : erreurs JS, débordements, vues. |
 | `docs/` | Documentation de référence (données, modèle de CRM et charte). |
 
 ## Travailler
 - Essayer en local : `python3 -m http.server 5173`, puis http://localhost:5173/?demo (données fictives, aucune connexion, aucune écriture).
 - Avant toute publication :
-  1. `node --check donnees.js editorial.js prestataires.js config.js` ;
+  1. `node --check *.js` ;
   2. `python3 tests/verif.py` (serveur local lancé) ;
   3. regarder l'écran concerné en clair, en sombre et sur téléphone.
 - Publier : `./publier.sh "message en français"`. Les appli ouvertes se rechargent seules dans la minute (contrôle de `version.json`).
@@ -48,6 +52,11 @@ Ce fichier suffit pour travailler sur l'appli sans autre contexte. Lire aussi `R
 - Le logo et le bouton maison ramènent à l'accueil de l'axe en cours.
 - Tout chiffre d'indicateur est cliquable et ouvre la liste qui le compose ; chaque indicateur a une définition écrite.
 - Les couleurs passent par les variables CSS `light-dark()` de `:root` ; les effets qui ne sont pas des couleurs (ombres, filtres) se règlent par `:root[data-theme=light]` et `@media (prefers-color-scheme:light)`.
+
+## Organisation du code (à respecter)
+- Une fonction nouvelle = un module à part (fichier `.js` exposant un seul objet global, en majuscules) et, si besoin, sa feuille de style ; `index.html` ne reçoit que les points d'accroche (quelques lignes).
+- Le rendu commun est dans `entete.css` ; ne pas le redéfinir ailleurs. Toute évolution du rendu se reporte dans `docs/charte-rendu.md`.
+- Toute nouvelle règle de calcul (alerte, indicateur) est décrite par écrit dans `docs/donnees.md`.
 
 ## Pièges connus
 - L'adresse de retour Entra est sans barre finale (`origin + pathname`).

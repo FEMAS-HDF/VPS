@@ -673,9 +673,10 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<link rel="stylesheet" href="entete.css?v=20261230185027">
-<link rel="stylesheet" href="responsive.css?v=20261230185027">
-<script>window.BUILD='20261230185027';
+<link rel="stylesheet" href="entete.css?v=20261231092842">
+<link rel="stylesheet" href="carte.css?v=20261231092842">
+<link rel="stylesheet" href="responsive.css?v=20261231092842">
+<script>window.BUILD='20261231092842';
 // Mises à jour : on vérifie au chargement, puis toutes les minutes et à chaque retour sur la fenêtre.
 // Nouvelle version : rechargement automatique, sauf si une saisie est en cours (un bandeau propose alors de recharger).
 (function(){let vu='';
@@ -689,10 +690,12 @@ tr.closed td{color:var(--mute)}
 })();
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261230185027"></script>
-<script src="donnees.js?v=20261230185027"></script>
-<script src="prestataires.js?v=20261230185027"></script>
-<script src="editorial.js?v=20261230185027"></script>
+<script src="config.js?v=20261231092842"></script>
+<script src="donnees.js?v=20261231092842"></script>
+<script src="prestataires.js?v=20261231092842"></script>
+<script src="editorial.js?v=20261231092842"></script>
+<script src="alertes.js?v=20261231092842"></script>
+<script src="carte-fond.js?v=20261231092842"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -739,7 +742,7 @@ let D=[],G=null,SEL=null,HOV=null,MM='acc';
 const INST=r=>r.s==='6- Terminé'||!!(r.j&&r.j.Installation);
 /* usage réel (contrôle VidéoPrev) : du plus vivant au plus carencé ; o = opacité du logo, g = logo désaturé */
 const UL=[{k:'Actif',c:'var(--s6)',o:1,d:'activité < 90 j'},{k:'Ralenti',c:'var(--s3)',o:.9,d:'90 j à 1 an'},{k:'Inactif',c:'light-dark(#D9641E,#FF8A3D)',o:.7,d:'> 1 an'},{k:'Jamais utilisé',c:'var(--red)',o:.55,g:1,d:'aucune connexion ni dépôt'},{k:'Sans compte',c:'var(--sS)',o:.4,g:1,d:'aucun compte actif'},{k:'Non contrôlé',c:'var(--mute)',o:.4,g:1,d:'pas encore contrôlé'}];
-const UI=Object.fromEntries(UL.map((x,n)=>[x.k,{...x,n}]));const UK=r=>r.un||'Non contrôlé';const UC=r=>UI[UK(r)].c;
+const UI=Object.fromEntries(UL.map((x,n)=>[x.k,{...x,n}]));const UK=r=>r.un||'Non contrôlé';ALERTES.init({usage:UK});const UC=r=>UI[UK(r)].c;
 const CAR=['Ralenti','Inactif','Jamais utilisé','Sans compte'];const UR=r=>UK(r)==='Non contrôlé'?-1:UI[UK(r)].n;const isT=r=>r.s==='6- Terminé';
 const visMap=()=>MM==='ins'?base('st').filter(INST):vis();
 const HOME=()=>{F.st=new Set(STEPS.map(x=>x.k));for(const k in FD)F[k]=new Set();F.q='';$('#q').value='';SEL=null;HOV=null;closeBub();if(VB0){cancelAnimationFrame(ANIM);VB=[...VB0];setVB()}go('carte')};
@@ -783,7 +786,8 @@ function base(skip){const SK=[].concat(skip||[]);const q0=NRM(F.q).trim();const 
  if(!SK.includes('st')&&!qs.length&&!F.st.has(r.s))return false;
  for(const k in FD){if(SK.includes(k))continue;if(F[k].size&&![...F[k]].some(o=>HIT(k,r,o)))return false}
  if(qs.length){const x=idx(r);if(!qs.every(w=>x.includes(w)))return false}return true})}
-const vis=()=>base();
+let ALF=false; /* filtre « en alerte » du compteur territorial */
+const vis=()=>base().filter(r=>!ALF||ALERTES.autres(r).length);
 
 function drawFilters(){const el=$('#fx'),op=el.querySelector('.pop'),open=op&&!op.hidden,sc=op?op.scrollTop:0;let tot=0;
  const secs=Object.keys(FD).map(k=>{const d=FD[k],pool=base(k);tot+=F[k].size;return '<h4>'+d.l+'<span><button data-k="'+k+'" data-a="all">Tout</button> · <button data-k="'+k+'" data-a="none">Aucun</button></span></h4>'+d.o().map(o=>'<label><input type="checkbox" data-k="'+k+'" value="'+esc(o)+'"'+(F[k].has(o)?' checked':'')+'>'+esc(d.t?d.t(o):o)+'<span class="n">'+pool.filter(r=>HIT(k,r,o)).length+'</span></label>').join('')}).join('');
@@ -972,7 +976,7 @@ function drawIndic(){drawRA();drawKpis();const A=D.filter(r=>r.act),I=D.filter(I
  bars('Fiches par type de structure',[...new Set(D.map(r=>r.ty).filter(Boolean))].map(t=>({l:t,n:D.filter(r=>r.ty===t).length,c:'var(--s1)'})).sort((a,b)=>b.n-a.n))}
 
 /* ---------- mini-cartes (volet droit), cartes Kanban, tableau ---------- */
-const row=r=>'<button class="row'+(r.i===SEL?' sel':'')+'" data-i="'+r.i+'" style="--c:'+col(r.s)+'"><span class="n">'+esc(r.t)+'</span><span class="st"><b>'+esc(short(r.s))+'</b>'+(r.rs==='late'?'<span class="late">relance en retard</span>':r.q?esc(QL(r.q)):'')+'</span><small>'+sub(r)+'</small></button>';
+const row=r=>{const A=ALERTES.autres(r);return '<button class="row'+(r.i===SEL?' sel':'')+'" data-i="'+r.i+'" style="--c:'+col(r.s)+'"><span class="n">'+esc(r.t)+'</span><span class="st"><b>'+esc(short(r.s))+'</b>'+(r.rs==='late'?'<span class="late">relance en retard</span>':r.q?esc(QL(r.q)):'')+'</span><small>'+sub(r)+'</small>'+(A.length?'<small class="al">⚠ '+esc(A[0].l)+(A.length>1?' (+'+(A.length-1)+')':'')+'</small>':'')+'</button>'};
 const card=r=>'<button class="card" data-i="'+r.i+'" style="--c:'+col(r.s)+'" title="'+esc(r.t)+'"><b>'+esc(r.t)+'</b><div class="m">'+sub(r)+'</div><div class="r">'+(whoTxt(r)||'<span class="mute">—</span>')+relS(r)+'</div><div class="l">'+(r.sv[0]?lastLine(r):'<span class="mute">Aucun échange</span>')+'</div></button>';
 const order=(a,b)=>(ALL.findIndex(x=>x.k===a.s)-ALL.findIndex(x=>x.k===b.s))||((b.rs==='late')-(a.rs==='late'))||a.t.localeCompare(b.t);
 const inY=r=>{const d=(r.j&&(r.j.Installation||r.j.PriseEnMain))||'';return d?d.slice(0,4):((r.y||[]).slice(-1)[0]||'')};
@@ -1068,11 +1072,13 @@ function light(){if(GEO==='fr'||!G)return;const r=HOV!=null&&D.find(x=>x.i===HOV
 /* compteur territorial : fiches par département, relances en retard */
 function drawTerr(){const el=$('#terr');if(!el)return;const ins=MM==='ins';const pool=ins?base(['st','dp']).filter(INST):base('dp');const v=visMap();
  const late=ins?[]:v.filter(r=>r.rs==='late'),car=ins?v.filter(r=>isT(r)&&CAR.includes(UK(r))):[];const on=F.rl.size===1&&F.rl.has('late');
+ const nal=ins?0:v.filter(r=>ALERTES.autres(r).length).length;
  const ds=['59','62','80','02','60'],hr=pool.filter(r=>!ds.includes(DEP(r)));
  const ln=(d,l,L)=>{const n=L.length,x=ins?L.filter(r=>isT(r)&&CAR.includes(UK(r))).length:L.filter(r=>r.rs==='late').length,e=L.reduce((a,r)=>a+(+r.ne||0),0);return '<tr data-d="'+d+'" class="'+(F.dp.size===1&&F.dp.has(d)?'on':'')+'"><td>'+l+'</td><td'+(n?'':' class="z"')+'>'+n+'</td><td'+(e?'':' class="z"')+'>'+e+'</td><td class="'+(x?'l':'z')+'">'+x+'</td></tr>'};
- el.innerHTML='<h3>Hauts-de-France</h3><p class="tsum">'+v.length+(ins?' installation':' fiche')+(v.length>1?'s':'')+(ins?(car.length?', <span style="color:var(--red)">'+car.length+' en carence d\'usage</span>':''):(late.length||on?', <button class="tlate" aria-pressed="'+on+'" title="'+(on?'Retirer le filtre':'Ne montrer que les fiches à relancer')+'">'+late.length+' à relancer</button>':''))+'</p>'+
+ el.innerHTML='<h3>Hauts-de-France</h3><p class="tsum">'+v.length+(ins?' installation':' fiche')+(v.length>1?'s':'')+(ins?(car.length?', <span style="color:var(--red)">'+car.length+' en carence d\'usage</span>':''):(late.length||on?', <button class="tlate" aria-pressed="'+on+'" title="'+(on?'Retirer le filtre':'Ne montrer que les fiches à relancer')+'">'+late.length+' à relancer</button>':'')+((nal||ALF)?', <button class="tal" aria-pressed="'+ALF+'" title="'+(ALF?'Retirer le filtre':'Devis sans attestation, installation sans prise en main, Terminé sans activité, point de vigilance')+'">'+nal+' en alerte</button>':'')+(CARTE.pret()?', '+CARTE.sansFiche(SUIVIES()).length+' éligibles sans fiche':''))+'</p>'+
   '<table><thead><tr><th>Département</th><th>'+(ins?'Install.':'Fiches')+'</th><th>Écrans</th><th>'+(ins?'Carence':'Relance')+'</th></tr></thead><tbody>'+ds.map(d=>ln(d,DN[d],pool.filter(r=>DEP(r)===d))).join('')+(hr.length?ln('HR','Hors région',hr):'')+'</tbody></table>'}
-$('#terr').addEventListener('click',e=>{if(e.target.closest('.tlate')){const on=F.rl.size===1&&F.rl.has('late');F.rl=on?new Set():new Set(['late']);render();return}
+$('#mleg').addEventListener('change',e=>{if(e.target.id==='lgfond'){CARTE.basculer(e.target.checked);drawPins();drawTerr()}});
+$('#terr').addEventListener('click',e=>{if(e.target.closest('.tal')){ALF=!ALF;render();return}if(e.target.closest('.tlate')){const on=F.rl.size===1&&F.rl.has('late');F.rl=on?new Set():new Set(['late']);render();return}
  const t=e.target.closest('tbody tr');if(!t)return;const d=t.dataset.d;
  if(d==='HR'){F.dp=new Set();render();return}
  const was=F.dp.size===1&&F.dp.has(d);F.dp=was?new Set():new Set([d]);closeBub();render();
@@ -1090,16 +1096,20 @@ function drawPins(){if(!G||!VB)return;const s=scale();if(!isFinite(s)||!s)return
  svg.classList.toggle('zm',big);
  const inV=r=>PX(r)>=VB[0]&&PX(r)<=VB[0]+VB[2]&&PY(r)>=VB[1]&&PY(r)<=VB[1]+VB[3];const EL=GEO!=='fr'?v.filter(inV):[];const EV=EL.length&&EL.length<=14?EL:[];const ES=new Set(EV.map(r=>r.i));
  const top=v.filter(r=>r.i===SEL||r.i===HOV);const list=[...v.filter(r=>!top.includes(r)),...top];
- $('#gpin').innerHTML=lieuxSvg(s)+list.map(r=>{const ins=MM==='ins',hi=r.i===SEL||r.i===HOV;if(ins&&isT(r))return upin(r,s,hi,big);const z=hi?1.5:1,late=!ins&&r.rs==='late',pc=ins?(r.p==='Inscription'?'var(--s2)':'var(--s4)'):col(r.s);
-  return '<g class="pin" data-i="'+r.i+'" transform="translate('+PX(r)+' '+PY(r)+') scale('+(s*z*.75).toFixed(3)+')" style="filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.35))'+(hi?' drop-shadow(0 0 5px '+pc+')':'')+'"><path d="'+PIN+'" fill="'+pc+'" stroke="'+(hi?'var(--ink)':'rgba(255,255,255,.9)')+'" stroke-width="'+(hi?1.8:1.1)+'"/><path d="'+PIN+'" fill="url(#pg)"/>'+(late?'<circle cx="5" cy="-19" r="3.2" fill="var(--red)" stroke="#fff" stroke-width="1"/>':'')+((big||hi)&&!ES.has(r.i)?'<text x="9" y="-11" font-size="13" font-family="Source Sans 3,sans-serif" font-weight="400" fill="var(--ink)" style="paint-order:stroke;stroke:var(--pan);stroke-width:3.5px">'+esc(r.t.split(/ [–-] /)[0])+'</text>':'')+'</g>'}).join('')+edgeLabels(EV,s);
+ $('#gpin').innerHTML=CARTE.fond(s,GEO,SUIVIES())+lieuxSvg(s)+list.map(r=>{const ins=MM==='ins',hi=r.i===SEL||r.i===HOV;if(ins&&isT(r))return upin(r,s,hi,big);const z=hi?1.5:1,late=!ins&&r.rs==='late',pc=ins?(r.p==='Inscription'?'var(--s2)':'var(--s4)'):col(r.s);
+  return CARTE.marqueur(r,PX(r),PY(r),s,pc,hi,late||(!ins&&ALERTES.autres(r).length>0),(big||hi)&&!ES.has(r.i)?r.t.split(/ [–-] /)[0]:'')}).join('')+edgeLabels(EV,s);
  light();
- const off=visMap().filter(r=>PX(r)==null).length;$('#mleg').textContent=(MM==='ins'?'Logo VPS = Terminé, coloré par usage réel (vert actif → orange → rouge → gris sans compte, logo pâli) · autres installations : bleu Financé, vert Inscription'+(()=>{const k=D.map(r=>r.uk).filter(Boolean).sort().pop();return k?' · contrôle du '+fr(k):''})():(GEO==='fr'?'France entière, affichée car « Hors Région » est sélectionné · Hauts-de-France en surbrillance':'Épingle colorée par étape · pastille rouge : relance en retard · survol d\'une commune : nom et fiches'))+(off?' · '+off+' fiche'+(off>1?'s':'')+(GEO==='fr'?' sans localisation':' hors carte (hors région ou sans commune)'):'')}
+ const off=visMap().filter(r=>PX(r)==null).length;$('#mleg').textContent=(MM==='ins'?'Logo VPS = Terminé, coloré par usage réel (vert actif → orange → rouge → gris sans compte, logo pâli) · autres installations : bleu Financé, vert Inscription'+(()=>{const k=D.map(r=>r.uk).filter(Boolean).sort().pop();return k?' · contrôle du '+fr(k):''})():(GEO==='fr'?'France entière, affichée car « Hors Région » est sélectionné · Hauts-de-France en surbrillance':''))+(off&&MM==='ins'?' · '+off+' fiche'+(off>1?'s':'')+' hors carte':'');
+ $('#mleg').classList.toggle('lg',MM!=='ins'&&GEO!=='fr');
+ if(MM!=='ins'&&GEO!=='fr')$('#mleg').innerHTML=CARTE.legende(STEPS.concat(EXITS[0]).map(x=>({c:col(x.k),l:short(x.k)})),CARTE.sansFiche(SUIVIES()).length)+(off?'<span class="lg-sep"></span><span class="lg-txt">'+off+' hors carte</span>':'')}
+/* numéros FINESS déjà suivis dans VPS (pour ne pas redessiner ces structures dans le fond) */
+const SUIVIES=()=>new Set(D.map(r=>String(r.id||'').replace(/\s/g,'')).filter(Boolean));
 /* étiquettes en bordure : quand peu de fiches sont visibles, leur nom est posé au bord de la carte et relié à l'épingle */
 function edgeLabels(L,s){const R=svg.getBoundingClientRect();if(!L.length||R.width<560)return '';const vw=R.width*s,vh=R.height*s,X0=VB[0]+VB[2]/2-vw/2,Y0=VB[1]+VB[3]/2-vh/2,mid=VB[0]+VB[2]/2,g=19*s,fs=12.5*s,top0=Y0+58*s,bot=Y0+vh-16*s,out=[];
  for(const left of [true,false]){const A=L.filter(r=>(PX(r)<mid)===left).sort((a,b)=>PY(a)-PY(b)).map(r=>({r,y:Math.min(bot,Math.max(top0,PY(r)-6*s))}));
   for(let i=1;i<A.length;i++)A[i].y=Math.max(A[i].y,A[i-1].y+g);for(let i=A.length-1;i>=0;i--){const lim=i===A.length-1?bot:A[i+1].y-g;if(A[i].y>lim)A[i].y=lim}
   for(const a of A){const r=a.r,nm=r.t.split(/ [–-] /)[0],t=nm.length>30?nm.slice(0,29)+'…':nm,w=t.length*fs*.5,hi=r.i===SEL||r.i===HOV,c=MM==='ins'?(isT(r)?UC(r):r.p==='Inscription'?'var(--s2)':'var(--s4)'):col(r.s);
-   const x0=left?X0+16*s:X0+vw-64*s,xe=left?x0+w+6*s:x0-w-6*s,px=PX(r),py=PY(r)-9*s,xk=left?Math.max(xe,px-26*s):Math.min(xe,px+26*s);
+   const x0=left?X0+16*s:X0+vw-64*s,xe=left?x0+w+6*s:x0-w-6*s,px=PX(r),py=PY(r),xk=left?Math.max(xe,px-26*s):Math.min(xe,px+26*s);
    out.push('<g class="pin elab'+(hi?' hi':'')+'" data-i="'+r.i+'"><polyline points="'+xe.toFixed(1)+','+a.y.toFixed(1)+' '+xk.toFixed(1)+','+a.y.toFixed(1)+' '+px.toFixed(1)+','+py.toFixed(1)+'" fill="none" stroke="'+c+'" stroke-width="'+((hi?2:1.1)*s).toFixed(2)+'" opacity="'+(hi?1:.6)+'"/><text x="'+x0.toFixed(1)+'" y="'+(a.y+4*s).toFixed(1)+'" text-anchor="'+(left?'start':'end')+'" font-size="'+fs.toFixed(1)+'" style="stroke-width:'+(3.5*s).toFixed(2)+'px">'+esc(t)+'</text></g>')}}
  return '<g class="elabs">'+out.join('')+'</g>'}
 function setVB(){svg.setAttribute('viewBox',VB.map(x=>x.toFixed(1)).join(' '));drawPins()}
@@ -1114,6 +1124,7 @@ svg.addEventListener('pointermove',e=>{const b=box.getBoundingClientRect();
  if(drag&&(drag.moved||Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>4)){if(!drag.moved){try{svg.setPointerCapture(drag.id)}catch(_){}}drag.moved=true;svg.classList.add('drag');const s=scale();VB=[drag.v[0]-(e.clientX-drag.x)*s,drag.v[1]-(e.clientY-drag.y)*s,VB[2],VB[3]];svg.setAttribute('viewBox',VB.join(' '));tip.hidden=true;return}
  const pin=e.target.closest('.pin'),com=e.target.closest('.com');let t='';
  const lieu=e.target.closest('.lieu');if(lieu){const r=D.find(x=>x.i===SEL),l=r&&r.lieux&&r.lieux.filter(l=>LX(l)!=null)[+lieu.dataset.k];if(l)t=lieuTxt(l)}
+ else if(e.target.closest('.eli'))t=CARTE.texte(+e.target.closest('.eli').dataset.k);
  else if(pin){const r=D.find(x=>x.i==pin.dataset.i);t=r.t+' · '+(MM==='ins'?UK(r)+(r.ud?' · '+fr(r.ud):''):short(r.s))}
  else if(com&&com.dataset.d){const c=com.dataset.d,v=visMap().filter(r=>PX(r)!=null&&(r.d===c||(r.cp||'').startsWith(c)));t=GF.names[c]+' ('+c+')'+(v.length?' · '+(v.length===1?v[0].t:v.length+' fiches'):'')}
  else if(com){const c=com.dataset.c,a=G.com[c],v=visMap().filter(r=>r.cc===c);t=a[0]+' ('+c.slice(0,2)+')'+(v.length?' · '+(v.length===1?v[0].t:v.length+' fiches : '+v.slice(0,3).map(r=>r.t).join(', ')+(v.length>3?'…':'')):'')}
@@ -1202,7 +1213,9 @@ function drawFiche(){let r=D.find(x=>x.i===SEL);if(!r){r=D.filter(x=>x.act).sort
  const rel=new Date(TODAY);rel.setDate(rel.getDate()+14);
  const rail=[...STEPS,EXITS[0]];
  $('#fiche').style.setProperty('--c',col(r.s));
+ const AL=ALERTES.de(r);
  $('#fiche').innerHTML=
+ (AL.length?'<div class="falertes"><b>⚠ '+(AL.length>1?AL.length+' alertes':'Alerte')+'</b><ul>'+AL.map(a=>'<li><span title="'+esc((ALERTES.regles.find(g=>g.k===a.k)||{}).d||'')+'">'+esc(a.k==='vigilance'?'Point de vigilance : '+a.t:a.t)+'</span></li>').join('')+'</ul></div>':'')+
  '<div class="pan fhead"><div class="fh"><div class="ft"><h2>'+esc(r.t)+'</h2><div class="m">'+[r.ty,r.c&&(r.c+(r.d?' ('+r.d+')':'')),r.p&&'Parcours '+r.p,r.id&&(r.it||'Identifiant')+' '+r.id].filter(Boolean).map(esc).join(' · ')+'</div></div><div class="nav"><button data-go="back" class="nvb" title="Revenir en arrière"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:5px"><path d="M5 12h14"/><path d="M5 12l6 6"/><path d="M5 12l6-6"/></svg>Retour</button><button data-go="map" class="nvb" title="Voir cette fiche sur la carte"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:5px"><path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/><path d="M17.66 16.66l-4.24 4.24a2 2 0 0 1 -2.83 0l-4.25 -4.24a8 8 0 1 1 11.32 0z"/></svg>Carte</button><span class="nvs"></span><button data-go="edt" class="chgb'+(ED?' on':'')+'">Modifier</button><button data-go="chg" class="chgb'+(CE?' on':'')+'">Changer d\'étape</button><button data-go="prev">← Précédente</button><button data-go="next">Suivante →</button></div></div>'+
  '<div class="railw" style="--cn:'+col(r.s)+'"><div class="rail">'+rail.map((x,j)=>{const c=term?(j<5?'done':'now'):(i>=0&&j<i?'done':j===i?'now':'');return '<div class="'+c+'" style="--c:var('+x.v+')'+(/^4/.test(x.k)?';--on:#fff':'')+'">'+x.s+'</div>'}).join('')+'</div></div>'+
  '<div class="jrow"><div class="metro">'+metro(r)+'</div></div>'+
@@ -1329,6 +1342,7 @@ fetch('geo.json').then(r=>r.json()).catch(()=>null).then(g=>{G=g;return VPSDATA.
  PRESTA.init({fiches:()=>D,geo:()=>G,esc,fr,ti:TI,inst:INST,ouvrir:openFiche,demo:()=>VPSDATA.demo,apercu:()=>!!window.VPSCONFIG.apercu,erreur:()=>VPSDATA.prestaErreur,peutEcrire:()=>VPSDATA.prestaEcriture,ecrire:(i,c)=>VPSDATA.ecrirePresta(i,c)},res.prestas);
  EDITO.init({esc,fr,ti:TI,gLines,gBars,lire:()=>VPSDATA.lireEdito(),redessiner:()=>{if(CUR==='edito')EDITO.afficher()}});
  $('#snap').textContent=D.length+' fiches'+(res.user?' · '+res.user:'')+(res.demo?' · démo':'');
+  CARTE.charger(VPSDATA.projeter).then(()=>{if(CUR==='carte'){drawPins();drawTerr()}}).catch(()=>{});
  if(!G)$('#mleg').textContent='Fond de carte indisponible';route()}).catch(e=>{console.error(e&&e.stack);$('#snap').textContent='Impossible de charger les fiches'+(e&&e.message?' : '+e.message:'')});
 }
 </script>

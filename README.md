@@ -9,7 +9,7 @@ CRM du projet VidéoPrev Santé (VPS) : suivi des accompagnements des équipes d
 ## Ce que fait l'appli
 | Axe | Écrans | Données |
 |---|---|---|
-| Accompagnement | Carte (compteur territorial, éclairage au survol), Tableau, Kanban, Installations (usage réel), Prestataires, Indicateurs (pilotage courant et rapport annuel), Fiche (jalons, Suivi, actions, documents, lieux) | liste « Suivi accompagnements VPS » (lecture et écriture), « Lieux de diffusion VPS », « Prestataires VPS » |
+| Accompagnement | Carte (compteur territorial, structures éligibles en fond, marqueurs ronds, légende, alertes, éclairage au survol), Tableau, Kanban, Installations (usage réel), Prestataires, Indicateurs (pilotage courant et rapport annuel), Fiche (jalons, Suivi, actions, documents, lieux) | liste « Suivi accompagnements VPS » (lecture et écriture), « Lieux de diffusion VPS », « Prestataires VPS » |
 | Contenus éditoriaux | Indicateurs (Tous les médias, Vidéos, Affiches), Suivi des contenus (kanban) | « TB COMITE-EDITORIAL » et « Bibliothèque Affiche », **lecture seule** |
 
 Saisie depuis la fiche :
@@ -49,4 +49,5 @@ Voir la carte détaillée dans `AGENTS.md`. Essentiel :
 ## Documentation
 - `AGENTS.md` : consignes de travail, règles absolues, conventions et pièges.
 - `docs/donnees.md` : listes SharePoint, champs, parcours et jalons.
-- `docs/modele-crm.md` : structure, processus, charte graphique et doctrine des indicateurs. C'est aussi le modèle à suivre pour une nouvelle appli FEMAS.
+- `docs/modele-crm.md` : structure, processus et doctrine des indicateurs. C'est aussi le modèle à suivre pour une nouvelle appli FEMAS.
+- `docs/charte-rendu.md` : le rendu au pixel (neutres, en-tête, étapes, filtres, trois blocs, carte, légende), à reproduire tel quel dans toute appli FEMAS.

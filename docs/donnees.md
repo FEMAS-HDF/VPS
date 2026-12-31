@@ -63,3 +63,28 @@ Bibliothèque de fichiers : une affiche par fichier (`FileLeafRef`, `Title`, `St
 
 ## 6. Déplacements
 Fichier JSON des déplacements dans la bibliothèque Documents du site (chemin dans `config.js`, `deplPath`). Il sert au bloc Déplacements des indicateurs.
+
+## 7. Alertes calculées (`alertes.js`)
+Aucune saisie : les alertes sont recalculées à chaque affichage à partir des jalons datés et des champs.
+| Alerte | Règle |
+|---|---|
+| À relancer | Quelqu'un d'autre que moi a la main et aucun échange depuis plus de 6 semaines, ou la date de relance est dépassée. |
+| Devis sans attestation | Devis reçu (`DevisRecu`) depuis plus de 30 jours, `AttestationEnvoyee` vide, étape en cours (1 à 5). |
+| Installation sans prise en main | `Installation` datée depuis plus de 21 jours, `PriseEnMain` vide (étapes en cours et Terminé). |
+| Terminé sans activité | Étape Terminé et usage VidéoPrev Inactif, Jamais utilisé ou Sans compte (`UsageNiveau`). |
+| Point de vigilance | Une ligne des Actions ouvertes commence par ⚠. |
+
+Où on les voit :
+- pastille rouge sur le marqueur de la carte ;
+- ligne rouge dans la liste de droite ;
+- « n en alerte » dans le compteur territorial, cliquable pour filtrer (la relance a son propre filtre) ;
+- encadré en tête de la fiche.
+
+## 8. Structures éligibles (`structures.json`)
+- MSP (FINESS catégorie 603) et centres de santé (catégorie 124) des Hauts-de-France.
+- Source : réexposition FINESS de l'ANS sur data.gouv.fr, API tabulaire, ressource `935e1dc5-afce-4d45-9fda-47b18f7444e6`, filtre `categetab__in=603,124&departement__in=02,59,60,62,80`.
+- Coordonnées Lambert 93 converties en latitude et longitude.
+- Champs : `f` (n° FINESS), `n` (raison sociale), `t` (`m` = MSP, `c` = centre de santé), `c` (commune), `d` (département), `la`, `lo`.
+- Données publiques, téléphones exclus.
+- À refaire de temps en temps (extraction du 31/12/2026 : 588 structures, 307 MSP et 281 centres de santé).
+- Sur la carte, une structure qui a déjà une fiche VPS (même numéro FINESS dans `Identifiant`/`FINESS`) n'est pas dessinée.

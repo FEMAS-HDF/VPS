@@ -1,0 +1,38 @@
+/* Carte : marqueurs ronds, structures éligibles en fond, légende. Couleurs de la charte VPS (variables de index.html). */
+
+/* marqueurs ronds : couleur de l'étape, cerclé de blanc, halo léger ; plus grand au survol et à la sélection */
+.pin.rond{cursor:pointer}
+.pin.rond .halo{opacity:.2;transition:opacity .15s}
+.pin.rond .pt{stroke:light-dark(#FFFFFF,#F4F5F7);stroke-width:1.9;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.35))}
+.pin.rond.hi .halo,.pin.rond:hover .halo{opacity:.38}
+.pin.rond.hi .pt{stroke:var(--ink);stroke-width:2}
+.pin.rond .al{fill:var(--red);stroke:#fff;stroke-width:1.1}
+.pin.rond text{font:400 13px "Source Sans 3",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--pan);stroke-width:3.5px;stroke-linejoin:round}
+
+/* structures éligibles sans fiche : points gris discrets (rond = MSP, losange = centre de santé) */
+.eli{fill:light-dark(#7F8997,#A3ACB9);fill-opacity:.5;stroke:var(--pan);stroke-width:.5;vector-effect:non-scaling-stroke;cursor:default}
+.eli:hover{fill-opacity:1;fill:var(--ink)}
+svg.drag .eli{pointer-events:none}
+
+/* légende en bas à gauche de la carte */
+#mleg.lg{display:flex!important}
+.mleg{flex-wrap:wrap;align-items:center;gap:4px 12px;border-radius:12px!important;padding:6px 12px!important;font-size:12px!important;line-height:1.4}
+.mleg span,.mleg label{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.mleg .lg-et{gap:4px 10px;flex-wrap:wrap}
+.mleg i{width:9px;height:9px;border-radius:50%;display:inline-block;box-shadow:0 0 0 1.5px light-dark(#fff,#F4F5F7)}
+.mleg .lg-al{width:7px;height:7px;background:var(--red)}
+.mleg .lg-eli{width:7px;height:7px;background:light-dark(#7F8997,#A3ACB9);opacity:.7;box-shadow:none}
+.mleg .lg-sep{width:1px;height:12px;background:var(--line)}
+.mleg .lg-fond{cursor:pointer}
+.mleg .lg-fond input{margin:0;accent-color:var(--neon)}
+.mleg .lg-txt{color:var(--mute)}
+
+/* alertes : dans la liste de droite et dans la fiche */
+.row small.al{color:var(--red);grid-column:1/-1}
+.terr .tal{all:unset;cursor:pointer;color:var(--red);white-space:nowrap}.terr .tal:hover{text-decoration:underline}
+.terr .tal[aria-pressed=true]{background:color-mix(in srgb,var(--red) 14%,transparent);border-radius:6px;padding:0 6px}
+.falertes{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:0;padding:8px 14px;border:1px solid color-mix(in srgb,var(--red) 35%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--red) 6%,var(--pan));font-size:13.5px}
+.falertes b{font:400 13.5px Outfit,sans-serif;color:var(--red);margin:0}
+.falertes ul{display:contents;list-style:none}
+.falertes li{margin:0}
+.falertes li+li::before{content:"·";margin-right:14px;color:var(--mute)}

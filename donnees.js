@@ -314,6 +314,8 @@
       }
     },
     enAttente: () => lireFile().length,
+    // projection latitude/longitude sur un fond de carte ('hdf' ou 'fr'), pour les modules de carte
+    projeter: (zone, la, lo) => (S.ctx && S.ctx.P && S.ctx.P[zone]) ? projeter(S.ctx.P[zone], la, lo) : null,
     // Crée une fiche (bouton « Nouvel accompagnement ») : étape Projet, primo contact du jour, une ligne au Suivi
     async creer(c) {
       const d = new Date(), iso = d.toISOString().slice(0, 10);
