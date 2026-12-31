@@ -101,7 +101,7 @@
   const tw = v => Math.round(v * 567);
   const sep = (after, keep) => '<w:p><w:pPr>' + (keep ? '<w:keepNext/>' : '') + '<w:spacing w:before="0" w:after="' + after + '" w:line="20" w:lineRule="exact"/></w:pPr><w:r><w:rPr><w:sz w:val="2"/></w:rPr></w:r></w:p>';
   const espace = cmv => '<w:r><w:rPr><w:sz w:val="4"/></w:rPr><w:t xml:space="preserve">' + ' '.repeat(Math.max(1, Math.round(cmv * 6))) + '</w:t></w:r>';
-  const GAP = 0.25, LARGEUR = 17.3; // largeur utile : rien ne dépasse le cadre de la page
+  const GAP = 0.35, LARGEUR = 17.3; // largeur utile : rien ne dépasse le cadre de la page
   // Fond arrondi d'un encart : forme sans texte, derrière le tableau, ancrée dans le paragraphe qui précède la rangée.
   // Si un lecteur ne dessine pas la forme, seul l'arrondi disparaît : le contenu est dans le tableau.
   const fondArrondi = (xCm, wCm, hCm, q) => {
@@ -134,11 +134,29 @@
     if (/<w:ind w:left="(\d+)"/.test(m)) return m.replace(/<w:ind w:left="(\d+)"/, (x, v) => '<w:ind w:left="' + (+v + RETRAIT) + '"');
     return m.replace(/(<w:spacing [^>]*\/>)/, '$1<w:ind w:left="' + RETRAIT + '"/>');
   }) };
+  // Marges intérieures des encarts (de l'air) : 0,45 cm sur les côtés, 0,28 cm en haut et en bas, sauf réglage plus large
+  const margesH = q => Math.max(q.marge ?? 0.45, q.petit ? 0 : 0.45);
+  const margesV = q => Math.max(q.margeH ?? 0.28, q.petit ? 0 : 0.22);
+  // Hauteur estimée du contenu d'un encart (cm) : lignes de texte selon la taille et la largeur, images, espacements
+  const hauteurContenu = e => {
+    if (!e.contenu || e.contenu.includes('<w:tbl>')) return 0;
+    const larg = e.wCm - 2 * margesH(e.o); let h = 2 * margesV(e.o);
+    for (const p of e.contenu.match(/<w:p>[\s\S]*?<\/w:p>/g) || []) {
+      const img = [...p.matchAll(/<wp:extent cx="\d+" cy="(\d+)"/g)].reduce((a, m) => Math.max(a, +m[1] / 360000), 0);
+      const zone = (p.match(/w:line="(\d+)" w:lineRule="atLeast"/) || [])[1];
+      const apres = +((p.match(/w:after="(\d+)"/) || [])[1] || 0) / 567, avant = +((p.match(/w:before="(\d+)"/) || [])[1] || 0) / 567;
+      const tailles = [...p.matchAll(/<w:sz w:val="(\d+)"\/>/g)].map(m => +m[1] / 2), pt = tailles.length ? Math.max(...tailles) : 9.5;
+      const texte = (p.match(/<w:t[^>]*>[^<]*<\/w:t>/g) || []).map(t => t.replace(/<[^>]+>/g, '')).join('');
+      const parLigne = Math.max(8, larg / (pt * 0.0353 * 0.5)), lignes = texte.trim() ? Math.max(1, Math.ceil(texte.length / parLigne)) + (p.match(/<w:br\/>/g) || []).length : (img ? 0 : 0.4);
+      h += avant + apres + Math.max(img ? img + 0.1 : 0, zone ? +zone / 567 : 0) + lignes * pt * 0.0353 * 1.32;
+    }
+    return h;
+  };
   const rangee = (encarts, o = {}) => {
     let E = encarts.map(e => typeof e === 'object' && e && e.encart ? e : encart(String(e || ''), 4, 0.6));
     const brut = E.reduce((a, e) => a + e.wCm, 0) + GAP * (E.length - 1), k = Math.min(1, LARGEUR / brut);
     E = E.map(e => Object.assign({}, e, { wCm: e.wCm * k }));
-    const h = Math.max(...E.map(e => e.hCm || 0.5));
+    const h = Math.max(...E.map(e => Math.max(e.hCm || 0.5, hauteurContenu(e))));
     const cols = []; E.forEach((e, i) => { if (i) cols.push(GAP); cols.push(e.wCm) });
     const total = cols.reduce((a, b) => a + b, 0);
     const nil = ['top', 'left', 'bottom', 'right'].map(t => '<w:' + t + ' w:val="nil"/>').join('');
@@ -146,7 +164,7 @@
     let x = 0; const fonds = [];
     const cellules = E.map((e, i) => {
       if (i) x += GAP;
-      const q = e.o, mH = tw(q.margeH ?? 0.2), m = tw(q.marge ?? 0.35);
+      const q = e.o, mH = tw(margesV(q)), m = tw(margesH(q));
       if (q.fill || q.bord) fonds.push(fondArrondi(x, e.wCm, h, q));
       x += e.wCm;
       const tc = '<w:tc><w:tcPr><w:tcW w:w="' + tw(e.wCm) + '" w:type="dxa"/><w:tcBorders>' + nil + '</w:tcBorders>' +
@@ -165,7 +183,7 @@
   // Hauteur estimée d'un texte (cm) : lignes × interligne
   const lignesDe = (t, cars) => String(t || '').split(/\r?\n/).reduce((a, l) => a + Math.max(1, Math.ceil(l.length / cars)), 0);
   const petit = (t, c) => R(t, { z: 14, c: c || GRIS_TXT, caps: true, esp: 10 });
-  const titre = (t, droite) => rangee([encart(P(R(t, { b: true, z: 20, c: BLEU, caps: true, esp: 12 }) + (droite ? '<w:r><w:tab/></w:r>' + droite : ''), { a: 0 }).replace('<w:pPr>', '<w:pPr><w:tabs><w:tab w:val="right" w:pos="9300"/></w:tabs>'), 17.3, 0.72, { fill: BLEU_CLAIR, rayon: 50000, v: 'ctr', marge: 0.35, margeH: 0.05 })], { b: 200, a: 100, keep: true });
+  const titre = (t, droite) => rangee([encart(P(R(t, { b: true, z: 20, c: BLEU, caps: true, esp: 12 }) + (droite ? '<w:r><w:tab/></w:r>' + droite : ''), { a: 0 }).replace('<w:pPr>', '<w:pPr><w:tabs><w:tab w:val="right" w:pos="9300"/></w:tabs>'), 17.3, 0.82, { fill: BLEU_CLAIR, rayon: 50000, v: 'ctr', marge: 0.45, margeH: 0.1, petit: true })], { b: 280, a: 140, keep: true });
   const puces = (L, c) => L.map(l => P(R('•', { b: true, c: c || BLEU }) + R('\t' + l, { z: 19 }), { a: 40, ind: 300, hang: 220 })).join('');
 
   /* ---------- le document ---------- */
@@ -180,8 +198,8 @@
     let corps = '';
     const sous = [o.type, o.finess && 'FINESS ' + o.finess, o.commune].filter(Boolean).join('   ·   ');
     corps += rangee([
-      encart(P(R(o.structure || 'Structure', { b: true, z: 23 }) + R('     ' + sous, { z: 15, c: GRIS_TXT }), { a: 0 }), 11.55, 0.85, { fill: GRIS, v: 'ctr', marge: 0.35, margeH: 0.06 }),
-      encart(P(petit('Visite' + (o.intervenant ? ' · ' + o.intervenant : '') + '  ', 'D6E0F2') + R(o.date ? o.date.slice(8, 10) + '/' + o.date.slice(5, 7) + '/' + o.date.slice(0, 4) : '', { b: true, z: 20, c: 'FFFFFF' }), { a: 0, jc: 'center' }), 5.65, 0.85, { fill: BLEU, v: 'ctr', marge: 0.2, margeH: 0.06 })
+      encart(P(R(o.structure || 'Structure', { b: true, z: 23 }) + R('     ' + sous, { z: 15, c: GRIS_TXT }), { a: 0 }), 5.65 * 2 + GAP, 1.0, { fill: GRIS, v: 'ctr', marge: 0.45, margeH: 0.1, petit: true }),
+      encart(P(petit('Visite' + (o.intervenant ? ' · ' + o.intervenant : '') + '  ', 'D6E0F2') + R(o.date ? o.date.slice(8, 10) + '/' + o.date.slice(5, 7) + '/' + o.date.slice(0, 4) : '', { b: true, z: 20, c: 'FFFFFF' }), { a: 0, jc: 'center' }), 5.65, 1.0, { fill: BLEU, v: 'ctr', marge: 0.25, margeH: 0.1, petit: true })
     ]);
     // 2. Contacts et partenaires
     const carte = (role, nom, fonction, tel, mail) => P(petit(role), { a: 30 }) + P(R(nom || '—', { b: true, z: 21 }), { a: 10 }) + (fonction ? P(R(fonction, { z: 17, c: GRIS_TXT }), { a: 10 }) : '') +
@@ -224,7 +242,7 @@
         const qte = m.n ? (m.u === 'h' ? '≈ ' + m.n + ' h' : '× ' + m.n) : '';
         return encart((im ? zoneImage(image(vis(imgDe(m)), w, h), 1.4) : '') +
           P(R(titreM, { b: true, z: 15 }), { a: 0, jc: 'center' }) + P(R(qte, { b: true, z: 18, c: BLEU }), { a: 0, jc: 'center' }) + P(R(refM, { z: 13, b: true, c: ENCRE }), { a: 0, jc: 'center' }) +
-          (m.d ? P(R(m.d, { z: 12, c: GRIS_TXT }), { a: 0, jc: 'center' }) : ''), 4.1, hRow, { fill: GRIS, v: im ? 't' : 'ctr', marge: 0.18, margeH: 0.14 });
+          (m.d ? P(R(m.d, { z: 12, c: GRIS_TXT }), { a: 0, jc: 'center' }) : ''), 4.1, hRow, { fill: GRIS, v: im ? 't' : 'ctr', marge: 0.3, margeH: 0.25, petit: true });
       };
       // même hauteur pour toutes les cartes d'une rangée (5,3 cm s'il y a un visuel)
       const cartes = [];
@@ -251,7 +269,7 @@
     const ETAPES = ['Projet', 'Accompagnement', 'Avis technique', 'Financement', 'Mise en œuvre', 'Terminé'];
     const iE = Math.max(-1, (parseInt(o.etape, 10) || 0) - 1);
     if (iE >= 0) corps += rangee(ETAPES.map((e, k) => encart(P(R(e, { z: 15, b: k === iE, c: k === iE ? 'FFFFFF' : k < iE ? BLEU : '9AA5B1' }), { a: 0, jc: 'center' }), 2.78, 0.62,
-      { fill: k === iE ? BLEU : k < iE ? BLEU_CLAIR : GRIS, rayon: 50000, v: 'ctr', marge: 0.05, margeH: 0.03 })), { b: 80, a: 120 });
+      { fill: k === iE ? BLEU : k < iE ? BLEU_CLAIR : GRIS, rayon: 50000, v: 'ctr', marge: 0.05, margeH: 0.03, petit: true })), { b: 80, a: 120 });
 
 
     // 9. En fin de document, quel que soit le nombre de salles — Observations sur site : un bloc par salle — nom, statut et installation prévue sur une ligne, photos en grand, observations
@@ -321,7 +339,7 @@
      o : date, contact, tel, commune, structure, finess, type, localisation, affichage, fir, prestataire, devis, equipements,
          ht, ttc, delai, appareils, referent, materiel [{k, taille|variante, n, ref}] = matériel du DEVIS validé (pas la recommandation) */
   function fabriquerCert(o, visuels = {}, logo, signature, logoArs) {
-    const titre = t => rangee([encart(P(R(t, { b: true, z: 19, c: BLEU, caps: true, esp: 12 }), { a: 0 }), 17.4, 0.62, { fill: BLEU_CLAIR, v: 'ctr', marge: 0.35, margeH: 0.04 })], { b: 140, a: 70, keep: true });
+    const titre = t => rangee([encart(P(R(t, { b: true, z: 19, c: BLEU, caps: true, esp: 12 }), { a: 0 }), 17.4, 0.7, { fill: BLEU_CLAIR, v: 'ctr', marge: 0.45, margeH: 0.08, petit: true })], { b: 170, a: 90, keep: true });
     ID = 1;
     const medias = [], rel = []; let nR = 1;
     const ajout = (im, nom) => { const rid = 'rM' + (nR++); const ext = im.type === 'jpg' ? 'jpg' : 'png'; medias.push(['word/media/' + nom + '.' + ext, im.data]); rel.push('<Relationship Id="' + rid + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/' + nom + '.' + ext + '"/>'); return rid };
@@ -331,14 +349,14 @@
     const dateFr = d => d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : '';
     let corps = '';
     corps += rangee([
-      encart(P(R(o.structure || 'Structure', { b: true, z: 23 }) + R('     ' + [o.type, o.finess && 'FINESS ' + o.finess, o.commune].filter(Boolean).join('   ·   '), { z: 15, c: GRIS_TXT }), { a: 0 }), 11.55, 0.85, { fill: GRIS, v: 'ctr', marge: 0.35, margeH: 0.06 }),
-      encart(P(petit('Devis validé  ', 'D6E0F2') + R(dateFr(o.date), { b: true, z: 20, c: 'FFFFFF' }), { a: 0, jc: 'center' }), 5.65, 0.85, { fill: BLEU, v: 'ctr', marge: 0.2, margeH: 0.06 })
+      encart(P(R(o.structure || 'Structure', { b: true, z: 23 }) + R('     ' + [o.type, o.finess && 'FINESS ' + o.finess, o.commune].filter(Boolean).join('   ·   '), { z: 15, c: GRIS_TXT }), { a: 0 }), 5.65 * 2 + GAP, 1.0, { fill: GRIS, v: 'ctr', marge: 0.45, margeH: 0.1, petit: true }),
+      encart(P(petit('Devis validé  ', 'D6E0F2') + R(dateFr(o.date), { b: true, z: 20, c: 'FFFFFF' }), { a: 0, jc: 'center' }), 5.65, 1.0, { fill: BLEU, v: 'ctr', marge: 0.25, margeH: 0.1, petit: true })
     ]);
     const carteTxt = (role, l1, l2) => P(petit(role), { a: 30 }) + P(R(l1 || '—', { b: true, z: 21 }), { a: 10 }) + (l2 ? P(R(l2, { z: 17, c: GRIS_TXT }), { a: 0 }) : '');
     corps += rangee([
-      encart(carteTxt('Contact de la structure', o.contact, o.tel && 'Tél.  ' + o.tel), 5.65, 1.7, { fill: 'FFFFFF', bord: 'D9DFE8' }),
-      encart(carteTxt('Prestataire', o.prestataire, o.devis && 'Devis ' + o.devis), 5.65, 1.7, { fill: 'FFFFFF', bord: 'D9DFE8' }),
-      encart(P(petit('Montant du devis'), { a: 30 }) + P(R(o.ttc ? eur(o.ttc) : '—', { b: true, z: 28, c: BLEU }), { a: 0 }) + P(R(o.ttc ? 'TTC' + (o.ht ? '   ·   ' + eur(o.ht) + ' HT' : '') : '', { z: 16, c: GRIS_TXT }), { a: 0 }), 5.65, 2.4, { fill: GRIS })
+      encart(carteTxt('Contact de la structure', o.contact, o.tel && 'Tél.  ' + o.tel), 5.65, 1.5, { fill: 'FFFFFF', bord: 'D9DFE8', margeH: 0.2, petit: true }),
+      encart(carteTxt('Prestataire', o.prestataire, o.devis && 'Devis ' + o.devis), 5.65, 1.5, { fill: 'FFFFFF', bord: 'D9DFE8', margeH: 0.2, petit: true }),
+      encart(P(petit('Montant du devis'), { a: 30 }) + P(R(o.ttc ? eur(o.ttc) : '—', { b: true, z: 28, c: BLEU }), { a: 0 }) + P(R(o.ttc ? 'TTC' + (o.ht ? '   ·   ' + eur(o.ht) + ' HT' : '') : '', { z: 16, c: GRIS_TXT }), { a: 0 }), 5.65, 1.5, { fill: GRIS, margeH: 0.2, petit: true })
     ]);
     // « Le projet » à gauche, carte « Écrans » dans une colonne dédiée à droite, alignée sous la carte « Montant du devis »
     {
@@ -354,7 +372,7 @@
       const imE = visuels.ecran, [wE, hE] = imE ? dims(imE, 2.9, 1.3) : [0, 0];
       const carteE = (imE ? zoneImage(image(vis('ecran'), wE, hE), 1.35) : '') + P(R(nbE ? String(nbE) : '—', { b: true, z: 36, c: BLEU }), { a: 0, jc: 'center' }) +
         P(R('écran' + (nbE > 1 ? 's' : '') + ' à financer', { b: true, z: 16 }), { a: 10, jc: 'center' }) + (det ? P(R(det, { z: 13, c: GRIS_TXT }), { a: 0, jc: 'center' }) : '');
-      const k = Math.min(1, LARGEUR / 17.45), wG = 11.55 * k, wD = 5.65 * k, gap = GAP * k, hT = 0.72, hTot = hT + 0.15 + hG;
+      const k = Math.min(1, LARGEUR / (5.65 * 3 + 2 * GAP)), wG = (5.65 * 2 + GAP) * k, wD = 5.65 * k, gap = GAP * k, hT = 0.82, hTot = hT + 0.15 + hG;
       const nil = ['top', 'left', 'bottom', 'right'].map(t => '<w:' + t + ' w:val="nil"/>').join('');
       const tc = (w, x, o2 = {}) => '<w:tc><w:tcPr><w:tcW w:w="' + tw(w) + '" w:type="dxa"/>' + (o2.vm ? '<w:vMerge' + (o2.vm === 'go' ? ' w:val="restart"' : '') + '/>' : '') + '<w:tcBorders>' + nil + '</w:tcBorders>' +
         '<w:tcMar><w:top w:w="' + tw(o2.mh ?? 0.06) + '" w:type="dxa"/><w:left w:w="' + tw(o2.m ?? 0.35) + '" w:type="dxa"/><w:bottom w:w="' + tw(o2.mh ?? 0.06) + '" w:type="dxa"/><w:right w:w="' + tw(0.3) + '" w:type="dxa"/></w:tcMar><w:vAlign w:val="' + (o2.v || 'top') + '"/></w:tcPr>' + x + '</w:tc>';
@@ -373,8 +391,8 @@
       const imgDe = m => m.k === 'vesa' ? 'vesa-' + (m.variante === 'fixe' ? 'fixe' : 'articule') : m.img;
       const carteM = (m, h) => { const im = imgDe(m) && visuels[imgDe(m)], [w, hh] = im ? dims(im, 3.0, 1.25) : [0, 0];
         return encart((im ? zoneImage(image(vis(imgDe(m)), w, hh), 1.35) : '') + P(R((m.u === 'h' ? '≈ ' + m.n + ' h  ' : '× ' + m.n + '  ') + m.t + (m.taille ? ' ' + m.taille + '"' : '') + (m.variante ? ' ' + m.variante : ''), { b: true, z: 16 }), { a: 10, jc: 'center' }) +
-          P(R(m.ref || 'Référence à préciser', { z: 14, c: GRIS_TXT }), { a: 0, jc: 'center' }), 4.2, h, { fill: GRIS, v: 't', marge: 0.2 }) };
-      for (let i = 0; i < M.length; i += 4) corps += rangee(M.slice(i, i + 4).map(m => carteM(m, 3.0)), { a: 60 });
+          P(R(m.ref || 'Référence à préciser', { z: 14, c: GRIS_TXT }), { a: 0, jc: 'center' }), 4.2, h, { fill: GRIS, v: 't', marge: 0.2, margeH: 0.15, petit: true }) };
+      for (let i = 0; i < M.length; i += 4) corps += rangee(M.slice(i, i + 4).map(m => carteM(m, 2.6)), { a: 60 });
     }
     if (o.equipements) corps += P(petit('Équipements et services fournis'), { b: 40, a: 30 }) + puces(String(o.equipements).split(/\r?\n/).map(x => x.trim()).filter(Boolean));
     corps += P(petit('Conformité  ') + R('le prestataire certifie que l’ensemble des équipements respecte les recommandations VidéoPrev Santé.', { z: 19 }), { b: 60, a: 60 });
@@ -410,11 +428,10 @@
       etapes.map(ligneSuivi).join('') + '</w:tbl>';
     // dans une carte blanche arrondie et ombrée, comme les autres encarts
     corps += rangee([encart(tabSuivi + P('', { a: 0, l: 20 }), 17.3, 4.45, { fill: 'FFFFFF', marge: 0.3, margeH: 0.22 })], { b: 140, a: 60, keep: true });
-    corps += P(R('Document à conserver dans les archives de la structure pour toute vérification ultérieure par l’ARS ou un autre organisme de contrôle.', { z: 14, c: '9AA5B1' }), { b: 120, a: 0 });
     // ---------- Page 2 : charte d'utilisation des écrans (même mise en forme ; logos VidéoPrev Santé et ARS dans l'en-tête) ----------
     let c2 = rangee([
-      encart(P(R(o.structure || 'Structure', { b: true, z: 23 }) + R('     ' + [o.type, o.finess && 'FINESS ' + o.finess, o.commune].filter(Boolean).join('   ·   '), { z: 15, c: GRIS_TXT }), { a: 0 }), 11.55, 0.85, { fill: GRIS, v: 'ctr', marge: 0.35, margeH: 0.06 }),
-      encart(P(petit('Charte  ', 'D6E0F2') + R(dateFr(o.date), { b: true, z: 20, c: 'FFFFFF' }), { a: 0, jc: 'center' }), 5.65, 0.85, { fill: BLEU, v: 'ctr', marge: 0.2, margeH: 0.06 })
+      encart(P(R(o.structure || 'Structure', { b: true, z: 23 }) + R('     ' + [o.type, o.finess && 'FINESS ' + o.finess, o.commune].filter(Boolean).join('   ·   '), { z: 15, c: GRIS_TXT }), { a: 0 }), 5.65 * 2 + GAP, 1.0, { fill: GRIS, v: 'ctr', marge: 0.45, margeH: 0.1, petit: true }),
+      encart(P(petit('Charte  ', 'D6E0F2') + R(dateFr(o.date), { b: true, z: 20, c: 'FFFFFF' }), { a: 0, jc: 'center' }), 5.65, 1.0, { fill: BLEU, v: 'ctr', marge: 0.25, margeH: 0.1, petit: true })
     ]);
     c2 += titre('Charte d’utilisation des écrans de salle d’attente');
     c2 += P(R('L’Agence Régionale de Santé des Hauts-de-France finance les écrans de salle d’attente des MSP des Hauts-de-France et met gratuitement à disposition sa plateforme VidéoPrev Santé (VPS) aux structures qui respectent la charte d’utilisation suivante.', { z: 19 }), { a: 120, l: 276 });
@@ -427,7 +444,7 @@
     c2 += rangee([encart(ENG.map((t, k) => P(R(String(k + 1), { b: true, z: 18, c: BLEU }) + R('\t' + t, { z: 19 }), { a: 90, ind: 360, hang: 360 })).join(''), 17.3, 0.45 + ENG.reduce((a, t) => a + lignesDe(t, 100), 0) * 0.42 + ENG.length * 0.16, { fill: GRIS, margeH: 0.3 })], { a: 220 });
     c2 += rangee([encart(P(''), 8.6, 2.35), encart(blocSig('Pour la structure, le représentant légal', o.representant, '', ''), 8.6, 2.35, { fill: 'FFFFFF', bord: 'D9DFE8' })], { a: 60 });
     const page2 = { corps: alignerHorsPhotos(c2), titre: 'CHARTE D’ENGAGEMENT', logo2: logoArs };
-    return assembler(alignerHorsPhotos(corps), rel, medias, logo, 'CERTIFICAT DE CONFORMITÉ', page2, 'Attestation garantissant la conformité technique des installations d’affichage dynamique soumises par voie de devis, dans le cadre de l’« Aide au fonctionnement : information des usagers ». Les installations doivent être compatibles avec la plateforme VidéoPrev Santé. Cette attestation est demandée par le chargé(e) de territoire pour constituer la demande.');
+    return assembler(alignerHorsPhotos(corps), rel, medias, logo, 'CERTIFICAT DE CONFORMITÉ', page2, 'Attestation garantissant la conformité technique des installations d’affichage dynamique soumises par voie de devis, dans le cadre de l’« Aide au fonctionnement : information des usagers ». Les installations doivent être compatibles avec la plateforme VidéoPrev Santé. Cette attestation est demandée par le chargé(e) de territoire pour constituer la demande. Document à conserver dans les archives de la structure pour toute vérification ultérieure par l’ARS ou un autre organisme de contrôle.');
   }
 
   window.CRWORD = { CATALOGUE, PETIT, VIGILANCES, TRAVAUX, EQUIP_DEFAUT, equipTexte, totaux, fabriquer, fabriquerCert, couleur(f, c) { BLEU = f; BLEU_CLAIR = c } };
