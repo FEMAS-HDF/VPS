@@ -94,6 +94,7 @@ Ce fichier suffit pour travailler sur l'appli sans autre contexte. Lire aussi `R
 - Onglets juste sous le nom de la structure. La frise des étapes, les jalons, les alertes et « Où en est-on » sont rangés en tête de l'onglet Suivi (`.fop > .tete`), le Suivi et la Nouvelle entrée dessous (`.fop > .deux`). Sur téléphone, les onglets tiennent sur une ligne qui défile au doigt.
 
 ## Certificat : Word + PDF signé déposés (31/12/26)
+- Brouillon du compte rendu et du certificat gardé sur l'appareil à chaque saisie (localStorage `vps-brouillon-<fiche>|<cr|cert>`), effacé par « Réinitialiser ».
 - Bouton « Créer Word + PDF signé » (onglet Certificat). Le compte rendu reste « Créer le Word » (téléchargement seul).
 - Signature du référent : image sur fond blanc lue dans SharePoint (`config.signaturePath`, site VPS) par `VPSDATA.modele`, détourée dans le navigateur (`signatureReferent` : fond transparent, encre foncée, rognée) et placée dans la carte « Référent technique FEMAS » (`CRWORD.fabriquerCert(o, visuels, logo, signature)`). **Jamais copiée dans le dépôt.** En démo : signature fictive dessinée.
 - `VPSDATA.deposerDocument(url, nom, fichier, blob, pdf)` : dépose le Word dans le dossier de la structure (même règle de dossier que les photos), sans écraser (`rename`), puis demande le PDF à SharePoint (`/content?format=pdf`, redirection vers *.svc.ms autorisée dans la CSP) et le dépose à côté. Si le PDF échoue, le Word reste déposé et l'appli le dit. En démo : Word téléchargé seulement.

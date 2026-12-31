@@ -187,6 +187,11 @@
   };
 
   /* ---------- État par fiche et par document (gardé pendant la session) ---------- */
+  // Brouillon gardé sur l'appareil (localStorage), à chaque saisie : rien n'est perdu si la page se ferme avant « Créer »
+  const CLE_B = c => 'vps-brouillon-' + c;
+  const lireB = c => { try { return JSON.parse(localStorage.getItem(CLE_B(c)) || 'null') } catch (_) { return null } };
+  const minB = {};
+  const garderB = c => { clearTimeout(minB[c]); minB[c] = setTimeout(() => { try { const st = ETAT[c]; st && st.P ? localStorage.setItem(CLE_B(c), JSON.stringify({ P: st.P, source: 'brouillon', nouvelle: st.nouvelle, le: Date.now() })) : localStorage.removeItem(CLE_B(c)) } catch (_) { } }, 400) };
   const ETAT = {};   // « fiche|genre » → { P, source, nouvelle }
   const PHOTOS = {}; // fiche → { liste, urls, blobs }
 
@@ -200,6 +205,7 @@
     const cle = r.i + '|' + genre, ex = (ctx.existants || [])[0];
     const titre = genre === 'cr' ? 'Compte rendu de visite' : 'Certificat de conformité';
     const env = r.j && r.j[genre === 'cr' ? 'CREnvoye' : 'AttestationEnvoyee'];
+    if (!ETAT[cle]) { const b = lireB(cle); if (b && b.P) ETAT[cle] = b }
     let st = ETAT[cle];
     // Déjà dans le dossier : on montre le document, on ne propose rien
     if (ex && !(st && st.nouvelle)) {
@@ -239,9 +245,9 @@
   }
 
   function brancher(el, r, genre, suivi, ctx, cle) {
-    const garder = () => { ETAT[cle].P = Object.assign(ETAT[cle].P, lire(el, genre)) };
+    const garder = () => { ETAT[cle].P = Object.assign(ETAT[cle].P, lire(el, genre)); garderB(cle) };
     el.oninput = garder; el.onchange = garder;
-    el.querySelector('[data-raz]').onclick = () => { delete ETAT[cle].P; ETAT[cle].source = 'fiche'; panneau(el, r, genre, suivi, ctx) };
+    el.querySelector('[data-raz]').onclick = () => { delete ETAT[cle].P; try { localStorage.removeItem(CLE_B(cle)) } catch (_) { } ETAT[cle].source = 'fiche'; panneau(el, r, genre, suivi, ctx) };
     el.querySelector('[data-creer]').onclick = async e => {
       garder();
       const o = ETAT[cle].P, b = e.currentTarget, ok = el.querySelector('.pr-ok');
