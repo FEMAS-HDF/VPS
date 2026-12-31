@@ -53,7 +53,8 @@
       locaux: L.length ? L.flatMap(l => Array.from({ length: Math.max(1, +l.ne || 1) }, (_, k) => salle((l.n || 'Salle') + (+l.ne > 1 ? ' – salle ' + (k + 1) : ''))))
         : Array.from({ length: Math.max(1, +ne || 1) }, (_, k) => salle('Salle ' + (k + 1))),
       vigilance: '', info: 'Cotisation SACEM à envisager pour la mise en œuvre.',
-      reco: RECO_DEFAUT(ne), deroule: DEROULE_DEFAUT,
+      config: String(ne || ''), nb: String(ne || ''), taille: '43', option: '', box: (ne ? ne + ' ' : '') + 'Strong Leap S3+ V2', recoCompl: '(Évaluer variable sur la duplication de signal avec splitter)',
+      deroule: DEROULE_DEFAUT,
       suivi: 'Prévoir suivi devis et recommandation auprès des prestataires avec S. PREVOST'
     };
   };
@@ -73,12 +74,12 @@
   };
 
   /* ---------- Vue document ---------- */
-  const E = (k, v, cls, ph) => '<div class="ed ' + (cls || '') + '" contenteditable="true" spellcheck="true" data-k="' + k + '" data-ph="' + esc(ph || '…') + '">' + esc(v) + '</div>';
+  const E = (k, v, cls, ph) => { const t = /\bin\b/.test(cls || '') ? 'span' : 'div'; return '<' + t + ' class="ed ' + (cls || '') + '" contenteditable="true" spellcheck="true" data-k="' + k + '" data-ph="' + esc(ph || '…') + '">' + esc(v) + '</' + t + '>' };
   const champ = (k, v, lib, ph) => '<div class="cf">' + E(k, v, '', ph) + '<span>' + lib + '</span></div>';
   const barre = t => '<div class="bar">' + t + '</div>';
   const vignette = n => '<span class="vg" data-ph="' + esc(n) + '" title="' + esc(n) + '"><img alt="" data-src="' + esc(n) + '"><button type="button" class="vg-x" title="Retirer">×</button></span>';
-  const ligne = x => '<tr><td>' + E('local', x.local, 'l') + '</td><td class="ph">' + (x.photos || []).map(vignette).join('') +
-    '<button type="button" class="ph-plus" title="Ajouter des photos du dossier">+ photo</button></td><td>' + E('prevu', x.prevu, 'l') + '</td>' +
+  const ligne = x => '<tr><td>' + E('local', x.local, 'l') + '</td><td><div class="ph">' + (x.photos || []).map(vignette).join('') +
+    '<button type="button" class="ph-plus" title="Ajouter des photos du dossier">+ photo</button></div></td><td>' + E('prevu', x.prevu, 'l') + '</td>' +
     '<td><select data-l="statut">' + STATUTS.map(s => '<option' + (s === x.statut ? ' selected' : '') + '>' + s + '</option>').join('') + '</select></td>' +
     '<td>' + E('obs', x.obs, 'l', 'Observations') + '</td><td><button type="button" class="pr-x" title="Retirer la salle">×</button></td></tr>';
 
@@ -101,7 +102,11 @@
     P.locaux.map(ligne).join('') + '</tbody></table><button type="button" class="pr-plus">+ Ajouter une salle</button>' +
     barre('POINTS DE VIGILANCE') + E('vigilance', P.vigilance, 'bloc', 'Un point par ligne') +
     '<div class="info"><b>Info complémentaire</b> ' + E('info', P.info, 'in') + '</div>' +
-    barre('RECOMMANDATIONS TECHNIQUES POUR DEVIS') + E('reco', P.reco, 'bloc') +
+    barre('RECOMMANDATIONS TECHNIQUES POUR DEVIS') +
+    '<div class="reco"><p><b>Configuration</b> ' + E('config', P.config, 'in c') + '<span class="ill">illustrations du modèle (solutions sans fil à éviter, option boîtier, support, boîtiers)</span></p>' +
+    '<p>L\'implantation de</p><p class="pu">• ' + E('nb', P.nb, 'in c') + ' écrans affichage dynamique ou Smart TV env. ' + E('taille', P.taille, 'in c') + ' pouces.<br><b>Impératif : planification allumage et extinction et BOOT sur supports amovibles</b></p>' +
+    '<p>Gamme affichage dynamique LG ou Iiyama. ' + E('option', P.option, 'in', 'option') + '</p>' +
+    '<p>Pour pilotage centralisé : ' + E('box', P.box, 'in') + ' sur raccordement sur RJ45</p>' + E('recoCompl', P.recoCompl, 'bloc', 'Compléments (travaux, options…)') + '</div>' +
     barre('PROPOSITION DÉROULÉ') + E('deroule', P.deroule, 'bloc puces') +
     barre('SUIVI') + E('suivi', P.suivi, 'bloc puces') + '</div>';
 
@@ -162,7 +167,7 @@
 
   function lire(el, genre) {
     const o = {};
-    el.querySelectorAll('.feuille > [data-k], .feuille .cf [data-k], .feuille .info [data-k]').forEach(x => o[x.dataset.k] = x.innerText.replace(/\u00a0/g, ' ').replace(/\n{3,}/g, '\n\n').trim());
+    el.querySelectorAll('.feuille > [data-k], .feuille .cf [data-k], .feuille .info [data-k], .feuille .reco [data-k]').forEach(x => o[x.dataset.k] = x.innerText.replace(/\u00a0/g, ' ').replace(/\n{3,}/g, '\n\n').trim());
     if (o.date && /^\d\d\/\d\d\/\d{4}$/.test(o.date)) o.date = o.date.slice(6) + '-' + o.date.slice(3, 5) + '-' + o.date.slice(0, 2);
     if (genre === 'cr') o.locaux = [...el.querySelectorAll('table.obs tbody tr')].map(tr => ({
       local: tr.querySelector('[data-k=local]').innerText.trim(), prevu: tr.querySelector('[data-k=prevu]').innerText.trim(),
@@ -182,10 +187,10 @@
       b.disabled = true; ok.textContent = 'Fabrication…';
       try {
         const imgs = genre === 'cr' ? await imagesPour(r, o.locaux) : {};
-        const n = nomFichier(genre, o), url = URL.createObjectURL(genre === 'cr' ? WORD.cr(o, imgs) : WORD.cert(o));
+        const n = nomFichier(genre, o), url = URL.createObjectURL(genre === 'cr' ? await crDepuisModele(o, imgs).catch(err => { console.warn('Modèle CR indisponible, Word simplifié', err); ok.dataset.simple = '1'; return WORD.cr(o, imgs) }) : WORD.cert(o));
         Object.assign(document.createElement('a'), { href: url, download: n }).click();
         setTimeout(() => URL.revokeObjectURL(url), 5000);
-        ok.textContent = 'Word créé : ' + n + ' · à déposer dans le dossier (X- ' + (o.date || auj()).slice(0, 4) + ')';
+        ok.textContent = (ok.dataset.simple ? (VPSDATA.demo ? 'Démo : Word simplifié (en vrai, ton modèle 2027) : ' : 'Modèle introuvable, Word simplifié créé : ') : 'Word créé sur ton modèle : ') + n + ' · à déposer dans le dossier (X- ' + (o.date || auj()).slice(0, 4) + ')'; delete ok.dataset.simple;
       } catch (err) { ok.textContent = 'Échec : ' + (err.message || err) }
       b.disabled = false;
     };
@@ -266,6 +271,20 @@
       out[n] = { data: new Uint8Array(await b.arrayBuffer()), w: im.width, h: im.height };
     }
     return out;
+  }
+
+  // Compte rendu sur le modèle Word de Seb (« 00- CR VIERGE 2027.docx », repères «CLE»), lu dans SharePoint ; pas de copie dans le dépôt (public)
+  let MODELE = null;
+  async function crDepuisModele(o, imgs) {
+    if (VPSDATA.demo) throw new Error('démo : le modèle Word reste dans SharePoint (dépôt public)');
+    if (!MODELE) MODELE = await VPSDATA.modele((window.VPSCONFIG || {}).modeleCR);
+    const v = { DATE: frL(o.date), INTERVENANT: o.intervenant, STRUCTURE: o.structure, FINESS: o.finess, ARS: o.ars, ARS2: '',
+      INTER: o.inter, INTER_TEL: o.interTel, INTER_MAIL: o.interMail, LEADER: o.leader, LEADER_TEL: o.leaderTel, LEADER_MAIL: o.leaderMail,
+      MATURITE: o.maturite, ADHESION: o.adhesion, OBS: o.obs, SERVICE: o.service, CONTEXTE: o.contexte, AUTRES: o.autres, DISPO: o.dispo,
+      DESCRIPTIF: o.descriptif, VIGILANCE: o.vigilance, INFO: o.info ? 'Info Complémentaire ' + o.info : '',
+      CONFIG: o.config, NB: o.nb, TAILLE: o.taille, OPTION: o.option, BOX: o.box, RECO_COMPL: o.recoCompl, DEROULE: o.deroule, SUIVI: o.suivi };
+    const salles = (o.locaux || []).map(l => ({ nom: l.local, texte: [l.prevu, l.statut, l.obs].filter(Boolean).join('\n'), photos: l.photos || [] }));
+    return MODELEWORD.remplir(MODELE, v, salles, imgs);
   }
 
   const nomFichier = (genre, o) => {

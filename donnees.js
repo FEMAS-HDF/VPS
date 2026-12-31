@@ -316,6 +316,15 @@
       if (!f) return '';
       return (await this.image(f.parentReference.driveId, f.id)).text();
     },
+    // Modèle Word lu dans le site VPS (chemin depuis la racine de la bibliothèque), LECTURE SEULE → octets
+    async modele(chemin) {
+      if (!chemin) throw new Error('chemin du modèle non renseigné (config.js : modeleCR)');
+      const jeton = await jetonFrais();
+      if (!jeton) throw new Error('reconnexion Microsoft nécessaire');
+      const rep = await fetch('https://graph.microsoft.com/v1.0/sites/' + C.siteId + '/drive/root:/' + chemin.split('/').map(encodeURIComponent).join('/') + ':/content', { headers: { Authorization: 'Bearer ' + jeton } });
+      if (!rep.ok) throw new Error('modèle introuvable (' + rep.status + ')');
+      return new Uint8Array(await rep.arrayBuffer());
+    },
     async image(drive, id) {
       const jeton = await jetonFrais();
       if (!jeton) throw new Error('reconnexion Microsoft nécessaire');

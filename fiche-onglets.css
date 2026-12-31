@@ -85,3 +85,9 @@ dialog.phd{width:min(760px,94vw)}
 /* Bouton « Créer le Word » : jamais le rond « + » du bouton de création du bandeau sur téléphone */
 .dact .btn.go{position:static!important;width:auto!important;height:auto!important;min-height:32px;border-radius:999px!important;font-size:13px!important;padding:0 14px!important;margin:0!important;display:inline-flex!important;flex-direction:row!important;box-shadow:none!important}
 .dact .btn.go::before,.dact .btn.go::after{content:none!important;display:none!important}
+
+.feuille .reco p{margin:4px 0}
+.feuille .reco .pu{padding-left:14px}
+.feuille .reco .ed.c{min-width:28px;text-align:center;font-weight:700}
+.feuille .ed.in{display:inline-block;min-width:40px;padding:0 3px;border-bottom:1px dotted #C9D1DA}
+.feuille .reco .ill{float:right;font-size:10.5px;color:#8A94A3;border:1px dashed #C9D1DA;border-radius:4px;padding:2px 8px}
