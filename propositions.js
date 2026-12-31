@@ -91,7 +91,7 @@
       '<label class="eq"><input type="checkbox" data-eq="ecran"' + (e.ecran ? ' checked' : '') + '>Écran <select data-eqv="taille"' + (e.ecran ? '' : ' disabled') + '>' + (C ? C.CATALOGUE[0].tailles : ['43']).map(t => '<option' + ((e.taille || '43') === t ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>"</label>' +
       '<label class="eq">Support <select data-eqv="support">' + [['', 'aucun'], ['articulé', 'articulé'], ['fixe', 'fixe']].map(([v, t]) => '<option value="' + v + '"' + ((e.support || '') === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>' +
       ch('box', 'Box') + ch('pc', 'Prise secteur') + ch('rj45', 'Prise RJ45') + '</div>' +
-    '<div class="ph n' + Math.min(3, (x.photos || []).length) + '">' + (x.photos || []).map(vignette).join('') + '<details class="ph-aj"><summary title="Ajouter des photos">📷</summary><div class="ph-menu"><label class="ph-tel">Appareil photo ou galerie<input type="file" accept="image/*" multiple data-tel hidden></label><button type="button" class="ph-plus">Photos du dossier</button></div></details></div>' +
+    '<div class="ph n' + Math.min(3, (x.photos || []).length) + '">' + (x.photos || []).map(vignette).join('') + '<details class="ph-aj"><summary title="Ajouter des photos">📷</summary><div class="ph-menu"><label class="ph-tel">Prendre une photo<input type="file" accept="image/*" capture="environment" data-tel hidden></label><label class="ph-tel">Choisir dans la galerie<input type="file" accept="image/*" multiple data-tel hidden></label><button type="button" class="ph-plus">Photos du dossier</button></div></details></div>' +
     '<div class="s-obs"><span class="mi">Observations</span>' + E('obs', x.obs, 'in w', 'à compléter') + '</div></div>';
   };
 
