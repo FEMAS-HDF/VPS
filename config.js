@@ -10,7 +10,6 @@ window.VPSCONFIG = {
   prestaListId: '0bfda979-97bb-4cfd-94b4-365064e38d48',      // liste « Prestataires VPS » (base des prestataires)
   editoListId: 'eab0c09d-8b49-4be2-b872-f2e300feefb9',      // liste « TB COMITE-EDITORIAL » : LECTURE SEULE (onglet Axe éditorial)
   affichesListId: '63823db2-0373-425c-a0c6-fc0e488ee7e2',    // bibliothèque « Bibliothèque Affiche » : lecture seule
-  visuelsCR: '02 - ACCOMPAGNEMENTS/00- MODELES APPLI/', // visuels du matériel (support VESA, box, sans fil à éviter) pour le compte rendu (lecture seule)
   deplPath: '01- PILOTAGE PROJET/1- PROJET VPS/deplacements-vps.json', // déplacements VPS (notes de frais), dans la bibliothèque Documents du site
   scopes: ['User.Read', 'Sites.ReadWrite.All']
 };

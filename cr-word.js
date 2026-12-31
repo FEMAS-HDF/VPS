@@ -4,19 +4,37 @@
    Fabriqué dans la page, sans bibliothèque. Les encarts arrondis sont des formes Word (wps:wsp roundRect) en ligne.
    Les rubriques vides ne s'impriment pas.
    window.CRWORD = { CATALOGUE, VIGILANCES, TRAVAUX, fabriquer(o, photos, visuels, logo) → Blob }
-   visuels : { ecran, vesa, leap, thomson, sansfil } → { data: Uint8Array (PNG/JPEG), w, h, type: 'png'|'jpg' } */
+   visuels : { ecran, 'vesa-articule', 'vesa-fixe', box, brassage, prise, splitter, parametrage, 'sans-fil' } → { data, w, h, type } (dessins de l'appli, dossier visuels/, fabriqués par outils-visuels.py) */
 (() => {
-  const BLEU = '184192', BLEU_CLAIR = 'E8EEF8', VERT = '93C01F', GRIS = 'F4F6F9', GRIS_TXT = '6B7785', ENCRE = '1F2933', AMBRE = 'FFF6E5', AMBRE_BORD = 'F0D9A8';
+  // Couleur principale (BLEU) et sa teinte claire : réglables par CRWORD.couleur(fonce, clair)
+  let BLEU = '2F3B4C', BLEU_CLAIR = 'EDF0F4'; // ardoise (choix de Seb, 31/12/26)
+  const VERT = '93C01F', GRIS = 'F4F6F9', GRIS_TXT = '6B7785', ENCRE = '1F2933', AMBRE = 'FFF6E5', AMBRE_BORD = 'F0D9A8';
 
   /* Matériel proposé à cocher dans l'appli (l'image est un des visuels) */
+  /* Matériel proposé à cocher (références précises pour les prestataires ; la référence reste modifiable dans l'appli).
+     u : unité ; tailles (écran) ou variantes (support articulé / fixe) ; refs : référence selon la taille ou la variante (vide = à préciser). */
   const CATALOGUE = [
-    { k: 'ecran', t: 'Écran affichage dynamique', img: 'ecran', tailles: ['32', '43', '50', '55', '65'], d: 'Gamme LG ou Iiyama · planification allumage / extinction · BOOT sur support amovible' },
-    { k: 'vesa', t: 'Support mural VESA orientable', img: 'vesa', d: 'Fixation murale, bras orientable' },
-    { k: 'leap', t: 'Box Strong Leap S3+ V2', img: 'leap', d: 'Pilotage centralisé · raccordement RJ45' },
-    { k: 'thomson', t: 'Box Thomson 240 / 245', img: 'thomson', d: 'Pilotage centralisé · raccordement RJ45' },
-    { k: 'splitter', t: 'Splitter HDMI', img: '', d: 'Duplication du signal vers un second écran' },
-    { k: 'rj45', t: 'Prise RJ45 et câblage réseau', img: '', d: 'Par écran, depuis la baie de brassage' },
-    { k: 'pc', t: 'Prises électriques (2 PC)', img: '', d: 'Par écran, derrière l’écran' }
+    { k: 'ecran', t: 'Écran affichage dynamique', img: 'ecran', u: 'écran', tailles: ['32', '43', '50', '55', '65'],
+      refs: { 32: 'Iiyama ProLite LH3275HS-B1AG (Full HD)', 43: 'Iiyama ProLite LH4375UHS-B2AG (4K)' },
+      d: 'Gamme affichage dynamique LG ou Iiyama · planification allumage / extinction · BOOT sur support amovible' },
+    { k: 'vesa', t: 'Support mural VESA', img: 'vesa', u: 'support', variantes: ['articulé', 'fixe'],
+      refs: { 'articulé': 'Bras articulé orientable, compatible VESA 200×200 à 400×400', fixe: 'Support plat fixe (ou inclinable), compatible VESA 200×200 à 400×400' }, d: 'Adapté à la taille et au poids de l’écran' },
+    { k: 'leap', t: 'Box Strong Leap S3+ V2', img: 'box', u: 'box', ref: 'Strong Leap S3+ V2', d: 'Pilotage centralisé · raccordement RJ45' },
+    { k: 'thomson', t: 'Box Thomson', img: 'box', u: 'box', ref: 'Thomson Streaming Box 240 / 245', d: 'Pilotage centralisé · raccordement RJ45' },
+    { k: 'brassage', t: 'Brassage réseau', img: 'brassage', u: 'prise', ref: 'Câble RJ45 Cat. 6 depuis la baie, prise RJ45 murale, cordon de brassage', d: 'Un port de switch libre par écran' },
+    { k: 'elec', t: 'Câblage électrique', img: 'prise', u: 'prise', ref: 'Prise 2P+T derrière chaque écran (2 PC : écran et box)', d: 'Alimentation depuis le tableau électrique' },
+    { k: 'splitter', t: 'Splitter HDMI', img: 'splitter', u: 'splitter', ref: 'Splitter HDMI 1 entrée / 2 sorties', d: 'Duplication du signal vers un second écran' },
+    { k: 'param', t: 'Temps de paramétrage', img: 'parametrage', u: 'h', ref: 'Box, compte écran et plateforme VidéoPrev Santé', d: 'Par le prestataire, à l’installation' }
+  ];
+  /* Petit matériel (liste à cocher, avec quantité) */
+  const PETIT = [
+    { k: 'hdmi', t: 'Câble / raccord HDMI court (0,5 à 1 m)' },
+    { k: 'cordon', t: 'Cordon RJ45 Cat. 6 (box ↔ prise)' },
+    { k: 'coude', t: 'Adaptateur HDMI coudé (écran plaqué au mur)' },
+    { k: 'usb', t: 'Clé USB (BOOT, secours hors connexion)' },
+    { k: 'multi', t: 'Multiprise parafoudre ou rallonge' },
+    { k: 'goulotte', t: 'Goulotte et passe-câbles' },
+    { k: 'visserie', t: 'Chevilles et visserie adaptées au support mural' }
   ];
   /* Points de vigilance fréquents (cochables) */
   const VIGILANCES = [
@@ -25,7 +43,7 @@
     { k: 'sansprise', t: 'Salle sans prise : câblage réseau et alimentation électrique à prévoir' },
     { k: 'cout', t: 'Coût des travaux électriques à mettre en regard du montant du forfait' },
     { k: 'son', t: 'Acoustique des salles : usage du son à confirmer' },
-    { k: 'sansfil', t: 'Solutions sans fil à éviter (Wi-Fi, Bluetooth, clé 4G)', img: 'sansfil' },
+    { k: 'sansfil', t: 'Solutions sans fil à éviter (Wi-Fi, Bluetooth, clé 4G)', img: 'sans-fil' },
     { k: 'sacem', t: 'Cotisation SACEM à envisager pour la mise en œuvre' }
   ];
   /* Travaux préalables fréquents (cochables) */
@@ -140,11 +158,14 @@
     const vig = VIGILANCES.filter(v => (o.vigil || []).includes(v.k) && v.k !== 'sacem').map(v => v.t).concat(String(o.vigilance || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean));
     const sacem = (o.vigil || []).includes('sacem');
     if (vig.length || sacem) {
-      const avecSansFil = (o.vigil || []).includes('sansfil') && visuels.sansfil;
-      let c = vig.map(t => P(R('!', { b: true, c: '8A5A00' }) + R('\t' + t, { z: 19 }), { a: 50, ind: 300, hang: 220 })).join('');
-      if (sacem) c += P(R('Info complémentaire : ', { b: true, z: 18, c: '8A5A00' }) + R('cotisation SACEM à envisager pour la mise en œuvre.', { z: 18 }), { b: 60, a: 0 });
-      if (avecSansFil) { const [w, h] = dims(visuels.sansfil, 7, 1.4); c += P(image(vis('sansfil'), w, h), { b: 80, a: 0 }) }
-      corps += titre('Points de vigilance') + rangee([encart(c, 17.4, 0.5 + vig.reduce((a, t) => a + lignesDe(t, 95), 0) * 0.52 + (sacem ? 0.55 : 0) + (avecSansFil ? 1.7 : 0), { fill: AMBRE, bord: AMBRE_BORD, auto: true })]);
+      const avecSansFil = (o.vigil || []).includes('sansfil') && visuels['sans-fil'];
+      // marqueur « ! » en pastille de la couleur principale, encart gris neutre (plus d'orange)
+      const pastille = () => encart(P(R('!', { b: true, z: 15, c: 'FFFFFF' }), { a: 0, jc: 'center' }), 0.45, 0.45, { fill: BLEU, rayon: 50000, v: 'ctr', marge: 0, margeH: 0 });
+      let c = vig.map(t => P(pastille() + R('   ' + t, { z: 19 }), { a: 70 })).join('');
+      // en bas de l'encart, centrés : la signalétique « sans fil à éviter » puis l'info complémentaire
+      if (avecSansFil) { const [w, h] = dims(visuels['sans-fil'], 6, 1.6); c += P(image(vis('sans-fil'), w, h), { b: 120, a: 40, jc: 'center' }) }
+      if (sacem) c += P(R('Info complémentaire : ', { b: true, z: 18, c: BLEU }) + R('cotisation SACEM à envisager pour la mise en œuvre.', { z: 18 }), { b: avecSansFil ? 0 : 100, a: 0, jc: 'center' });
+      corps += titre('Points de vigilance') + rangee([encart(c, 17.4, 0.5 + vig.reduce((a, t) => a + lignesDe(t, 95), 0) * 0.52 + (sacem ? 0.55 : 0) + (avecSansFil ? 2.0 : 0), { fill: GRIS, bord: 'D9DFE8', auto: true })]);
     }
 
     // 7. Recommandations techniques : configuration, cartes matériel avec visuels, impératifs, travaux préalables
@@ -153,18 +174,25 @@
     corps += titre('Recommandations techniques pour devis');
     corps += P(R('Configuration', { z: 20, c: GRIS_TXT }) + R('  ' + (nbEcrans ? nbEcrans + ' écran' + (nbEcrans > 1 ? 's' : '') : '…'), { b: true, z: 26, c: BLEU }) + (o.config && o.config !== String(nbEcrans) ? R('   (configuration ' + o.config + ')', { z: 18, c: GRIS_TXT }) : ''), { a: 100 });
     if (M.length) {
+      const imgDe = m => m.k === 'vesa' ? 'vesa-' + (m.variante === 'fixe' ? 'fixe' : 'articule') : m.img;
       const carteM = (m, hRow) => {
-        const im = m.img && visuels[m.img];
+        const im = imgDe(m) && visuels[imgDe(m)];
         const [w, h] = im ? dims(im, 4.4, 2.3) : [0, 0];
-        const titreM = m.t + (m.taille ? ' ' + m.taille + '"' : '');
-        return encart((im ? P(image(vis(m.img), w, h), { a: 60, jc: 'center' }) : '') +
-          P(R(titreM, { b: true, z: 18 }), { a: 10, jc: 'center' }) + P(R(m.n ? '× ' + m.n : '', { b: true, z: 22, c: BLEU }), { a: 10, jc: 'center' }) +
+        const titreM = m.t + (m.taille ? ' ' + m.taille + '"' : '') + (m.variante ? ' ' + m.variante : ''), refM = m.ref || (m.refs && m.refs[m.taille || m.variante]) || 'Référence à préciser';
+        const qte = m.n ? (m.u === 'h' ? '≈ ' + m.n + ' h' : '× ' + m.n) : '';
+        return encart((im ? P(image(vis(imgDe(m)), w, h), { a: 60, jc: 'center' }) : '') +
+          P(R(titreM, { b: true, z: 18 }), { a: 10, jc: 'center' }) + P(R(qte, { b: true, z: 22, c: BLEU }), { a: 10, jc: 'center' }) + P(R(refM, { z: 15, b: true, c: ENCRE }), { a: 10, jc: 'center' }) +
           (m.d ? P(R(m.d, { z: 14, c: GRIS_TXT }), { a: 0, jc: 'center' }) : ''), 5.65, hRow, { fill: GRIS, v: im ? 't' : 'ctr' });
       };
       // même hauteur pour toutes les cartes d'une rangée (5,3 cm s'il y a un visuel)
       const cartes = [];
-      for (let i = 0; i < M.length; i += 3) { const rg = M.slice(i, i + 3), hRow = rg.some(m => m.img && visuels[m.img]) ? 5.3 : 2.5; cartes.push(rangee(rg.map(m => carteM(m, hRow)), { a: 120 })) }
+      for (let i = 0; i < M.length; i += 3) { const rg = M.slice(i, i + 3), hRow = rg.some(m => imgDe(m) && visuels[imgDe(m)]) ? 5.9 : 3.0; cartes.push(rangee(rg.map(m => carteM(m, hRow)), { a: 120 })) }
       corps += cartes.join('');
+    }
+    const PM = (o.petit || []).map(x => Object.assign({}, PETIT.find(p => p.k === x.k), x)).filter(x => x.t);
+    if (PM.length) {
+      const moitie = Math.ceil(PM.length / 2), col = L2 => L2.map(x => P(R('×' + (x.n || 1), { b: true, z: 17, c: BLEU }) + R('   ' + x.t, { z: 18 }), { a: 40 })).join('');
+      corps += rangee([encart(P(petit('Petit matériel'), { a: 60 }) + col(PM.slice(0, moitie)), 8.6, 0.8 + moitie * 0.48, { fill: GRIS }), encart(P(petit(' '), { a: 60 }) + col(PM.slice(moitie)), 8.6, 0.8 + moitie * 0.48, { fill: GRIS })], { a: 120 });
     }
     corps += P(R('Impératif : ', { b: true, z: 19, c: BLEU }) + R('planification allumage et extinction, et BOOT sur supports amovibles.', { z: 19 }), { a: 60 });
     const trav = TRAVAUX.filter(t => (o.travaux || []).includes(t.k)).map(t => t.t);
@@ -199,5 +227,5 @@
     ]);
   }
 
-  window.CRWORD = { CATALOGUE, VIGILANCES, TRAVAUX, fabriquer };
+  window.CRWORD = { CATALOGUE, PETIT, VIGILANCES, TRAVAUX, fabriquer, couleur(f, c) { BLEU = f; BLEU_CLAIR = c } };
 })();

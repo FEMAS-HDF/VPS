@@ -54,7 +54,7 @@
       descriptif: 'Attendu : mise en place d\'écrans d\'affichage dynamique à destination des patients au sein de la ' + nomCourt(r) + '.\nVisite de site réalisée le ' + frL(date) + ' pour état des lieux et recommandations techniques.',
       locaux: L.length ? L.flatMap(l => Array.from({ length: Math.max(1, +l.ne || 1) }, (_, k) => salle((l.n || 'Salle') + (+l.ne > 1 ? ' – salle ' + (k + 1) : ''))))
         : Array.from({ length: Math.max(1, +ne || 1) }, (_, k) => salle('Salle ' + (k + 1))),
-      materiel: [{ k: 'ecran', n: +ne || 1, taille: '43' }, { k: 'vesa', n: +ne || 1 }, { k: 'leap', n: +ne || 1 }],
+      materiel: [{ k: 'ecran', n: +ne || 1, taille: '43' }, { k: 'vesa', n: +ne || 1, variante: 'articulé' }, { k: 'leap', n: +ne || 1 }], petit: [],
       vigil: ['sacem'], vigilance: '', travaux: [], recoCompl: '',
       deroule: DEROULE_DEFAUT,
       suivi: 'Prévoir suivi devis et recommandation auprès des prestataires avec S. PREVOST'
@@ -111,11 +111,12 @@
       P.locaux.map(ligne).join('') + '</tbody></table><button type="button" class="pr-plus">+ Ajouter une salle</button>' +
       '<div class="v-t">Points de vigilance</div><div class="c2 vig">' + vigCo.map(v => '<div class="vl"><b>!</b>' + esc(v.t) + '</div>').join('') +
       E('vigilance', P.vigilance, 'bloc', 'Autre point, un par ligne (les points fréquents se cochent à gauche)') +
-      ((P.vigil || []).includes('sacem') ? '<div class="vl sac"><b>Info complémentaire :</b> cotisation SACEM à envisager pour la mise en œuvre.</div>' : '') +
-      ((P.vigil || []).includes('sansfil') ? '<div class="vl">' + vignetteVisuel('sansfil') + '</div>' : '') + '</div>' +
+      ((P.vigil || []).includes('sansfil') ? '<div class="vl ctr">' + vignetteVisuel('sans-fil') + '</div>' : '') +
+      ((P.vigil || []).includes('sacem') ? '<div class="vl sac ctr"><b>Info complémentaire :</b> cotisation SACEM à envisager pour la mise en œuvre.</div>' : '') + '</div>' +
       '<div class="v-t">Recommandations techniques pour devis</div>' +
       '<p class="cfg">Configuration <b>' + (nbE ? nbE + ' écran' + (nbE > 1 ? 's' : '') : '…') + '</b></p>' +
-      '<div class="v-mat">' + (M.length ? M.map(m => '<div class="c2 mat">' + (m.img ? vignetteVisuel(m.img) : '<span class="ph0"></span>') + '<b>' + esc(m.t + (m.taille ? ' ' + m.taille + '"' : '')) + '</b><span class="q">× ' + esc(m.n || 1) + '</span><small>' + esc(m.d || '') + '</small></div>').join('') : '<p class="nb">Coche le matériel à gauche.</p>') + '</div>' +
+      '<div class="v-mat">' + (M.length ? M.map(m => '<div class="c2 mat">' + vignetteVisuel(imgMat(m, m)) + '<b>' + esc(m.t + (m.taille ? ' ' + m.taille + '"' : '') + (m.variante ? ' ' + m.variante : '')) + '</b><span class="q">' + (m.u === 'h' ? '≈ ' + esc(m.n || 1) + ' h' : '× ' + esc(m.n || 1)) + '</span><span class="rf">' + esc(refMat(m, m) || 'Référence à préciser') + '</span><small>' + esc(m.d || '') + '</small></div>').join('') : '<p class="nb">Coche le matériel à gauche.</p>') + '</div>' +
+      ((P.petit || []).length ? '<div class="c2 pm"><span class="mi">Petit matériel</span>' + P.petit.map(x => { const c = C.PETIT.find(p => p.k === x.k) || {}; return '<div><b>×' + esc(x.n || 1) + '</b> ' + esc(c.t || x.k) + '</div>' }).join('') + '</div>' : '') +
       '<p><b class="bl">Impératif :</b> planification allumage et extinction, et BOOT sur supports amovibles.</p>' +
       (C.TRAVAUX.some(t => (P.travaux || []).includes(t.k)) ? '<p><b>Travaux préalables</b></p><ul>' + C.TRAVAUX.filter(t => (P.travaux || []).includes(t.k)).map(t => '<li>' + esc(t.t) + '</li>').join('') + '</ul>' : '') +
       E('recoCompl', P.recoCompl, 'bloc', 'Compléments (options, précisions…)') +
@@ -123,14 +124,19 @@
       '<div class="v-t">Suivi</div>' + E('suivi', P.suivi, 'bloc puces') + '</div>';
   };
   // Colonne « Ajouter au compte rendu » (cases à cocher, comme dans Facilitation)
+  const imgMat = (c, m) => c.k === 'vesa' ? 'vesa-' + ((m && m.variante) === 'fixe' ? 'fixe' : 'articule') : c.img;
+  const refMat = (c, m) => (m && m.ref) || c.ref || (c.refs && c.refs[(m && (m.taille || m.variante)) || (c.tailles ? '43' : c.variantes ? c.variantes[0] : '')]) || '';
   const ajouts = P => {
     const C = window.CRWORD; if (!C) return '';
-    const has = (L, k) => (L || []).some(x => (x.k || x) === k);
-    const mat = k => (P.materiel || []).find(m => m.k === k) || {};
-    return '<aside class="cr-aj"><h4>Matériel</h4>' + C.CATALOGUE.map(c => '<label class="aj m"><input type="checkbox" data-mat="' + c.k + '"' + (has(P.materiel, c.k) ? ' checked' : '') + '>' +
-      (c.img ? vignetteVisuel(c.img) : '<span class="ph0"></span>') + '<span class="t">' + esc(c.t) + '</span>' +
-      '<span class="o">' + (c.tailles ? '<select data-taille="' + c.k + '">' + c.tailles.map(t => '<option' + ((mat(c.k).taille || '43') === t ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>"' : '') +
-      '× <input type="number" min="1" max="40" data-qte="' + c.k + '" value="' + esc(mat(c.k).n || 1) + '"></span></label>').join('') +
+    const mat = k => (P.materiel || []).find(m => m.k === k);
+    const pet = k => (P.petit || []).find(m => m.k === k);
+    return '<aside class="cr-aj"><h4>Matériel</h4>' + C.CATALOGUE.map(c => { const m = mat(c.k);
+      return '<label class="aj m"><input type="checkbox" data-mat="' + c.k + '"' + (m ? ' checked' : '') + '>' + vignetteVisuel(imgMat(c, m)) + '<span class="t">' + esc(c.t) + '</span>' +
+        '<span class="o">' + (c.tailles ? '<select data-taille="' + c.k + '">' + c.tailles.map(t => '<option' + (((m && m.taille) || '43') === t ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>"' : '') +
+        (c.variantes ? '<select data-variante="' + c.k + '">' + c.variantes.map(t => '<option' + (((m && m.variante) || c.variantes[0]) === t ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>' : '') +
+        (c.u === 'h' ? '≈' : '×') + ' <input type="number" min="1" max="99" data-qte="' + c.k + '" value="' + esc((m && m.n) || 1) + '">' + (c.u === 'h' ? ' h' : '') + '</span>' +
+        '<input class="ref" data-ref="' + c.k + '" value="' + esc(refMat(c, m)) + '" placeholder="Référence à préciser" title="Référence transmise au prestataire"></label>' }).join('') +
+      '<h4>Petit matériel</h4>' + C.PETIT.map(c => { const m = pet(c.k); return '<label class="aj p"><input type="checkbox" data-pet="' + c.k + '"' + (m ? ' checked' : '') + '><span class="t">' + esc(c.t) + '</span><input type="number" min="1" max="99" data-pqte="' + c.k + '" value="' + esc((m && m.n) || 1) + '"></label>' }).join('') +
       '<h4>Points de vigilance</h4>' + C.VIGILANCES.map(v => '<label class="aj"><input type="checkbox" data-vig="' + v.k + '"' + ((P.vigil || []).includes(v.k) ? ' checked' : '') + '><span class="t">' + esc(v.t) + '</span></label>').join('') +
       '<h4>Travaux préalables</h4>' + C.TRAVAUX.map(t => '<label class="aj"><input type="checkbox" data-trav="' + t.k + '"' + ((P.travaux || []).includes(t.k) ? ' checked' : '') + '><span class="t">' + esc(t.t) + '</span></label>').join('') + '</aside>';
   };
@@ -215,17 +221,21 @@
         const n = nomFichier(genre, o), url = URL.createObjectURL(genre === 'cr' ? CRWORD.fabriquer(o, imgs, await chargerVisuels(), await logoVPS()) : WORD.cert(o));
         Object.assign(document.createElement('a'), { href: url, download: n }).click();
         setTimeout(() => URL.revokeObjectURL(url), 5000);
-        ok.textContent = 'Word créé : ' + n + ' · à déposer dans le dossier (X- ' + (o.date || auj()).slice(0, 4) + ')' + (VPSDATA.demo ? ' · démo : seul le visuel écran est disponible' : '');
+        ok.textContent = 'Word créé : ' + n + ' · à déposer dans le dossier (X- ' + (o.date || auj()).slice(0, 4) + ')';
       } catch (err) { ok.textContent = 'Échec : ' + (err.message || err) }
       b.disabled = false;
     };
     if (genre !== 'cr') return;
     el.onchange = ev => {
       const t = ev.target, P = ETAT[cle].P, d = t.dataset;
-      if (!(d.mat || d.qte || d.taille || d.vig || d.trav)) { garder(); return }
-      const k = d.mat || d.qte || d.taille, M = P.materiel = P.materiel || [];
-      if (d.mat) { if (t.checked) { const lab = t.closest('label'); M.push({ k, n: +(lab.querySelector('[data-qte]') || {}).value || 1, taille: (lab.querySelector('[data-taille]') || {}).value }) } else P.materiel = M.filter(m => m.k !== k) }
-      if (d.qte || d.taille) { let m = M.find(x => x.k === k); if (!m) { m = { k }; M.push(m); t.closest('label').querySelector('[data-mat]').checked = true } if (d.qte) m.n = +t.value || 1; else m.taille = t.value }
+      if (!(d.mat || d.qte || d.taille || d.variante || d.ref || d.vig || d.trav || d.pet || d.pqte)) { garder(); return }
+      if (d.pet || d.pqte) { const k = d.pet || d.pqte, L = P.petit = P.petit || []; let m = L.find(x => x.k === k);
+        if (d.pet && !t.checked) P.petit = L.filter(x => x.k !== k); else { if (!m) { m = { k }; L.push(m); t.closest('label').querySelector('[data-pet]').checked = true } m.n = +t.closest('label').querySelector('[data-pqte]').value || 1 } }
+      const k = d.mat || d.qte || d.taille || d.variante || d.ref, M = P.materiel = P.materiel || [];
+      const lire1 = lab => ({ n: +(lab.querySelector('[data-qte]') || {}).value || 1, taille: (lab.querySelector('[data-taille]') || {}).value, variante: (lab.querySelector('[data-variante]') || {}).value })
+      if (d.mat) { if (t.checked) M.push(Object.assign({ k }, lire1(t.closest('label')))); else P.materiel = M.filter(m => m.k !== k) }
+      if (d.qte || d.taille || d.variante || d.ref) { let m = M.find(x => x.k === k); if (!m) { m = Object.assign({ k }, lire1(t.closest('label'))); M.push(m); t.closest('label').querySelector('[data-mat]').checked = true }
+        if (d.qte) m.n = +t.value || 1; if (d.taille) { m.taille = t.value; delete m.ref } if (d.variante) { m.variante = t.value; delete m.ref } if (d.ref) m.ref = t.value.trim() }
       if (d.vig) P.vigil = t.checked ? [...new Set([...(P.vigil || []), d.vig])] : (P.vigil || []).filter(x => x !== d.vig);
       if (d.trav) P.travaux = t.checked ? [...new Set([...(P.travaux || []), d.trav])] : (P.travaux || []).filter(x => x !== d.trav);
       garder(); panneau(el, r, genre, suivi, ctx);
@@ -308,23 +318,15 @@
     return out;
   }
 
-  /* Visuels du matériel : l'écran est un dessin de l'appli (visuels/ecran.png) ; support VESA, box et « sans fil à éviter »
-     sont repris du modèle de Seb et lus dans SharePoint (config.js visuelsCR), jamais copiés dans le dépôt public. */
-  const FICHIERS_VISUELS = { vesa: 'vesa.png', leap: 'box-leap.png', thomson: 'box-thomson.png', sansfil: 'sans-fil.png' };
+  /* Visuels du matériel : dessins de l'appli (dossier visuels/, fabriqués par outils-visuels.py), même style, couleurs ardoise. */
+  const NOMS_VISUELS = ['ecran', 'vesa-articule', 'vesa-fixe', 'box', 'brassage', 'prise', 'splitter', 'parametrage', 'sans-fil'];
   const VIS = {};
-  const versImage = async u8 => { const b = new Blob([u8]); const im = await createImageBitmap(b); return { data: u8, w: im.width, h: im.height, type: 'png', url: URL.createObjectURL(b) } };
+  const versImage = async u8 => { const b = new Blob([u8], { type: 'image/png' }); const im = await createImageBitmap(b); return { data: u8, w: im.width, h: im.height, type: 'png', url: URL.createObjectURL(b) } };
   async function unVisuel(k) {
-    if (k in VIS) return VIS[k];
-    VIS[k] = (async () => {
-      try {
-        if (k === 'ecran') return await versImage(new Uint8Array(await (await fetch('visuels/ecran.png')).arrayBuffer()));
-        if (VPSDATA.demo || !FICHIERS_VISUELS[k]) return null;
-        return await versImage(await VPSDATA.modele(((window.VPSCONFIG || {}).visuelsCR || '') + FICHIERS_VISUELS[k]));
-      } catch (e) { console.warn('Visuel indisponible', k, e); return null }
-    })();
+    if (!(k in VIS)) VIS[k] = (async () => { try { return await versImage(new Uint8Array(await (await fetch('visuels/' + k + '.png')).arrayBuffer())) } catch (e) { console.warn('Visuel indisponible', k, e); return null } })();
     return VIS[k];
   }
-  async function chargerVisuels() { const o = {}; for (const k of ['ecran', ...Object.keys(FICHIERS_VISUELS)]) { const v = await unVisuel(k); if (v) o[k] = v } return o }
+  async function chargerVisuels() { const o = {}; for (const k of NOMS_VISUELS) { const v = await unVisuel(k); if (v) o[k] = v } return o }
   function afficherVisuels(el) { el.querySelectorAll('img[data-vis]').forEach(async i => { const v = await unVisuel(i.dataset.vis); if (v) i.src = v.url; else i.classList.add('absent') }) }
   let LOGO = null;
   async function logoVPS() { if (!LOGO) try { LOGO = await versImage(new Uint8Array(await (await fetch('logo-clair.png')).arrayBuffer())) } catch (_) { } return LOGO }
