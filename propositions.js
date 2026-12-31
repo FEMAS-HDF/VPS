@@ -71,7 +71,8 @@
       prestataire: r.pr || '', devis: '', equipements: '',
       ht: r.dv !== '' && r.dv != null ? (Math.round(r.dv / 1.2 * 100) / 100).toFixed(2) : '', ttc: r.dv !== '' && r.dv != null ? String(r.dv) : '',
       delai: 'Installation à programmer avec le prestataire après accord du financement FIR.',
-      appareils: ne ? ne + ' écran' + (ne > 1 ? 's' : '') + (L.length > 1 ? ' en multisite' : '') : '', referent: 'PREVOST Sébastien'
+      appareils: ne ? ne + ' écran' + (ne > 1 ? 's' : '') + (L.length > 1 ? ' en multisite' : '') : '', referent: 'PREVOST Sébastien',
+      materiel: []   // matériel du DEVIS validé (pas la recommandation du compte rendu) : [{k, taille|variante, n, ref}]
     };
   };
 
@@ -147,9 +148,17 @@
   // Colonne « Ajouter au compte rendu » (cases à cocher, comme dans Facilitation)
   const imgMat = (c, m) => c.k === 'vesa' ? 'vesa-' + ((m && m.variante) === 'fixe' ? 'fixe' : 'articule') : c.img;
   const refMat = (c, m) => (m && m.ref) || c.ref || (c.refs && c.refs[(m && (m.taille || m.variante)) || (c.tailles ? '43' : c.variantes ? c.variantes[0] : '')]) || '';
+  // Matériel du devis (certificat) : une option par type, taille d'écran et type de support
+  const OPTIONS_DEVIS = () => { const C = window.CRWORD; if (!C) return []; const o = [];
+    C.CATALOGUE.forEach(c => { if (c.tailles) c.tailles.forEach(t => o.push({ cle: c.k + t, k: c.k, taille: t, t: 'Écran ' + t + '"', u: c.u }));
+      else if (c.variantes) c.variantes.forEach(v => o.push({ cle: c.k + v, k: c.k, variante: v, t: 'Support ' + v, u: c.u }));
+      else o.push({ cle: c.k, k: c.k, t: c.t, u: c.u }) }); return o };
+  const cleCert = m => m.k + (m.taille || m.variante || '');
+  const materielDevis = P => { const C = window.CRWORD; if (!C) return [];
+    return (P.materiel || []).map(m => { const c = C.CATALOGUE.find(x => x.k === m.k) || {}; return Object.assign({}, c, m, { ref: m.ref != null ? m.ref : (c.ref || (c.refs && c.refs[m.taille || m.variante]) || '') }) }) };
   // Certificat : même charte que le compte rendu ; le matériel vient de l'équipement des salles du compte rendu
   const feuilleCert = P => {
-    const C = window.CRWORD || {}, M = C.totaux && (P.locaux || []).some(l => l.equip) ? C.totaux(P) : [];
+    const C = window.CRWORD || {}, M = materielDevis(P);
     const carte = (role, k1, ph1, k2, ph2, pre2) => '<div class="c2 ct"><span class="mi">' + role + '</span>' + E(k1, P[k1], 'nm', ph1) + '<div class="tl"><span>' + pre2 + '</span>' + E(k2, P[k2], 'in', ph2) + '</div></div>';
     return '<div class="feuille cert v27">' +
       '<div class="v-tete"><img src="logo-clair.png" alt="VidéoPrev Santé"><span>CERTIFICAT DE CONFORMITÉ</span></div>' +
@@ -165,7 +174,10 @@
       '<p class="lig"><span class="mi">Localisation prévue</span></p>' + E('localisation', P.localisation, 'bloc', 'Sites et nombre d’écrans') +
       '<div class="c2 fir"><b class="bl">Financement FIR</b> ' + E('fir', P.fir, 'in w', '—') + '</div>' +
       '<div class="v-t">Détails techniques du devis</div>' +
-      (M.length ? '<div class="v-mat q4">' + M.map(m => '<div class="c2 mat">' + vignetteVisuel(imgMat(m, m)) + '<b>' + (m.u === 'h' ? '≈ ' + m.n + ' h ' : '× ' + m.n + ' ') + esc(m.t + (m.taille ? ' ' + m.taille + '"' : '') + (m.variante ? ' ' + m.variante : '')) + '</b><span class="rf2">' + esc(m.ref || 'Référence à préciser') + '</span></div>').join('') + '</div><p class="nb">Matériel repris de l’équipement des salles (onglet Compte rendu).</p>' : '<p class="nb">Le matériel s’affichera ici dès que l’équipement des salles est renseigné dans l’onglet Compte rendu.</p>') +
+      '<div class="reg"><span class="reg-t">Matériel du devis validé</span>' + OPTIONS_DEVIS().map(x => { const m = (P.materiel || []).find(y => cleCert(y) === x.cle);
+        return puce('cmat', x.cle, x.t, !!m, x.t, m ? qte('cqte', x.cle, m.n, x.u === 'h' ? 'h' : '') : '') }).join('') + '</div>' +
+      (M.length ? '<div class="v-mat q4">' + M.map(m => '<div class="c2 mat">' + vignetteVisuel(imgMat(m, m)) + '<b>' + (m.u === 'h' ? '≈ ' + m.n + ' h ' : '× ' + m.n + ' ') + esc(m.t + (m.taille ? ' ' + m.taille + '"' : '') + (m.variante ? ' ' + m.variante : '')) + '</b>' +
+        '<textarea class="rf" rows="2" data-cref="' + cleCert(m) + '" placeholder="Désignation du devis">' + esc(m.ref || '') + '</textarea></div>').join('') + '</div>' : '<p class="nb">Coche le matériel figurant sur le devis validé.</p>') +
       '<p class="lig"><span class="mi">Équipements et services fournis</span></p>' + E('equipements', P.equipements, 'bloc', 'Installation, fixation, câblage, paramétrage…') +
       '<p class="lig"><span class="mi">Délai estimé</span> ' + E('delai', P.delai, 'in w', '—') + '</p>' +
       '<div class="v-t">Validation de la conformité technique</div>' +
@@ -203,7 +215,6 @@
       st = ETAT[cle] = Object.assign(st || {}, { P: genre === 'cr' ? proposerCR(r) : proposerCert(r), source: 'fiche' });
       chargerProposition(r, genre).then(p => { if (p && ETAT[cle].source === 'fiche') { ETAT[cle].P = Object.assign(ETAT[cle].P, p); ETAT[cle].source = 'claude'; if (el.isConnected) panneau(el, r, genre, suivi, ctx) } });
     }
-    if (genre === 'cert') { const cr = ETAT[r.i + '|cr']; st.P.locaux = (cr && cr.P && cr.P.locaux) || proposerCR(r).locaux; st.P.refs = (cr && cr.P && cr.P.refs) || {}; st.P.materiel = ((cr && cr.P && cr.P.materiel) || []).filter(m => m.k === 'param' || m.k === 'splitter') }
     el.innerHTML = '<div class="dstat' + (env ? ' env' : '') + '"><div><b>' + titre + '</b><span>' +
       (st.source === 'claude' ? 'proposition rédigée à partir de tes notes et du compte rendu Upmeet' : ex ? 'nouvelle version (« ' + esc(ex.n) + ' » est déjà dans le dossier) · pré-rempli depuis la fiche' : ctx.charge || VPSDATA.demo ? 'pas encore dans le dossier · pré-rempli depuis la fiche' : 'lecture du dossier…') +
       (env ? ' · envoi noté le ' + frC(env) : '') + '</span></div>' +
@@ -244,9 +255,12 @@
       } catch (err) { ok.textContent = 'Échec : ' + (err.message || err) }
       b.disabled = false;
     };
-    if (genre !== 'cr') return;
     el.onchange = ev => {
       const t = ev.target, P = ETAT[cle].P, d = t.dataset;
+      if (d.cmat || d.cqte || d.cref) { const L = P.materiel = P.materiel || [], k = d.cmat || d.cqte || d.cref, opt = OPTIONS_DEVIS().find(x => x.cle === k); let m = L.find(y => cleCert(y) === k);
+        if (d.cmat && !t.checked) P.materiel = L.filter(y => cleCert(y) !== k);
+        else { if (!m && opt) { m = { k: opt.k, n: 1 }; if (opt.taille) m.taille = opt.taille; if (opt.variante) m.variante = opt.variante; L.push(m) } if (m && d.cqte) m.n = +t.value || 1; if (m && d.cref) m.ref = t.value.trim() }
+        garder(); panneau(el, r, genre, suivi, ctx); return }
       if (d.eq || d.eqv || d.refk) { if (d.refk) { P.refs = P.refs || {}; P.refs[d.refk] = t.value.trim() } garder(); panneau(el, r, genre, suivi, ctx); return }
       if (!(d.mat || d.qte || d.taille || d.variante || d.ref || d.vig || d.trav || d.pet || d.pqte)) { garder(); return }
       if (d.pet || d.pqte) { const k = d.pet || d.pqte, L = P.petit = P.petit || []; let m = L.find(x => x.k === k);
@@ -260,6 +274,7 @@
       if (d.trav) P.travaux = t.checked ? [...new Set([...(P.travaux || []), d.trav])] : (P.travaux || []).filter(x => x !== d.trav);
       garder(); panneau(el, r, genre, suivi, ctx);
     };
+    if (genre !== 'cr') return;
     el.onclick = ev => {
       if (ev.target.closest('.pr-x')) { ev.target.closest('.salle').remove(); garder() }
       if (ev.target.closest('.pr-plus')) { el.querySelector('.salles').insertAdjacentHTML('beforeend', ligne({ local: 'Salle ' + (el.querySelectorAll('.salle').length + 1), equip: CRWORD.EQUIP_DEFAUT(), statut: 'À installer', obs: '', photos: [] })); garder(); panneau(el, r, genre, suivi, ctx) }

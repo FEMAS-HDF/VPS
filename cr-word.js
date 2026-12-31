@@ -257,7 +257,7 @@
 
   /* ---------- Certificat de conformité, même charte que le compte rendu ----------
      o : date, contact, tel, commune, structure, finess, type, localisation, affichage, fir, prestataire, devis, equipements,
-         ht, ttc, delai, appareils, referent, locaux (facultatif : équipement des salles du compte rendu → cartes matériel) */
+         ht, ttc, delai, appareils, referent, materiel [{k, taille|variante, n, ref}] = matériel du DEVIS validé (pas la recommandation) */
   function fabriquerCert(o, visuels = {}, logo) {
     ID = 1;
     const medias = [], rel = []; let nR = 1;
@@ -285,7 +285,8 @@
     if (sites.length) corps += P(petit('Localisation prévue'), { b: 40, a: 30 }) + puces(sites);
     if (o.fir) corps += rangee([encart(P(R('Financement FIR  ', { b: true, z: 19, c: BLEU }) + R(o.fir, { z: 19 }), { a: 0 }), 17.4, 0.9 + lignesDe(o.fir, 95) * 0.45, { fill: BLEU_CLAIR, auto: true })], { b: 80 });
     corps += titre('Détails techniques du devis');
-    const M = (o.locaux || []).some(l => l.equip) ? totaux(o) : [];
+    // matériel du devis validé (o.materiel), indépendant de la recommandation du compte rendu
+    const M = (o.materiel || []).map(m => { const c = CATALOGUE.find(x => x.k === m.k) || {}; return Object.assign({}, c, m, { ref: m.ref != null && m.ref !== '' ? m.ref : (c.ref || (c.refs && c.refs[m.taille || m.variante]) || '') }) }).filter(m => m.t);
     if (M.length) {
       const imgDe = m => m.k === 'vesa' ? 'vesa-' + (m.variante === 'fixe' ? 'fixe' : 'articule') : m.img;
       const carteM = (m, h) => { const im = imgDe(m) && visuels[imgDe(m)], [w, hh] = im ? dims(im, 3.4, 1.7) : [0, 0];
