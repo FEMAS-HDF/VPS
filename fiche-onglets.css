@@ -240,11 +240,14 @@ dialog.phd{width:min(760px,94vw)}
 .v27 .suivi-c div{display:grid;grid-template-columns:1fr 110px;gap:10px;background:#F4F6F9;border-radius:999px;padding:6px 14px;margin-bottom:5px;font-size:12.5px}
 .v27 .suivi-c div.on{background:#EDF0F4;font-weight:700}
 @media (max-width:700px){.v27 .v-mat.q4{grid-template-columns:1fr 1fr}.v27 .v-r2.deux{grid-template-columns:1fr}}
-/* Ajout de photos : depuis le téléphone (appareil photo ou galerie, dépôt dans SharePoint) ou depuis le dossier */
-.v27 .salle .ph-aj{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
-.v27 .salle .ph-tel{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;background:#2F3B4C;color:#fff;font:600 12.5px "Source Sans 3",sans-serif;cursor:pointer}
-.v27 .salle .ph-tel:active{opacity:.8}
-.v27 .salle .ph-aj .ph-plus{min-height:44px}
+/* Ajout de photos : un seul bouton 📷, puis au choix appareil photo / galerie (dépôt dans SharePoint) ou photos du dossier */
+.v27 .salle .ph-aj{position:relative;justify-self:start;align-self:start}
+.v27 .salle .ph-aj summary{list-style:none;display:flex;align-items:center;justify-content:center;width:52px;height:44px;border:1px dashed #9AA5B1;border-radius:8px;font-size:20px;cursor:pointer;user-select:none}
+.v27 .salle .ph-aj summary::-webkit-details-marker{display:none}
+.v27 .salle .ph-aj[open] summary{border-style:solid;background:#EDF0F4}
+.v27 .salle .ph-menu{position:absolute;z-index:5;top:50px;left:0;display:flex;flex-direction:column;min-width:220px;padding:6px;border-radius:10px;background:#fff;box-shadow:0 6px 24px rgba(31,41,51,.18)}
+.v27 .salle .ph-menu>*{display:flex;align-items:center;min-height:44px;padding:0 12px;border:0;border-radius:8px;background:none;font:500 13px "Source Sans 3",sans-serif;color:#1F2933;text-align:left;cursor:pointer;width:auto;height:auto}
+.v27 .salle .ph-menu>*:hover{background:#EDF0F4}
 .feuille .vg.envoi::after,.feuille .vg.attente::after,.feuille .vg.demo::after{position:absolute;left:0;right:0;bottom:0;padding:3px 6px;font:600 10.5px "Source Sans 3",sans-serif;color:#fff;background:rgba(47,59,76,.82)}
 .feuille .vg.envoi::after{content:"Envoi vers SharePoint…"}
 .feuille .vg.attente::after{content:"En attente de réseau"}

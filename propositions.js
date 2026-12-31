@@ -91,7 +91,7 @@
       '<label class="eq"><input type="checkbox" data-eq="ecran"' + (e.ecran ? ' checked' : '') + '>Écran <select data-eqv="taille"' + (e.ecran ? '' : ' disabled') + '>' + (C ? C.CATALOGUE[0].tailles : ['43']).map(t => '<option' + ((e.taille || '43') === t ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>"</label>' +
       '<label class="eq">Support <select data-eqv="support">' + [['', 'aucun'], ['articulé', 'articulé'], ['fixe', 'fixe']].map(([v, t]) => '<option value="' + v + '"' + ((e.support || '') === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>' +
       ch('box', 'Box') + ch('pc', 'Prise secteur') + ch('rj45', 'Prise RJ45') + '</div>' +
-    '<div class="ph n' + Math.min(3, (x.photos || []).length) + '">' + (x.photos || []).map(vignette).join('') + '<span class="ph-aj"><label class="ph-tel" title="Prendre une photo ou la choisir dans la galerie : elle est déposée dans le dossier SharePoint de la structure">📷 Téléphone<input type="file" accept="image/*" multiple data-tel hidden></label><button type="button" class="ph-plus" title="Ajouter des photos déjà dans le dossier">Du dossier</button></span></div>' +
+    '<div class="ph n' + Math.min(3, (x.photos || []).length) + '">' + (x.photos || []).map(vignette).join('') + '<details class="ph-aj"><summary title="Ajouter des photos">📷</summary><div class="ph-menu"><label class="ph-tel">Appareil photo ou galerie<input type="file" accept="image/*" multiple data-tel hidden></label><button type="button" class="ph-plus">Photos du dossier</button></div></details></div>' +
     '<div class="s-obs"><span class="mi">Observations</span>' + E('obs', x.obs, 'in w', 'à compléter') + '</div></div>';
   };
 
@@ -257,7 +257,7 @@
     };
     el.onchange = ev => {
       const t = ev.target, P = ETAT[cle].P, d = t.dataset;
-      if ('tel' in d) { const f = [...t.files]; t.value = ''; if (f.length) depuisTelephone(r, t.closest('.salle'), f, () => { garder(); panneau(el, r, genre, suivi, ctx) }); return }
+      if ('tel' in d) { const f = [...t.files]; t.value = ''; t.closest('details').open = false; if (f.length) depuisTelephone(r, t.closest('.salle'), f, () => { garder(); panneau(el, r, genre, suivi, ctx) }); return }
       if (d.cmat || d.cqte || d.cref) { const L = P.materiel = P.materiel || [], k = d.cmat || d.cqte || d.cref, opt = OPTIONS_DEVIS().find(x => x.cle === k); let m = L.find(y => cleCert(y) === k);
         if (d.cmat && !t.checked) P.materiel = L.filter(y => cleCert(y) !== k);
         else { if (!m && opt) { m = { k: opt.k, n: 1 }; if (opt.taille) m.taille = opt.taille; if (opt.variante) m.variante = opt.variante; L.push(m) } if (m && d.cqte) m.n = +t.value || 1; if (m && d.cref) m.ref = t.value.trim() }
@@ -280,7 +280,7 @@
       if (ev.target.closest('.pr-x')) { ev.target.closest('.salle').remove(); garder() }
       if (ev.target.closest('.pr-plus')) { el.querySelector('.salles').insertAdjacentHTML('beforeend', ligne({ local: 'Salle ' + (el.querySelectorAll('.salle').length + 1), equip: CRWORD.EQUIP_DEFAUT(), statut: 'À installer', obs: '', photos: [] })); garder(); panneau(el, r, genre, suivi, ctx) }
       if (ev.target.closest('.vg-x')) { ev.target.closest('.vg').remove(); garder(); panneau(el, r, genre, suivi, ctx) }
-      const p = ev.target.closest('.ph-plus');
+      const p = ev.target.closest('.ph-plus'); if (p) p.closest('details').open = false;
       if (p) choisirPhotos(r, p.closest('.salle'), () => { garder(); panneau(el, r, genre, suivi, ctx) });
     };
     afficherVignettes(el, r);
