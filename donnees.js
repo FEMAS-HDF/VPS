@@ -181,7 +181,7 @@
       await app.loginRedirect({ scopes: C.scopes, prompt: 'select_account', domainHint: 'femas-hdf.fr' }); return null;
     }
     sessionStorage.removeItem('vps-relogin');
-    S.app = app; S.compte = compte;
+    S.app = app; S.compte = compte; setTimeout(() => compterPhotos().then(n => n && viderPhotos()), 3000);
     const jeton = await jetonFrais();
     if (!jeton) return null;
     let url = 'https://graph.microsoft.com/v1.0/sites/' + C.siteId + '/lists/' + C.listId + '/items?expand=fields&$top=999';
@@ -279,6 +279,43 @@
     return p;
   }
 
+  /* ---------- photos déposées depuis le téléphone ---------- */
+  const nomDossier = n => String(n || 'Structure').replace(/["*:<>?\/\\|#%~&{}]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '') || 'Structure';
+  const cheminURL = c => c.split('/').map(encodeURIComponent).join('/');
+  function baseDossier(url, nom) {
+    if (url) return 'https://graph.microsoft.com/v1.0/shares/u!' + btoa(unescape(encodeURIComponent(url))).replace(/=+$/, '').replace(/\//g, '_').replace(/\+/g, '-') + '/driveItem';
+    return 'https://graph.microsoft.com/v1.0/sites/' + C.siteId + '/drive/root:/' + cheminURL(API.dossierParDefaut(nom)) + ':';
+  }
+  async function envoyerPhoto(x) {
+    let cible;
+    if (x.url) { const d = await appel(baseDossier(x.url) + '?$select=id,parentReference'); cible = 'https://graph.microsoft.com/v1.0/drives/' + d.parentReference.driveId + '/items/' + d.id + ':/' + cheminURL(x.sous + '/' + x.fichier) }
+    else cible = 'https://graph.microsoft.com/v1.0/sites/' + C.siteId + '/drive/root:/' + cheminURL(API.dossierParDefaut(x.nom) + '/' + x.sous + '/' + x.fichier);
+    const j = await appel(cible + ':/content?@microsoft.graph.conflictBehavior=rename', { method: 'PUT', body: x.blob, headers: { 'Content-Type': x.blob.type || 'image/jpeg' } });
+    return { n: j.name, id: j.id, drive: j.parentReference && j.parentReference.driveId };
+  }
+  // File d'attente des photos (IndexedDB : les photos survivent à la fermeture de la page)
+  let nbPhotosAttente = 0, minPhotos = null;
+  const base = () => new Promise((ok, ko) => { const q = indexedDB.open('vps-photos', 1); q.onupgradeneeded = () => q.result.createObjectStore('attente', { autoIncrement: true }); q.onsuccess = () => ok(q.result); q.onerror = () => ko(q.error) });
+  const magasin = async (mode, f) => { const db = await base(); return new Promise((ok, ko) => { const t = db.transaction('attente', mode), st = t.objectStore('attente'), r = f(st); t.oncomplete = () => ok(r && r.result); t.onerror = () => ko(t.error) }) };
+  async function photoEnAttente(x) { await magasin('readwrite', st => st.add(x)); await compterPhotos() }
+  async function compterPhotos() { try { nbPhotosAttente = await magasin('readonly', st => st.count()) || 0 } catch (_) { nbPhotosAttente = 0 } dispatchEvent(new CustomEvent('vps-photos', { detail: { attente: nbPhotosAttente } })); return nbPhotosAttente }
+  function planifierPhotos() { clearTimeout(minPhotos); if (nbPhotosAttente) { etat(nbPhotosAttente + ' photo(s) en attente de réseau', true); minPhotos = setTimeout(viderPhotos, 30000) } }
+  let photosEnCours = false;
+  async function viderPhotos() {
+    if (photosEnCours || S.demo || !S.compte) return;
+    photosEnCours = true;
+    try {
+      const db = await base();
+      const tout = await new Promise((ok, ko) => { const L = [], q = db.transaction('attente').objectStore('attente').openCursor(); q.onsuccess = () => { const c = q.result; if (c) { L.push([c.key, c.value]); c.continue() } else ok(L) }; q.onerror = () => ko(q.error) });
+      for (const [k, x] of tout) {
+        try { const res = await envoyerPhoto(x); await magasin('readwrite', st => st.delete(k)); dispatchEvent(new CustomEvent('vps-photo-deposee', { detail: Object.assign({ avant: x.fichier }, res) })) }
+        catch (e) { if (e.passagere) break; console.warn('Photo non déposée', x.fichier, e) }
+      }
+      if (!(await compterPhotos())) etat('Photos déposées à ' + heure());
+    } catch (e) { console.warn(e) } finally { photosEnCours = false; planifierPhotos() }
+  }
+  addEventListener('online', () => viderPhotos());
+
   const API = window.VPSDATA = {
     versFiche, suivi, jour, insererSuivi,
     get demo() { return S.demo },
@@ -291,8 +328,8 @@
     },
     // Photos du dossier SharePoint d'une structure (dossier et sous-dossiers sur deux niveaux), LECTURE SEULE.
     // → [{ n, id, drive, sous, d }] ; le contenu se lit à la demande par image(drive, id).
-    async photos(url) {
-      const b64 = btoa(unescape(encodeURIComponent(url))).replace(/=+$/, '').replace(/\//g, '_').replace(/\+/g, '-');
+    // Sans lien de dossier sur la fiche : dossier « 02 - ACCOMPAGNEMENTS/X- <année>/<structure> » du site VPS (vide s'il n'existe pas).
+    async photos(url, nom) {
       const sel = '?$select=id,name,file,folder,lastModifiedDateTime,parentReference&$top=200';
       const out = [], img = f => f.file && /^image\/(jpeg|png|gif|webp|heic|heif)$/i.test(f.file.mimeType || '') || /\.(jpe?g|png|webp|heic)$/i.test(f.name);
       const tour = async (items, sous, niveau) => {
@@ -304,10 +341,22 @@
           }
         }
       };
-      const j = await appel('https://graph.microsoft.com/v1.0/shares/u!' + b64 + '/driveItem/children' + sel);
+      let j;
+      try { j = await appel(baseDossier(url, nom) + '/children' + sel) } catch (e) { if (!url && /not found|introuvable|404/i.test(e.message)) return out; throw e }
       await tour(j.value || [], '', 0);
       return out;
     },
+    // ÉCRITURE, toujours à ton geste : dépose une photo prise ou choisie sur le téléphone dans le dossier de la structure,
+    // sous-dossier « Photos visite <date> » (créé au besoin, comme le dossier de la structure s'il n'existe pas).
+    // Jamais d'écrasement (un nom déjà pris est renommé). Hors réseau : la photo attend dans le téléphone et part au retour du réseau.
+    // → { n (nom final), id, drive } ou { attente: true }
+    async deposerPhoto(url, nom, sous, fichier, blob) {
+      if (S.demo) return { n: fichier, demo: true };
+      try { return await envoyerPhoto({ url, nom, sous, fichier, blob }) }
+      catch (e) { if (!e.passagere) throw e; await photoEnAttente({ url, nom, sous, fichier, blob }); planifierPhotos(); return { n: fichier, attente: true } }
+    },
+    photosEnAttente: () => nbPhotosAttente,
+    dossierParDefaut: nom => '02 - ACCOMPAGNEMENTS/X- ' + new Date().getFullYear() + '/' + nomDossier(nom),
     // Texte d'un fichier du dossier d'une structure (ex. proposition-cr.json déposée par Claude), LECTURE SEULE ; '' s'il n'existe pas
     async lireTexte(url, nom) {
       const b64 = btoa(unescape(encodeURIComponent(url))).replace(/=+$/, '').replace(/\//g, '_').replace(/\+/g, '-');

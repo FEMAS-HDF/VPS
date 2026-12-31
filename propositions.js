@@ -80,7 +80,7 @@
   const E = (k, v, cls, ph) => { const t = /\bin\b/.test(cls || '') ? 'span' : 'div'; return '<' + t + ' class="ed ' + (cls || '') + '" contenteditable="true" spellcheck="true" data-k="' + k + '" data-ph="' + esc(ph || '…') + '">' + esc(v) + '</' + t + '>' };
   const champ = (k, v, lib, ph) => '<div class="cf">' + E(k, v, '', ph) + '<span>' + lib + '</span></div>';
   const barre = t => '<div class="bar">' + t + '</div>';
-  const vignette = n => '<span class="vg" data-ph="' + esc(n) + '" title="' + esc(n) + '"><img alt="" data-src="' + esc(n) + '"><button type="button" class="vg-x" title="Retirer">×</button></span>';
+  const vignette = n => '<span class="vg' + (ENVOI[n] ? ' ' + ENVOI[n] : '') + '" data-ph="' + esc(n) + '" title="' + esc(n) + '"><img alt="" data-src="' + esc(n) + '"><button type="button" class="vg-x" title="Retirer">×</button></span>';
   // Une salle : nom, installation prévue, statut, photos en grand (même mise en page que le Word), observations
   const ligne = x => {
     const e = x.equip || (window.CRWORD ? CRWORD.EQUIP_DEFAUT() : {}), C = window.CRWORD, ch = (f, t) => '<label class="eq"><input type="checkbox" data-eq="' + f + '"' + (e[f] ? ' checked' : '') + '>' + t + '</label>';
@@ -91,7 +91,7 @@
       '<label class="eq"><input type="checkbox" data-eq="ecran"' + (e.ecran ? ' checked' : '') + '>Écran <select data-eqv="taille"' + (e.ecran ? '' : ' disabled') + '>' + (C ? C.CATALOGUE[0].tailles : ['43']).map(t => '<option' + ((e.taille || '43') === t ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>"</label>' +
       '<label class="eq">Support <select data-eqv="support">' + [['', 'aucun'], ['articulé', 'articulé'], ['fixe', 'fixe']].map(([v, t]) => '<option value="' + v + '"' + ((e.support || '') === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>' +
       ch('box', 'Box') + ch('pc', 'Prise secteur') + ch('rj45', 'Prise RJ45') + '</div>' +
-    '<div class="ph n' + Math.min(3, (x.photos || []).length) + '">' + (x.photos || []).map(vignette).join('') + '<button type="button" class="ph-plus" title="Ajouter des photos du dossier">+ photos</button></div>' +
+    '<div class="ph n' + Math.min(3, (x.photos || []).length) + '">' + (x.photos || []).map(vignette).join('') + '<span class="ph-aj"><label class="ph-tel" title="Prendre une photo ou la choisir dans la galerie : elle est déposée dans le dossier SharePoint de la structure">📷 Téléphone<input type="file" accept="image/*" multiple data-tel hidden></label><button type="button" class="ph-plus" title="Ajouter des photos déjà dans le dossier">Du dossier</button></span></div>' +
     '<div class="s-obs"><span class="mi">Observations</span>' + E('obs', x.obs, 'in w', 'à compléter') + '</div></div>';
   };
 
@@ -257,6 +257,7 @@
     };
     el.onchange = ev => {
       const t = ev.target, P = ETAT[cle].P, d = t.dataset;
+      if ('tel' in d) { const f = [...t.files]; t.value = ''; if (f.length) depuisTelephone(r, t.closest('.salle'), f, () => { garder(); panneau(el, r, genre, suivi, ctx) }); return }
       if (d.cmat || d.cqte || d.cref) { const L = P.materiel = P.materiel || [], k = d.cmat || d.cqte || d.cref, opt = OPTIONS_DEVIS().find(x => x.cle === k); let m = L.find(y => cleCert(y) === k);
         if (d.cmat && !t.checked) P.materiel = L.filter(y => cleCert(y) !== k);
         else { if (!m && opt) { m = { k: opt.k, n: 1 }; if (opt.taille) m.taille = opt.taille; if (opt.variante) m.variante = opt.variante; L.push(m) } if (m && d.cqte) m.n = +t.value || 1; if (m && d.cref) m.ref = t.value.trim() }
@@ -288,7 +289,7 @@
   /* ---------- Photos du dossier (lecture seule) ---------- */
   async function listePhotos(r) {
     const c = PHOTOS[r.i] || (PHOTOS[r.i] = { liste: null, urls: {}, blobs: {} });
-    if (!c.liste) c.liste = VPSDATA.demo ? await demoPhotos(c) : await VPSDATA.photos(r.dos);
+    if (!c.liste) c.liste = VPSDATA.demo ? await demoPhotos(c) : await VPSDATA.photos(r.dos, r.t);
     return c;
   }
   // Démo : photos fictives de salles d'attente (dessinées), pour voir la mise en page
@@ -338,6 +339,38 @@
       try { await blobPhoto(r, i.dataset.src); i.src = PHOTOS[r.i].urls[i.dataset.src] } catch (_) { const v = i.closest('.vg'); if (v) v.classList.add('err') }
     });
   }
+  /* ---------- Photos prises ou choisies sur le téléphone : déposées dans le dossier SharePoint (à ton geste) ----------
+     Réduites à 2 500 px (JPEG), rangées dans « Photos visite <date> » ; hors réseau elles attendent dans le téléphone. */
+  const ENVOI = {};   // nom → 'envoi' | 'attente' | 'err' | 'demo' (absent = déposée)
+  const etatVg = (n, e) => { if (e) ENVOI[n] = e; else delete ENVOI[n]; document.querySelectorAll('.vg[data-ph="' + CSS.escape(n) + '"]').forEach(v => { v.classList.remove('envoi', 'attente', 'err', 'demo'); if (e) v.classList.add(e) }) };
+  addEventListener('vps-photo-deposee', e => etatVg(e.detail.avant, null));
+  async function pourDepot(f) {
+    const im = await createImageBitmap(f), k = Math.min(1, 2500 / Math.max(im.width, im.height));
+    const cv = document.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k);
+    cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+    let b = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', .85));
+    if (b.size > 3.8e6) b = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', .7));
+    return b;
+  }
+  async function depuisTelephone(r, salle, fichiers, fini) {
+    let c; try { c = await listePhotos(r) } catch (_) { c = PHOTOS[r.i] = PHOTOS[r.i] || { liste: [], urls: {}, blobs: {} }; c.liste = c.liste || [] }
+    const z = n => String(n).padStart(2, '0'), t = new Date(), jourT = t.getFullYear() + '-' + z(t.getMonth() + 1) + '-' + z(t.getDate());
+    const marque = jourT.replace(/-/g, '') + '-' + z(t.getHours()) + z(t.getMinutes()) + z(t.getSeconds());
+    const local = (salle.querySelector('[data-k=local]').innerText.trim() || 'Salle').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'Salle';
+    const sous = 'Photos visite ' + jourT, noms = [];
+    for (let k = 0; k < fichiers.length; k++) {
+      let b; try { b = await pourDepot(fichiers[k]) } catch (_) { alert('Photo illisible : ' + fichiers[k].name); continue }
+      const n = local + '_' + marque + '-' + (k + 1) + '.jpg';
+      c.blobs[n] = b; c.urls[n] = URL.createObjectURL(b); c.liste.unshift({ n, sous, d: jourT }); ENVOI[n] = 'envoi'; noms.push([n, b]);
+    }
+    salle.querySelector('.ph-aj').insertAdjacentHTML('beforebegin', noms.map(([n]) => vignette(n)).join(''));
+    fini();
+    for (const [n, b] of noms) {
+      VPSDATA.deposerPhoto(r.dos, r.t, sous, n, b)
+        .then(res => etatVg(n, res.demo ? 'demo' : res.attente ? 'attente' : null))
+        .catch(err => { etatVg(n, 'err'); console.warn('Photo non déposée', n, err) });
+    }
+  }
   async function choisirPhotos(r, td, fini) {
     let d = document.querySelector('dialog.phd');
     if (!d) d = document.body.appendChild(Object.assign(document.createElement('dialog'), { className: 'nv phd' }));
@@ -352,7 +385,7 @@
       g.querySelectorAll('img[data-src]').forEach(async i => { try { await blobPhoto(r, i.dataset.src); i.src = PHOTOS[r.i].urls[i.dataset.src] } catch (_) { } });
       d.querySelector('[data-ok]').onclick = () => {
         const add = [...g.querySelectorAll('input:checked:not(:disabled)')].map(x => x.value);
-        td.querySelector('.ph-plus').insertAdjacentHTML('beforebegin', add.map(vignette).join(''));
+        td.querySelector('.ph-aj').insertAdjacentHTML('beforebegin', add.map(vignette).join(''));
         d.close(); fini();
       };
     } catch (err) { d.querySelector('.phg').textContent = 'Dossier illisible : ' + (err.message || err) }

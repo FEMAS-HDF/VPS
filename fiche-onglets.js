@@ -34,10 +34,18 @@
       o.t + '<i class="st" data-st="' + o.k + '"></i></button></span>').join('') + '</div>' +
       L.map(o => '<div class="fop' + (o.k === 'suivi' ? ' deux' : '') + '" data-fp="' + o.k + '"' + (o.k === courant ? '' : ' hidden') + '></div>').join('');
     duo.replaceWith(zone);
+    // Comme Facilitation : onglets juste sous le nom de la structure ; frise des étapes, jalons, alertes et
+    // « Où en est-on » rangés en tête de l'onglet Suivi (plus d'informations figées qui prennent l'écran).
+    const tete = document.createElement('div'); tete.className = 'tete';
+    const sp = zone.querySelector('[data-fp="suivi"]'); sp.before(tete); sp.classList.remove('deux');
+    const corps = document.createElement('div'); corps.className = 'deux'; sp.appendChild(corps);
+    const avt = fiche.querySelector('.pan.blk.avt'), head = fiche.querySelector('.fhead');
+    [fiche.querySelector('.falertes'), head && head.querySelector('.railw'), head && head.querySelector('.jrow'), avt].forEach(x => x && tete.appendChild(x));
+    sp.prepend(tete); if (head) head.after(zone);
     for (const o of L) {
       const p = zone.querySelector('[data-fp="' + o.k + '"]');
       if (o.doc) continue;
-      for (const n of o.blocs) { const b = blocs.find(x => titre(x) === n); if (b) p.appendChild(b) }
+      for (const n of o.blocs) { const b = blocs.find(x => titre(x) === n); if (b) (o.k === 'suivi' ? p.querySelector('.deux') : p).appendChild(b) }
     }
     zone.addEventListener('click', e => {
       const b = e.target.closest('[data-fo]');

@@ -15,10 +15,14 @@
 .fong .st.env{background:color-mix(in srgb,var(--s4) 25%,transparent);color:var(--ink)}
 .fong .st.af{background:#ffc531;color:#1b1636}
 .fop{border:1px solid var(--line);border-radius:12px;background:var(--pan);padding:14px;min-height:260px}
-.fop.deux:not([hidden]){display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;align-items:start}
+.fop>.deux{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;align-items:start}
+/* En tête de l'onglet Suivi : alertes, frise des étapes, jalons, où en est-on */
+.fop>.tete{margin:-14px -14px 14px;padding:4px 14px 12px;border-bottom:1px solid var(--line)}
+.fop>.tete>.falertes{margin:8px 0}
+.fop>.tete>.pan.blk.avt{margin:10px 0 0}
 .fop>.pan.blk{margin:0}
-.fop:not(.deux)>.pan.blk{max-width:900px}
-@media (max-width:900px){.fop.deux:not([hidden]){grid-template-columns:1fr}.fong .ong .oga{margin-left:0}}
+.fop:not([data-fp=suivi])>.pan.blk{max-width:900px}
+@media (max-width:900px){.fop>.deux{grid-template-columns:1fr}.fong .ong .oga{margin-left:0}}
 
 /* Bandeau d'état du document */
 .dstat{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:14px;background:color-mix(in srgb,#ffc531 10%,var(--pan))}
@@ -236,3 +240,23 @@ dialog.phd{width:min(760px,94vw)}
 .v27 .suivi-c div{display:grid;grid-template-columns:1fr 110px;gap:10px;background:#F4F6F9;border-radius:999px;padding:6px 14px;margin-bottom:5px;font-size:12.5px}
 .v27 .suivi-c div.on{background:#EDF0F4;font-weight:700}
 @media (max-width:700px){.v27 .v-mat.q4{grid-template-columns:1fr 1fr}.v27 .v-r2.deux{grid-template-columns:1fr}}
+/* Ajout de photos : depuis le téléphone (appareil photo ou galerie, dépôt dans SharePoint) ou depuis le dossier */
+.v27 .salle .ph-aj{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+.v27 .salle .ph-tel{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;background:#2F3B4C;color:#fff;font:600 12.5px "Source Sans 3",sans-serif;cursor:pointer}
+.v27 .salle .ph-tel:active{opacity:.8}
+.v27 .salle .ph-aj .ph-plus{min-height:44px}
+.feuille .vg.envoi::after,.feuille .vg.attente::after,.feuille .vg.demo::after{position:absolute;left:0;right:0;bottom:0;padding:3px 6px;font:600 10.5px "Source Sans 3",sans-serif;color:#fff;background:rgba(47,59,76,.82)}
+.feuille .vg.envoi::after{content:"Envoi vers SharePoint…"}
+.feuille .vg.attente::after{content:"En attente de réseau"}
+.feuille .vg.demo::after{content:"Démo : non déposée"}
+.feuille .vg.err::after{content:"Non déposée";position:absolute;left:0;right:0;bottom:0;padding:3px 6px;font:600 10.5px "Source Sans 3",sans-serif;color:#fff;background:#8C3B32}
+@media (hover:none){.feuille .vg-x{display:block}}
+/* Téléphone : onglets sur une seule ligne qui défile au doigt (pas trois lignes empilées) */
+@media (max-width:700px){
+  .fong{margin-top:10px}
+  .fong .ong{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:0 8px;-webkit-overflow-scrolling:touch}
+  .fong .ong::-webkit-scrollbar{display:none}
+  .fong .ong span{flex:0 0 auto}
+  .fong .ong button{padding:0 13px;white-space:nowrap}
+  .fop>.tete{margin:-8px -8px 10px;padding:2px 8px 10px}
+}
