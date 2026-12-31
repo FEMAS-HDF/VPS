@@ -673,11 +673,11 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<link rel="stylesheet" href="entete.css?v=20261231094936">
-<link rel="stylesheet" href="carte.css?v=20261231094936">
-<link rel="stylesheet" href="colonnes.css?v=20261231094936">
-<link rel="stylesheet" href="responsive.css?v=20261231094936">
-<script>window.BUILD='20261231094936';
+<link rel="stylesheet" href="entete.css?v=20261231095558">
+<link rel="stylesheet" href="carte.css?v=20261231095558">
+<link rel="stylesheet" href="colonnes.css?v=20261231095558">
+<link rel="stylesheet" href="responsive.css?v=20261231095558">
+<script>window.BUILD='20261231095558';
 // Mises à jour : on vérifie au chargement, puis toutes les minutes et à chaque retour sur la fenêtre.
 // Nouvelle version : rechargement automatique, sauf si une saisie est en cours (un bandeau propose alors de recharger).
 (function(){let vu='';
@@ -691,13 +691,13 @@ tr.closed td{color:var(--mute)}
 })();
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261231094936"></script>
-<script src="donnees.js?v=20261231094936"></script>
-<script src="prestataires.js?v=20261231094936"></script>
-<script src="editorial.js?v=20261231094936"></script>
-<script src="alertes.js?v=20261231094936"></script>
-<script src="carte-fond.js?v=20261231094936"></script>
-<script src="colonnes.js?v=20261231094936"></script>
+<script src="config.js?v=20261231095558"></script>
+<script src="donnees.js?v=20261231095558"></script>
+<script src="prestataires.js?v=20261231095558"></script>
+<script src="editorial.js?v=20261231095558"></script>
+<script src="alertes.js?v=20261231095558"></script>
+<script src="carte-fond.js?v=20261231095558"></script>
+<script src="colonnes.js?v=20261231095558"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -1100,14 +1100,14 @@ function drawPins(){if(!G||!VB)return;const s=scale();if(!isFinite(s)||!s)return
  const inV=r=>PX(r)>=VB[0]&&PX(r)<=VB[0]+VB[2]&&PY(r)>=VB[1]&&PY(r)<=VB[1]+VB[3];const EL=GEO!=='fr'?v.filter(inV):[];const EV=EL.length&&EL.length<=14?EL:[];const ES=new Set(EV.map(r=>r.i));
  const top=v.filter(r=>r.i===SEL||r.i===HOV);const list=[...v.filter(r=>!top.includes(r)),...top];
  const IX=MM!=='ins'&&GEO!=='fr'&&CARTE.installations()?base('st').filter(r=>INST(r)&&PX(r)!=null&&!v.includes(r)):[];
- $('#gpin').innerHTML=CARTE.fond(s,GEO,SUIVIES())+lieuxSvg(s)+IX.map(r=>CARTE.marqueurInstall(r,PX(r),PY(r),s,r.i===SEL||r.i===HOV,(big||r.i===SEL||r.i===HOV)?r.t.split(/ [–-] /)[0]:'')).join('')+list.map(r=>{const ins=MM==='ins',hi=r.i===SEL||r.i===HOV;if(ins)return CARTE.marqueur(r,PX(r),PY(r),s,UC(r),hi,false,(big||hi)&&!ES.has(r.i)?r.t.split(/ [–-] /)[0]:'',!isT(r));const z=hi?1.5:1,late=!ins&&r.rs==='late',pc=ins?(r.p==='Inscription'?'var(--s2)':'var(--s4)'):col(r.s);
+ $('#gpin').innerHTML=CARTE.fond(s,GEO,SUIVIES())+lieuxSvg(s)+IX.map(r=>CARTE.marqueurInstall(r,PX(r),PY(r),s,r.i===SEL||r.i===HOV,(big||r.i===SEL||r.i===HOV)?r.t.split(/ [–-] /)[0]:'')).join('')+list.map(r=>{const ins=MM==='ins',hi=r.i===SEL||r.i===HOV;if(ins)return CARTE.marqueurInstall(r,PX(r),PY(r),s,hi,(big||hi)&&!ES.has(r.i)?r.t.split(/ [–-] /)[0]:'',isT(r)?UC(r):'var(--mute)',!isT(r));const z=hi?1.5:1,late=!ins&&r.rs==='late',pc=ins?(r.p==='Inscription'?'var(--s2)':'var(--s4)'):col(r.s);
   return CARTE.marqueur(r,PX(r),PY(r),s,pc,hi,late||(!ins&&ALERTES.autres(r).length>0),(big||hi)&&!ES.has(r.i)?r.t.split(/ [–-] /)[0]:'')}).join('')+edgeLabels(EV,s);
  light();
  const off=visMap().filter(r=>PX(r)==null).length;$('#mleg').textContent=(MM==='ins'?'Logo VPS = Terminé, coloré par usage réel (vert actif → orange → rouge → gris sans compte, logo pâli) · autres installations : bleu Financé, vert Inscription'+(()=>{const k=D.map(r=>r.uk).filter(Boolean).sort().pop();return k?' · contrôle du '+fr(k):''})():(GEO==='fr'?'France entière, affichée car « Hors Région » est sélectionné · Hauts-de-France en surbrillance':''))+(off&&MM==='ins'?' · '+off+' fiche'+(off>1?'s':'')+' hors carte':'');
  $('#mleg').classList.toggle('lg',GEO!=='fr');
  if(GEO!=='fr'){const vm=visMap(),hors=off?'<span class="lg-sep"></span><span class="lg-txt">'+off+' hors carte</span>':'';
   $('#mleg').innerHTML=MM==='ins'
-   ?CARTE.legende({pastilles:UL.map(u=>({c:u.c,l:u.k,n:vm.filter(r=>isT(r)&&UK(r)===u.k).length})).filter(x=>x.n).concat([{c:'var(--mute)',l:'installation en cours',creux:true,n:vm.filter(r=>!isT(r)).length}].filter(x=>x.n)),nbSansFiche:CARTE.sansFiche(SUIVIES()).length})+hors
+   ?CARTE.legende({pastilles:UL.map(u=>({c:u.c,l:u.k,carre:true,n:vm.filter(r=>isT(r)&&UK(r)===u.k).length})).filter(x=>x.n).concat([{c:'var(--mute)',l:'installation en cours',creux:true,carre:true,n:vm.filter(r=>!isT(r)).length}].filter(x=>x.n)),nbSansFiche:CARTE.sansFiche(SUIVIES()).length})+hors
    :CARTE.legende({pastilles:STEPS.concat(EXITS[0]).map(x=>({c:col(x.k),l:short(x.k)})),alerte:true,nbSansFiche:CARTE.sansFiche(SUIVIES()).length,installations:{n:base('st').filter(INST).length,on:CARTE.installations()}})+hors}}
 /* numéros FINESS déjà suivis dans VPS (pour ne pas redessiner ces structures dans le fond) */
 const SUIVIES=()=>new Set(D.map(r=>String(r.id||'').replace(/\s/g,'')).filter(Boolean));

@@ -9,8 +9,8 @@
 .pin.rond.creux .halo{opacity:.14}
 .pin.rond.creux .pt{filter:none}
 .pin.inst{cursor:pointer}
-.pin.inst .halo{fill:var(--neon);opacity:.22}
-.pin.inst .pt{fill:var(--neon);stroke:color-mix(in srgb,var(--neon) 50%,#000);stroke-width:.8;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.35))}
+.pin.inst .halo{fill:var(--c,var(--neon));opacity:.22}
+.pin.inst .pt{fill:var(--c,var(--neon));stroke:color-mix(in srgb,var(--c,var(--neon)) 50%,#000);stroke-width:.8;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.35))}
 .pin.inst.hi .pt,.pin.inst:hover .pt{stroke:var(--ink);stroke-width:1.4}
 .pin.inst text{font:400 13px "Source Sans 3",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--pan);stroke-width:3.5px;stroke-linejoin:round}
 .pin.rond .al{fill:var(--red);stroke:#fff;stroke-width:.9}
@@ -68,3 +68,8 @@ svg.drag .eli{pointer-events:none}
 
 /* La légende ne couvre jamais la carte : la zone dessinée s'arrête au-dessus d'elle (--mleg-h mesuré en JS) */
 .mapbox>svg{height:calc(100% - var(--mleg-h,0px))!important}
+
+/* carré creux = installation pas encore Terminé (vue Installations) */
+.pin.inst.creux .halo{opacity:0}
+.pin.inst.creux .pt{fill:var(--pan);stroke:var(--c,var(--mute));stroke-width:2}
+.mleg i.lg-carre{border-radius:2px}

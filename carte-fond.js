@@ -56,16 +56,18 @@
     },
 
     // marqueur carré d'une installation VPS, sans distinction du niveau d'usage (option de la carte principale)
-    marqueurInstall(r, x, y, s, hi, etiquette) {
+    // couleur : par défaut vert néon (option de la carte principale) ; vue Installations : couleur d'usage.
+    // creux : installation pas encore Terminé (carré vide).
+    marqueurInstall(r, x, y, s, hi, etiquette, couleur, creux) {
       const z = hi ? 1.35 : 1;
-      return '<g class="pin inst' + (hi ? ' hi' : '') + '" data-i="' + r.i + '" transform="translate(' + x + ' ' + y + ') scale(' + (s * z).toFixed(3) + ')">' +
+      return '<g class="pin inst' + (hi ? ' hi' : '') + (creux ? ' creux' : '') + '" data-i="' + r.i + '"' + (couleur ? ' style="--c:' + couleur + '"' : '') + ' transform="translate(' + x + ' ' + y + ') scale(' + (s * z).toFixed(3) + ')">' +
         '<rect class="halo" x="-7.5" y="-7.5" width="15" height="15" rx="4"/><rect class="pt" x="-4.3" y="-4.3" width="8.6" height="8.6" rx="2"/>' +
         (etiquette ? '<text x="8" y="4.5">' + esc(etiquette) + '</text>' : '') + '</g>';
     },
 
-    // légende. o = { pastilles: [{c, l, n?, creux?}], alerte, nbSansFiche, installations: {n, on} (option de la carte principale) }
+    // légende. o = { pastilles: [{c, l, n?, creux?, carre?}], alerte, nbSansFiche, installations: {n, on} (option de la carte principale) }
     legende(o) {
-      const p = x => '<span><i class="' + (x.creux ? 'lg-creux' : '') + '" style="' + (x.creux ? 'border-color:' : 'background:') + x.c + '"></i>' + esc(x.l) + (x.n != null ? ' <b>' + x.n + '</b>' : '') + '</span>';
+      const p = x => '<span><i class="' + (x.creux ? 'lg-creux' : '') + (x.carre ? ' lg-carre' : '') + '" style="' + (x.creux ? 'border-color:' : 'background:') + x.c + '"></i>' + esc(x.l) + (x.n != null ? ' <b>' + x.n + '</b>' : '') + '</span>';
       return '<span class="lg-et">' + o.pastilles.map(p).join('') + '</span>' +
         (o.alerte ? '<span class="lg-sep"></span><span><i class="lg-al"></i>alerte</span>' : '') +
         (o.installations ? '<span class="lg-sep"></span><label class="lg-opt" title="Afficher toutes les structures équipées de VPS (Terminé ou installation datée), quel que soit leur usage"><input type="checkbox" id="lginst"' + (o.installations.on ? ' checked' : '') + '><i class="lg-inst"></i>' + o.installations.n + ' installations VPS</label>' : '') +
