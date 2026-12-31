@@ -1,7 +1,7 @@
 /* Compte rendu de visite VPS — modèle 2027 « épuré » (décidé avec Seb le 31/12/26).
    Charte : logo VidéoPrev Santé, bleu du logo #184192, vert du logo en touche seulement, encarts arrondis sur fond léger,
    libellé « PROJET AFFICHAGE DYNAMIQUE », frise des étapes, cartes matériel avec visuels (écran, support VESA, box).
-   Fabriqué dans la page, sans bibliothèque. Les encarts arrondis sont des formes Word (wps:wsp roundRect) en ligne.
+   Fabriqué dans la page, sans bibliothèque. Les encarts sont des cellules de tableau (pas de zones de texte, mal affichées par Word en ligne et les téléphones).
    Les rubriques vides ne s'impriment pas.
    window.CRWORD = { CATALOGUE, VIGILANCES, TRAVAUX, fabriquer(o, photos, visuels, logo) → Blob }
    visuels : { ecran, 'vesa-articule', 'vesa-fixe', box, brassage, prise, splitter, parametrage, 'sans-fil' } → { data, w, h, type } (dessins de l'appli, dossier visuels/, fabriqués par outils-visuels.py) */
@@ -89,28 +89,49 @@
   /* ---------- briques WordprocessingML ---------- */
   const X = t => String(t ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const R = (t, o = {}) => '<w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/>' + (o.b ? '<w:b/>' : '') + (o.caps ? '<w:caps/>' : '') +
-    (o.esp ? '<w:spacing w:val="' + o.esp + '"/>' : '') + '<w:color w:val="' + (o.c || ENCRE) + '"/><w:sz w:val="' + (o.z || 19) + '"/></w:rPr>' +
+    '<w:color w:val="' + (o.c || ENCRE) + '"/>' + (o.esp ? '<w:spacing w:val="' + o.esp + '"/>' : '') + '<w:sz w:val="' + (o.z || 19) + '"/>' + (o.fond ? '<w:shd w:val="clear" w:color="auto" w:fill="' + o.fond + '"/>' : '') + '</w:rPr>' +
     String(t ?? '').split('\n').map(l => '<w:t xml:space="preserve">' + X(l) + '</w:t>').join('<w:br/>') + '</w:r>';
-  const P = (x, o = {}) => '<w:p><w:pPr><w:spacing w:before="' + (o.b || 0) + '" w:after="' + (o.a ?? 60) + '" w:line="' + (o.l || 264) + '" w:lineRule="auto"/>' +
-    (o.ind ? '<w:ind w:left="' + o.ind + '" w:hanging="' + (o.hang || 0) + '"/>' : '') + (o.jc ? '<w:jc w:val="' + o.jc + '"/>' : '') + (o.keep ? '<w:keepNext/>' : '') + '</w:pPr>' + x + '</w:p>';
+  const P = (x, o = {}) => '<w:p><w:pPr>' + (o.keep ? '<w:keepNext/>' : '') + '<w:spacing w:before="' + (o.b || 0) + '" w:after="' + (o.a ?? 60) + '" w:line="' + (o.l || 264) + '" w:lineRule="auto"/>' +
+    (o.ind ? '<w:ind w:left="' + o.ind + '" w:hanging="' + (o.hang || 0) + '"/>' : '') + (o.jc ? '<w:jc w:val="' + o.jc + '"/>' : '') + '</w:pPr>' + x + '</w:p>';
   const cm = v => Math.round(v * 360000);
   let ID = 1;
   const image = (rid, wCm, hCm) => { const i = ID++; return '<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="' + cm(wCm) + '" cy="' + cm(hCm) + '"/><wp:docPr id="' + i + '" name="Image ' + i + '"/>' +
     '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="' + i + '" name="img' + i + '"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="' + rid + '"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>' +
     '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + cm(wCm) + '" cy="' + cm(hCm) + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>' };
-  // Encart arrondi (forme Word) en ligne, contenant des paragraphes
-  const encart = (contenu, wCm, hCm, o = {}) => {
-    const i = ID++;
-    const fill = o.fill ? '<a:solidFill><a:srgbClr val="' + o.fill + '"/></a:solidFill>' : '<a:noFill/>';
-    const ln = o.bord ? '<a:ln w="9525"><a:solidFill><a:srgbClr val="' + o.bord + '"/></a:solidFill></a:ln>' : '<a:ln><a:noFill/></a:ln>';
-    const m = cm(o.marge ?? 0.3);
-    return '<w:r><mc:AlternateContent><mc:Choice Requires="wps"><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="' + cm(wCm) + '" cy="' + cm(hCm) + '"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:docPr id="' + i + '" name="Encart ' + i + '"/><wp:cNvGraphicFramePr/>' +
-      '<a:graphic><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:wsp><wps:cNvSpPr/><wps:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + cm(wCm) + '" cy="' + cm(hCm) + '"/></a:xfrm>' +
-      '<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val ' + (o.rayon || 9000) + '"/></a:avLst></a:prstGeom>' + fill + ln + '</wps:spPr>' +
-      '<wps:txbx><w:txbxContent>' + (contenu || P('')) + '</w:txbxContent></wps:txbx><wps:bodyPr rot="0" vert="horz" wrap="square" lIns="' + m + '" tIns="' + cm(o.margeH ?? 0.22) + '" rIns="' + m + '" bIns="' + cm(o.margeH ?? 0.18) + '" anchor="' + (o.v || 't') + '" anchorCtr="0"><a:' + (o.auto ? 'spAutoFit' : 'noAutofit') + '/></wps:bodyPr></wps:wsp></a:graphicData></a:graphic></wp:inline></w:drawing></mc:Choice></mc:AlternateContent></w:r>';
-  };
+  /* Encarts : cellules de tableau (fond, bordure fine, marges), alignées en rangées par rangee().
+     Pas de zones de texte : leur contenu ne s'affiche pas partout (Word en ligne, téléphone, aperçus) ; un tableau s'affiche
+     et se modifie partout. Utilisé dans une phrase (pastille), un encart devient du texte surligné de sa couleur. */
+  const encart = (contenu, wCm, hCm, o = {}) => ({ encart: true, contenu: contenu || P(''), wCm, hCm, o,
+    toString() { // pastille en ligne : les segments de texte du contenu, sur fond coloré
+      const runs = (this.contenu.match(/<w:r>[\s\S]*?<\/w:r>/g) || []).join('');
+      return runs.replace(/<w:t xml:space="preserve">([^<]*)<\/w:t>/g, (m, t) => '<w:t xml:space="preserve">\u00a0' + t + '\u00a0</w:t>')
+        .replace(/<\/w:rPr>/g, this.o.fill ? '<w:shd w:val="clear" w:color="auto" w:fill="' + this.o.fill + '"/></w:rPr>' : '</w:rPr>');
+    } });
+  const tw = v => Math.round(v * 567);
+  const sep = (after, keep) => '<w:p><w:pPr>' + (keep ? '<w:keepNext/>' : '') + '<w:spacing w:before="0" w:after="' + after + '" w:line="20" w:lineRule="exact"/></w:pPr><w:r><w:rPr><w:sz w:val="2"/></w:rPr></w:r></w:p>';
   const espace = cmv => '<w:r><w:rPr><w:sz w:val="4"/></w:rPr><w:t xml:space="preserve">' + ' '.repeat(Math.max(1, Math.round(cmv * 6))) + '</w:t></w:r>';
-  const rangee = (encarts, o = {}) => P(encarts.join(espace(0.25)), { a: o.a ?? 140, b: o.b || 0, keep: o.keep });
+  const GAP = 0.25;
+  const rangee = (encarts, o = {}) => {
+    const E = encarts.map(e => typeof e === 'object' && e && e.encart ? e : encart(String(e || ''), 4, 0.6));
+    const h = Math.max(...E.map(e => e.hCm || 0.5));
+    const cols = []; E.forEach((e, k) => { if (k) cols.push(GAP); cols.push(e.wCm) });
+    const total = cols.reduce((a, b) => a + b, 0);
+    const bord = c => ['top', 'left', 'bottom', 'right'].map(t => c ? '<w:' + t + ' w:val="single" w:sz="4" w:space="0" w:color="' + c + '"/>' : '<w:' + t + ' w:val="nil"/>').join('');
+    const kp = x => o.keep ? x.replace(/<w:pPr>(?!<w:keepNext\/>)/g, '<w:pPr><w:keepNext/>') : x;
+    const cellules = E.map((e, k) => {
+      const q = e.o, mH = tw(q.margeH ?? 0.18), m = tw(q.marge ?? 0.3);
+      const tc = '<w:tc><w:tcPr><w:tcW w:w="' + tw(e.wCm) + '" w:type="dxa"/><w:tcBorders>' + bord(q.bord || (q.fill && q.fill !== 'FFFFFF' ? q.fill : '')) + '</w:tcBorders>' +
+        (q.fill ? '<w:shd w:val="clear" w:color="auto" w:fill="' + q.fill + '"/>' : '') +
+        '<w:tcMar><w:top w:w="' + mH + '" w:type="dxa"/><w:left w:w="' + m + '" w:type="dxa"/><w:bottom w:w="' + mH + '" w:type="dxa"/><w:right w:w="' + m + '" w:type="dxa"/></w:tcMar>' +
+        '<w:vAlign w:val="' + (q.v === 'ctr' ? 'center' : 'top') + '"/></w:tcPr>' + kp(e.contenu) + '</w:tc>';
+      const vide = '<w:tc><w:tcPr><w:tcW w:w="' + tw(GAP) + '" w:type="dxa"/><w:tcBorders>' + bord('') + '</w:tcBorders></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="100" w:lineRule="exact"/></w:pPr></w:p></w:tc>';
+      return (k ? vide : '') + tc;
+    }).join('');
+    return (o.b ? sep(o.b, false) : '') +
+      '<w:tbl><w:tblPr><w:tblW w:w="' + tw(total) + '" w:type="dxa"/><w:tblInd w:w="0" w:type="dxa"/><w:tblBorders>' + bord('') + '<w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders><w:tblLayout w:type="fixed"/>' +
+      '<w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar><w:tblLook w:val="0000"/></w:tblPr><w:tblGrid>' + cols.map(c => '<w:gridCol w:w="' + tw(c) + '"/>').join('') + '</w:tblGrid>' +
+      '<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="' + tw(h) + '" w:hRule="atLeast"/></w:trPr>' + cellules + '</w:tr></w:tbl>' + sep(o.a ?? 140, o.keep);
+  };
   // Hauteur estimée d'un texte (cm) : lignes × interligne
   const lignesDe = (t, cars) => String(t || '').split(/\r?\n/).reduce((a, l) => a + Math.max(1, Math.ceil(l.length / cars)), 0);
   const petit = (t, c) => R(t, { z: 14, c: c || GRIS_TXT, caps: true, esp: 10 });
@@ -311,7 +332,7 @@
     corps += P(R('Le représentant légal certifie que les informations fournies sont exactes et conformes aux exigences de l’ARS pour le forfait « Aide au fonctionnement : information des usagers ».', { z: 15, c: GRIS_TXT }), { a: 120 });
     corps += titre('Suivi et historique');
     const etapes = [['Validation du devis technique', dateFr(o.date), 'S. PREVOST'], ['Transmission à l’ARS', '', ''], ['Signature de la charte d’engagement', '', ''], ['Signature du CPOM', '', ''], ['Installation réalisée', '', '']];
-    corps += etapes.map((e, k) => rangee([encart(P(R(e[0], { b: k === 0, z: 18 }) + '<w:r><w:tab/></w:r>' + R(e[1] || '…', { z: 18, c: e[1] ? ENCRE : '9AA5B1' }) + '<w:r><w:tab/></w:r>' + R(e[2], { z: 16, c: GRIS_TXT }), { a: 0 }).replace('<w:pPr>', '<w:pPr><w:tabs><w:tab w:val="left" w:pos="5600"/><w:tab w:val="left" w:pos="7800"/></w:tabs>'), 17.4, 0.7, { fill: k === 0 ? BLEU_CLAIR : GRIS, v: 'ctr', rayon: 30000, margeH: 0.05 })], { a: 50 })).join('');
+    corps += etapes.map((e, k) => rangee([encart(P(R(e[0], { b: k === 0, z: 18 }) + '<w:r><w:tab/></w:r>' + R(e[1] || '…', { z: 18, c: e[1] ? ENCRE : '9AA5B1' }) + '<w:r><w:tab/></w:r>' + R(e[2], { z: 16, c: GRIS_TXT }), { a: 0 }).replace('<w:pPr>', '<w:pPr><w:tabs><w:tab w:val="left" w:pos="5600"/><w:tab w:val="left" w:pos="7800"/></w:tabs>'), 17.4, 0.62, { fill: k === 0 ? BLEU_CLAIR : GRIS, v: 'ctr', rayon: 30000, margeH: 0.04 })], { a: 40 })).join('');
     corps += P(R('Document à conserver dans les archives de la structure pour toute vérification ultérieure par l’ARS ou un autre organisme de contrôle.', { z: 14, c: '9AA5B1' }), { b: 120, a: 0 });
     return assembler(corps, rel, medias, logo, 'CERTIFICAT DE CONFORMITÉ');
   }
