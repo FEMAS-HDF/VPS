@@ -1,0 +1,7 @@
+/* Poignées des trois blocs réglables (module commun aux applis FEMAS, voir colonnes.js). */
+.col-poignee{position:absolute;top:0;bottom:0;width:12px;z-index:5;cursor:col-resize;touch-action:none}
+.col-poignee::after{content:"";position:absolute;left:5px;top:50%;width:2px;height:44px;margin-top:-22px;border-radius:2px;background:var(--line);opacity:0;transition:opacity .15s,background .15s}
+.col-poignee:hover::after,.col-poignee.glisse::after{opacity:1;background:color-mix(in srgb,var(--ink) 45%,var(--line))}
+.col-poignee[hidden]{display:none}
+body.col-glisse{cursor:col-resize;user-select:none}
+body.col-glisse iframe,body.col-glisse svg{pointer-events:none}

@@ -52,7 +52,8 @@ L'appli réserve la place de la barre de défilement (`html{scrollbar-gutter:sta
 - **Recherche** : champ « Rechercher » de 150 px, 36 px de haut, coins de 8 px, **sur la ligne des étapes, à droite**. Cette ligne ne passe jamais à la ligne sur ordinateur : la recherche rétrécit jusqu'à 90 px, puis les étapes se resserrent.
 
 ## 5. Écran Carte : trois blocs
-- Grille : **290 px | carte | 340 px**, 12 px d'écart, pleine hauteur sous la barre des étapes. Marges de page 0 22 px 22 px.
+- Grille : **trois tiers égaux par défaut** (gauche | carte | droite), 12 px d'écart, pleine hauteur sous la barre des étapes. Marges de page 0 22 px 22 px.
+- **Largeurs réglables** : deux poignées invisibles dans les espaces entre les blocs. Un trait apparaît au survol ; on glisse pour élargir ou rétrécir le bloc de gauche ou de droite, et la carte prend le reste. Minimum 240 px sur les côtés, 360 px pour la carte. Les largeurs sont gardées dans le navigateur ; un double-clic sur une poignée revient aux tiers. Module commun aux applis : `colonnes.js` + `colonnes.css` (objet `BLOCS`), même fichier dans chaque appli.
 - Les trois blocs : fond `--glass`, filet `--line`, coins de 14 px.
 - **Bloc de gauche, compteur territorial** :
   - 18 px de marge ;

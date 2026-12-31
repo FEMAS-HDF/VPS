@@ -26,6 +26,7 @@ Ce fichier suffit pour travailler sur l'appli sans autre contexte. Lire aussi `R
 | `carte.css` | Carte : marqueurs ronds, structures éligibles en fond, légende, affichage des alertes. |
 | `responsive.css` | Tablette (≤ 1100 px) et téléphone (≤ 700 px). |
 | `alertes.js` | Règles d'alerte calculées sur les fiches (`window.ALERTES`) : relance, devis sans attestation, installation sans prise en main, Terminé sans activité, point de vigilance. |
+| `colonnes.js`, `colonnes.css` | Module commun aux applis FEMAS (objet `BLOCS`) : trois blocs de l'écran Carte en tiers, largeurs réglables par poignées, gardées dans le navigateur. Même fichier dans Facilitation : le modifier dans les deux dépôts. |
 | `carte-fond.js` | Carte (`window.CARTE`) : fond des structures éligibles, marqueur rond, légende. |
 | `structures.json` | MSP et centres de santé des Hauts-de-France (FINESS, données publiques, sans téléphone), avec latitude et longitude. |
 | `config.js` | Identifiants publics (`window.VPSCONFIG`). |
