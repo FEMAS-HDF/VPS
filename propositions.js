@@ -120,8 +120,6 @@
       '<div><span class="mi">Demandes particulières</span>' + E('autres', P.autres, 'in w', '—') + '</div><div><span class="mi">Disponibilités pour le suivi</span>' + E('dispo', P.dispo, 'in w', '—') + '</div><p class="nb">Les rubriques vides ne s\'impriment pas.</p></div>' +
       ('<div class="v-frise">' + ETAPES_CR.map((e, k) => '<span role="button" tabindex="0" title="Choisir cette étape pour le compte rendu" data-etp="' + (k + 1) + '" class="' + (k === iE ? 'on' : k < iE ? 'av' : '') + '">' + e + '</span>').join('') + '</div>') +
       '<div class="v-t">Descriptif du projet</div>' + E('descriptif', P.descriptif, 'bloc') +
-      '<div class="v-t">Observations sur site</div>' +
-      '<div class="salles">' + P.locaux.map(ligne).join('') + '</div><button type="button" class="pr-plus">+ Ajouter une salle</button>' +
       // Points de vigilance : pastilles à cocher (réglage, non imprimé) puis l'encart tel qu'il sortira
       '<div class="v-t">Points de vigilance</div>' +
       '<div class="reg"><span class="reg-t">Points fréquents</span>' + C.VIGILANCES.map(v => puce('vig', v.k, v.t.split(' : ')[0].split(' (')[0], (P.vigil || []).includes(v.k), v.t)).join('') + '</div>' +
@@ -143,7 +141,10 @@
       (C.TRAVAUX.some(t => (P.travaux || []).includes(t.k)) ? '<ul>' + C.TRAVAUX.filter(t => (P.travaux || []).includes(t.k)).map(t => '<li>' + esc(t.t) + '</li>').join('') + '</ul>' : '') +
       E('recoCompl', P.recoCompl, 'bloc', 'Compléments (options, précisions…)') +
       '<div class="v-t">Proposition de déroulé</div>' + E('deroule', P.deroule, 'bloc num') +
-      '<div class="v-t">Suivi</div>' + E('suivi', P.suivi, 'bloc puces') + '</div>';
+      '<div class="v-t">Suivi</div>' + E('suivi', P.suivi, 'bloc puces') +
+      // Les salles en fin de document, quel que soit leur nombre (même ordre que le Word)
+      '<div class="v-t">Observations sur site</div>' +
+      '<div class="salles">' + P.locaux.map(ligne).join('') + '</div><button type="button" class="pr-plus">+ Ajouter une salle</button>' + '</div>';
   };
   // Colonne « Ajouter au compte rendu » (cases à cocher, comme dans Facilitation)
   const imgMat = (c, m) => c.k === 'vesa' ? 'vesa-' + ((m && m.variante) === 'fixe' ? 'fixe' : 'articule') : c.img;

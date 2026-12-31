@@ -183,8 +183,8 @@ dialog.phd{width:min(760px,94vw)}
 .v27 .s-pr{font-size:12.5px}.v27 .s-pr .mi{display:inline;margin-right:6px}
 .v27 .s-tete select{border:0;border-radius:999px;padding:3px 10px;font:700 11px "Source Sans 3",sans-serif;background:#EDF0F4;color:#2F3B4C}
 .v27 .s-tete select.st-1{background:#F1F1EC;color:#6B6A55}.v27 .s-tete select.st-2{background:#F4F6F9;color:#6B7785}.v27 .s-tete select.st-3{background:#F6E9E7;color:#8C3B32}
-.v27 .salle .ph{display:grid;gap:8px;margin:10px 0 8px;grid-template-columns:repeat(3,1fr)}
-.v27 .salle .ph.n1{grid-template-columns:minmax(0,62%)}
+.v27 .salle .ph{display:grid;gap:8px;margin:10px 0 8px;grid-template-columns:1fr 1fr}
+.v27 .salle .ph.n1{grid-template-columns:1fr 1fr}
 .v27 .salle .ph.n2{grid-template-columns:1fr 1fr}
 .v27 .salle .vg{width:auto;height:auto;aspect-ratio:4/3;border-radius:8px}
 .v27 .salle .ph-plus{width:auto;height:auto;min-height:44px;border-radius:8px;justify-self:start;padding:0 14px}

@@ -173,30 +173,6 @@
     // 4. Descriptif
     if (o.descriptif) corps += titre('Descriptif du projet') + String(o.descriptif).split(/\r?\n/).filter(x => x.trim()).map(l => P(R(l, { z: 20 }), { a: 70, l: 276 })).join('');
 
-    // 5. Observations sur site : un bloc par salle — nom, statut et installation prévue sur une ligne, photos en grand, observations
-    const L = (o.locaux || []).filter(l => l.local || l.prevu || l.obs || (l.photos || []).length);
-    if (L.length) {
-      const statut = s => { const c = { 'À installer': [BLEU_CLAIR, BLEU], 'À confirmer': ['F1F1EC', '6B6A55'], 'Existant': [GRIS, GRIS_TXT], 'Travaux requis': ['F6E9E7', '8C3B32'] }[s] || [GRIS, GRIS_TXT];
-        return encart(P(R(s || '—', { z: 15, b: true, c: c[1] }), { a: 0, jc: 'center' }), 2.4, 0.55, { fill: c[0], rayon: 50000, v: 'ctr', marge: 0.05, margeH: 0.02 }) };
-      corps += titre('Observations sur site');
-      L.forEach((l, i) => {
-        const ph = (l.photos || []).filter(n => photos[n]);
-        // en-tête de la salle : nom et statut (à droite) sur une ligne, installation prévue en dessous ; reste attaché aux photos
-        corps += P(R(l.local || 'Salle', { b: true, z: 22 }) + '<w:r><w:tab/></w:r>' + statut(l.statut), { b: i ? 200 : 60, a: 20, keep: true })
-          .replace('<w:pPr>', '<w:pPr><w:keepLines/><w:tabs><w:tab w:val="right" w:pos="9880"/></w:tabs>' + (i ? '<w:pBdr><w:top w:val="single" w:sz="4" w:space="10" w:color="D9DFE8"/></w:pBdr>' : ''));
-        corps += P(petit('Installation prévue  ') + R(l.equip ? equipTexte(l.equip) : (l.prevu || '—'), { z: 18 }), { a: 40, keep: true });
-        // photos : 1 → grande (11 cm), 2 → deux de 8,5 cm, 3 et plus → rangées de trois de 5,6 cm ; rognées au même format 4:3
-        if (ph.length) {
-          const parLigne = ph.length === 1 ? 1 : ph.length === 2 || ph.length === 4 ? 2 : 3, largeur = parLigne === 1 ? 11 : parLigne === 2 ? 8.5 : 5.6;
-          for (let k = 0; k < ph.length; k += parLigne) {
-            corps += P(ph.slice(k, k + parLigne).map(n => image(ajout(Object.assign({ type: 'jpg' }, photos[n]), 'photo' + nR), largeur, largeur * 0.75)).join(espace(0.3)), { b: 80, a: 60, jc: parLigne === 1 ? 'left' : 'left', keep: true });
-          }
-        }
-        if (l.obs) corps += P(petit('Observations  ') + R(l.obs, { z: 19 }), { b: 60, a: 120 });
-        else corps += P('', { a: 80 });
-      });
-    }
-
     // 6. Points de vigilance (encart gris) ; « sans fil à éviter » montre le visuel
     const vig = VIGILANCES.filter(v => (o.vigil || []).includes(v.k) && v.k !== 'sacem').map(v => v.t).concat(String(o.vigilance || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean));
     const sacem = (o.vigil || []).includes('sacem');
@@ -248,6 +224,31 @@
     if (D.length) corps += titre('Proposition de déroulé') + D.map((l, k) => P(encart(P(R(String(k + 1), { b: true, z: 16, c: 'FFFFFF' }), { a: 0, jc: 'center' }), 0.5, 0.5, { fill: BLEU, rayon: 50000, v: 'ctr', marge: 0, margeH: 0 }) + R('   ' + l, { z: 19 }), { a: 70 })).join('');
     const S = String(o.suivi || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
     if (S.length) corps += titre('Suivi') + puces(S);
+
+    // 9. En fin de document, quel que soit le nombre de salles — Observations sur site : un bloc par salle — nom, statut et installation prévue sur une ligne, photos en grand, observations
+    const L = (o.locaux || []).filter(l => l.local || l.prevu || l.obs || (l.photos || []).length);
+    if (L.length) {
+      const statut = s => { const c = { 'À installer': [BLEU_CLAIR, BLEU], 'À confirmer': ['F1F1EC', '6B6A55'], 'Existant': [GRIS, GRIS_TXT], 'Travaux requis': ['F6E9E7', '8C3B32'] }[s] || [GRIS, GRIS_TXT];
+        return encart(P(R(s || '—', { z: 15, b: true, c: c[1] }), { a: 0, jc: 'center' }), 2.4, 0.55, { fill: c[0], rayon: 50000, v: 'ctr', marge: 0.05, margeH: 0.02 }) };
+      // les salles commencent toujours sur une nouvelle page
+      corps += '<w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:br w:type="page"/></w:r></w:p>' + titre('Observations sur site').replace(/^<w:p><w:pPr>(<w:keepNext\/>)?<w:spacing w:before="\d+"/, '<w:p><w:pPr>$1<w:spacing w:before="0"');
+      L.forEach((l, i) => {
+        const ph = (l.photos || []).filter(n => photos[n]);
+        // en-tête de la salle : nom et statut (à droite) sur une ligne, installation prévue en dessous ; reste attaché aux photos
+        corps += P(R(l.local || 'Salle', { b: true, z: 22 }) + '<w:r><w:tab/></w:r>' + statut(l.statut), { b: i ? 200 : 60, a: 20, keep: true })
+          .replace('<w:pPr>', '<w:pPr><w:keepLines/><w:tabs><w:tab w:val="right" w:pos="9880"/></w:tabs>' + (i ? '<w:pBdr><w:top w:val="single" w:sz="4" w:space="10" w:color="D9DFE8"/></w:pBdr>' : ''));
+        corps += P(petit('Installation prévue  ') + R(l.equip ? equipTexte(l.equip) : (l.prevu || '—'), { z: 18 }), { a: 40, keep: true });
+        // photos : 1 → grande (11 cm), 2 → deux de 8,5 cm, 3 et plus → rangées de trois de 5,6 cm ; rognées au même format 4:3
+        if (ph.length) {
+          const parLigne = 2, largeur = 8.5; // taille fixe : deux photos par rangée, 8,5 cm, quel que soit leur nombre
+          for (let k = 0; k < ph.length; k += parLigne) {
+            corps += P(ph.slice(k, k + parLigne).map(n => image(ajout(Object.assign({ type: 'jpg' }, photos[n]), 'photo' + nR), largeur, largeur * 0.75)).join(espace(0.3)), { b: 80, a: 60, jc: parLigne === 1 ? 'left' : 'left', keep: true });
+          }
+        }
+        if (l.obs) corps += P(petit('Observations  ') + R(l.obs, { z: 19 }), { b: 60, a: 120 });
+        else corps += P('', { a: 80 });
+      });
+    }
 
     return assembler(corps, rel, medias, logo, 'COMPTE RENDU DE VISITE');
   }
