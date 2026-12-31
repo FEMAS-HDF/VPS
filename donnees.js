@@ -323,9 +323,9 @@
     // Sans lien sur la fiche : dossier par défaut 02 - ACCOMPAGNEMENTS/X- <année du primo contact>/<structure> (vide s'il n'existe pas)
     async fichiers(url, nom, an) {
       let j;
-      try { j = await appel(baseDossier(url, nom, an) + '/children?$select=name,webUrl,lastModifiedDateTime,folder&$top=200') }
+      try { j = await appel(baseDossier(url, nom, an) + '/children?$select=id,name,webUrl,lastModifiedDateTime,folder,parentReference&$top=200') }
       catch (e) { if (!url && /not found|introuvable|404/i.test(e.message)) return []; throw e }
-      return (j.value || []).map(f => ({ n: f.name, url: f.webUrl, d: jour(f.lastModifiedDateTime), dossier: !!f.folder }))
+      return (j.value || []).map(f => ({ n: f.name, url: f.webUrl, d: jour(f.lastModifiedDateTime), dossier: !!f.folder, id: f.id, drive: f.parentReference && f.parentReference.driveId }))
         .sort((a, b) => (b.dossier - a.dossier) || String(b.d).localeCompare(String(a.d)));
     },
     // Photos du dossier SharePoint d'une structure (dossier et sous-dossiers sur deux niveaux), LECTURE SEULE.
@@ -385,7 +385,7 @@
         : 'https://graph.microsoft.com/v1.0/sites/' + C.siteId + '/drive/root:/' + cheminURL(API.dossierParDefaut(nom, an)) + '/';
       const mettre = (n, b, type) => appel(base + encodeURIComponent(n) + ':/content?@microsoft.graph.conflictBehavior=rename', { method: 'PUT', body: b, headers: { 'Content-Type': type } });
       const w = await mettre(fichier, blob, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
-      const out = { word: { n: w.name, url: w.webUrl }, pdf: null };
+      const out = { word: { n: w.name, url: w.webUrl, id: w.id, drive: w.parentReference && w.parentReference.driveId }, pdf: null };
       if (!pdf) return out;
       try {
         const jeton = await jetonFrais();
@@ -393,9 +393,24 @@
         for (let k = 0; k < 4 && !(rep && rep.ok); k++) { if (k) await pause(2500); rep = await fetch('https://graph.microsoft.com/v1.0/drives/' + w.parentReference.driveId + '/items/' + w.id + '/content?format=pdf', { headers: { Authorization: 'Bearer ' + jeton } }) }
         if (!rep.ok) throw new Error('conversion PDF refusée (' + rep.status + ')');
         const p = await mettre(w.name.replace(/\.docx$/i, '') + '.pdf', await rep.blob(), 'application/pdf');
-        out.pdf = { n: p.name, url: p.webUrl };
+        out.pdf = { n: p.name, url: p.webUrl, id: p.id, drive: p.parentReference && p.parentReference.driveId };
       } catch (e) { out.erreurPdf = e.message || String(e) }
       return out;
+    },
+    // Ouvre un fichier du dossier avec le compte connecté à l'appli, sans passer par une appli du téléphone
+    // (dont le compte peut être différent) : Word, Excel, PowerPoint convertis en PDF par SharePoint, le reste tel quel.
+    // Le fichier est remis au téléphone, qui l'ouvre avec sa visionneuse. LECTURE SEULE.
+    async ouvrirLocal(drive, id, nom) {
+      const office = /\.(docx?|xlsx?|pptx?|odt|rtf)$/i.test(nom || '');
+      const jeton = await jetonFrais();
+      if (!jeton) throw new Error('reconnexion Microsoft nécessaire');
+      let rep = null;
+      for (let k = 0; k < 3 && !(rep && rep.ok); k++) { if (k) await pause(2000); rep = await fetch('https://graph.microsoft.com/v1.0/drives/' + drive + '/items/' + id + '/content' + (office ? '?format=pdf' : ''), { headers: { Authorization: 'Bearer ' + jeton } }) }
+      if (!rep.ok) throw new Error('fichier illisible (' + rep.status + ')');
+      const b = await rep.blob(), n = office ? String(nom).replace(/\.[^.]+$/, '') + '.pdf' : nom;
+      const u = URL.createObjectURL(office ? new Blob([b], { type: 'application/pdf' }) : b);
+      Object.assign(document.createElement('a'), { href: u, download: n }).click();
+      setTimeout(() => URL.revokeObjectURL(u), 120000);
     },
     async image(drive, id) {
       const jeton = await jetonFrais();

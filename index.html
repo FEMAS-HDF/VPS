@@ -673,13 +673,13 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<link rel="stylesheet" href="entete.css?v=20261231150354">
-<link rel="stylesheet" href="carte.css?v=20261231150354">
-<link rel="stylesheet" href="docs-cles.css?v=20261231150354">
-<link rel="stylesheet" href="fiche-onglets.css?v=20261231150354">
-<link rel="stylesheet" href="colonnes.css?v=20261231150354">
-<link rel="stylesheet" href="responsive.css?v=20261231150354">
-<script>window.BUILD='20261231150354';
+<link rel="stylesheet" href="entete.css?v=20261231151512">
+<link rel="stylesheet" href="carte.css?v=20261231151512">
+<link rel="stylesheet" href="docs-cles.css?v=20261231151512">
+<link rel="stylesheet" href="fiche-onglets.css?v=20261231151512">
+<link rel="stylesheet" href="colonnes.css?v=20261231151512">
+<link rel="stylesheet" href="responsive.css?v=20261231151512">
+<script>window.BUILD='20261231151512';
 // Mises à jour : on vérifie au chargement, puis toutes les minutes et à chaque retour sur la fenêtre.
 // Nouvelle version : rechargement automatique, sauf si une saisie est en cours (un bandeau propose alors de recharger).
 (function(){let vu='';
@@ -693,17 +693,17 @@ tr.closed td{color:var(--mute)}
 })();
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261231150354"></script>
-<script src="donnees.js?v=20261231150354"></script>
-<script src="prestataires.js?v=20261231150354"></script>
-<script src="editorial.js?v=20261231150354"></script>
-<script src="alertes.js?v=20261231150354"></script>
-<script src="carte-fond.js?v=20261231150354"></script>
-<script src="docs-cles.js?v=20261231150354"></script>
-<script src="cr-word.js?v=20261231150354"></script>
-<script src="propositions.js?v=20261231150354"></script>
-<script src="fiche-onglets.js?v=20261231150354"></script>
-<script src="colonnes.js?v=20261231150354"></script>
+<script src="config.js?v=20261231151512"></script>
+<script src="donnees.js?v=20261231151512"></script>
+<script src="prestataires.js?v=20261231151512"></script>
+<script src="editorial.js?v=20261231151512"></script>
+<script src="alertes.js?v=20261231151512"></script>
+<script src="carte-fond.js?v=20261231151512"></script>
+<script src="docs-cles.js?v=20261231151512"></script>
+<script src="cr-word.js?v=20261231151512"></script>
+<script src="propositions.js?v=20261231151512"></script>
+<script src="fiche-onglets.js?v=20261231151512"></script>
+<script src="colonnes.js?v=20261231151512"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -1267,9 +1267,11 @@ function drawFiche(){let r=D.find(x=>x.i===SEL);if(!r){r=D.filter(x=>x.act).sort
 preview();recap();FONGLETS.monter($('#fiche'),r,{suivi:JR[r.i]?VPSDATA.suivi(JR[r.i]).lignes:(r.sv||[])});if(VPSDATA.demo)FONGLETS.fichiers(r,pjs(r).map(f=>({...f,n:/\.\w+$/.test(f.n)?f.n:f.n+'.'+f.x})));if(!VPSDATA.demo)chargePJ(r)}
 const PJ={};
 window.rechargerPJ=r=>{delete PJ[r.i];chargePJ(r)};
+// Téléphone : un document des pièces jointes s'ouvre par l'appli, avec son compte (PDF), pas par l'appli Word du téléphone
+document.addEventListener('click',async e=>{const a=e.target.closest('a[data-pjid]');if(!a||!matchMedia('(pointer:coarse)').matches)return;e.preventDefault();const[d,i,n]=a.dataset.pjid.split('|');a.classList.add('ouv');try{await VPSDATA.ouvrirLocal(d,i,n)}catch(err){alert('Ouverture impossible : '+err.message)}a.classList.remove('ouv')});
 async function chargePJ(r){const el=()=>SEL===r.i?$('#pjl'):null;
  try{const F=PJ[r.i]||(PJ[r.i]=await VPSDATA.fichiers(r.dos,r.t,VPSDATA.anDossier(r)));const e=el();if(!e)return;{const c=$('#dcl');if(c)c.innerHTML=DOCSCLES.bloc(r,F)}FONGLETS.fichiers(r,F);
-  e.innerHTML=F.length?F.map(f=>{const x=f.dossier?'dossier':(f.n.split('.').pop()||'').toLowerCase().slice(0,4);return '<a href="'+esc(f.url)+'" target="_blank" rel="noopener" class="pf" title="Ouvrir '+esc(f.n)+'"><b class="x '+esc(x)+'">'+(f.dossier?TI('folder'):esc(x.toUpperCase()))+'</b><span class="n">'+esc(f.n)+'</span><span class="d">'+fr(f.d)+'</span></a>'}).join(''):'<div class="mute" style="padding:8px 14px">Dossier vide</div>'}
+  e.innerHTML=F.length?F.map(f=>{const x=f.dossier?'dossier':(f.n.split('.').pop()||'').toLowerCase().slice(0,4);return '<a href="'+esc(f.url)+'" target="_blank" rel="noopener" class="pf" title="Ouvrir '+esc(f.n)+'"'+(f.dossier||!f.id?'':' data-pjid="'+esc(f.drive+'|'+f.id+'|'+f.n)+'"')+'><b class="x '+esc(x)+'">'+(f.dossier?TI('folder'):esc(x.toUpperCase()))+'</b><span class="n">'+esc(f.n)+'</span><span class="d">'+fr(f.d)+'</span></a>'}).join(''):'<div class="mute" style="padding:8px 14px">Dossier vide</div>'}
  catch(err){delete PJ[r.i];const e=el();if(e)e.innerHTML='<div class="mute" style="padding:8px 14px">Dossier inaccessible ('+esc(err.message)+'). Le bouton « Dossier ↗ » l\'ouvre dans SharePoint.</div>'}}
 function preview(){const pv=$('#pv');if(!pv)return;const t=TYPES.find(x=>x.k===NT),d=$('#nd').value,x=$('#nx').value.trim();pv.innerHTML='<span>'+(d?fr(d):'')+'</span> '+TI(t.ic)+' '+esc(x||'…')}
 function recap(){const el=$('#recap');if(!el)return;const r=D.find(x=>x.i===SEL);const b=$('#stb [aria-pressed=true]');if(!b)return;const q=$('#nq').value,nr=$('#nr').value;

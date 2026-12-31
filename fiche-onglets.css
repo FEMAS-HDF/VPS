@@ -276,3 +276,4 @@ dialog.phd{width:min(760px,94vw)}
   .ne-bloc.ouvert .ne-fermer{display:flex;align-items:center;justify-content:center;margin-left:auto;width:40px;height:40px;border:0;border-radius:50%;background:var(--soft);color:var(--ink);font-size:22px;cursor:pointer}
   html.ne-plein,html.ne-plein body{overflow:hidden}
 }
+.pf.ouv{opacity:.5}

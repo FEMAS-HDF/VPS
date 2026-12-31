@@ -266,7 +266,7 @@
           } else {
             ok.textContent = 'Dépôt du Word dans le dossier…';
             const d = await VPSDATA.deposerDocument(r.dos, r.t, n, blob, false, VPSDATA.anDossier(r));
-            ok.innerHTML = 'Déposé dans le dossier : <a href="' + esc(d.word.url) + '" target="_blank" rel="noopener">Ouvrir le Word ↗</a>';
+            ok.innerHTML = 'Déposé dans le dossier : ' + voir(d.word, 'Voir (PDF)') + ' · <a href="' + esc(d.word.url) + '" target="_blank" rel="noopener">Word dans SharePoint ↗</a>';
             rafraichirPJ(r);
           }
         } else {
@@ -281,7 +281,7 @@
             ok.textContent = 'Dépôt du Word dans le dossier…';
             const d = await VPSDATA.deposerDocument(r.dos, r.t, n, blob, true, VPSDATA.anDossier(r));
             const lien = (x, t) => '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + t + ' ↗</a>';
-            ok.innerHTML = 'Déposés dans le dossier : ' + lien(d.word, 'Word') + (d.pdf ? ' · ' + lien(d.pdf, 'PDF') : ' · <b>PDF non obtenu</b> (' + esc(d.erreurPdf || '') + ') : ouvre le Word et enregistre-le en PDF');
+            ok.innerHTML = 'Déposés dans le dossier : ' + (d.pdf ? voir(d.pdf, 'Voir le PDF') + ' · ' : '') + lien(d.word, 'Word dans SharePoint') + (d.pdf ? ' · ' + lien(d.pdf, 'PDF dans SharePoint') : ' · <b>PDF non obtenu</b> (' + esc(d.erreurPdf || '') + ') : ouvre le Word et enregistre-le en PDF');
             rafraichirPJ(r);
           }
         }
@@ -449,6 +449,9 @@
   async function chargerVisuels() { const o = {}; for (const k of NOMS_VISUELS) { const v = await unVisuel(k); if (v) o[k] = v } return o }
   function afficherVisuels(el) { el.querySelectorAll('img[data-vis]').forEach(async i => { const v = await unVisuel(i.dataset.vis); if (v) i.src = v.url; else i.classList.add('absent') }) }
   let LOGO = null;
+  // Bouton « Voir » : ouvre le document avec le compte de l'appli (PDF), utile sur un téléphone dont le compte Microsoft est autre
+  const voir = (x, t) => x && x.id ? '<button type="button" class="btn" data-voir="' + esc(x.drive) + '|' + esc(x.id) + '|' + esc(x.n) + '">' + t + '</button>' : '';
+  document.addEventListener('click', async e => { const b = e.target.closest('[data-voir]'); if (!b) return; const [dr, id, n] = b.dataset.voir.split('|'); b.disabled = true; try { await VPSDATA.ouvrirLocal(dr, id, n) } catch (err) { alert('Ouverture impossible : ' + (err.message || err)) } b.disabled = false });
   // Après un dépôt : relit le dossier pour les pièces jointes et les pastilles des onglets
   function rafraichirPJ(r) { if (typeof window.rechargerPJ === 'function') window.rechargerPJ(r); else if (window.FONGLETS && VPSDATA.fichiers) VPSDATA.fichiers(r.dos, r.t, VPSDATA.anDossier(r)).then(L => FONGLETS.fichiers(r, L)).catch(() => {}) }
   /* Signature du référent pour le certificat : image sur fond blanc lue dans SharePoint (config signaturePath), détourée ici
