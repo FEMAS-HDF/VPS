@@ -167,7 +167,7 @@ dialog.nv .act{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 dialog.nv .act button{min-height:32px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--metal);font:400 13px Outfit,sans-serif;color:var(--ink);cursor:pointer}
 dialog.nv .act .btn.go{color:#06120A}
 @media (max-width:1100px){.btn.go{order:3}}
-@media (max-width:700px){.btn.go{font-size:0;padding:0;width:36px;min-height:36px}.btn.go::before{content:"+";font-size:20px}}
+@media (max-width:700px){#nvacc{font-size:0;padding:0;width:36px;min-height:36px}#nvacc::before{content:"+";font-size:20px}}
 
 html{scrollbar-gutter:stable}
 

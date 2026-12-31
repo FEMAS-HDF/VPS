@@ -1,121 +1,287 @@
-/* Propositions de documents depuis la fiche : compte rendu de visite et certificat (attestation) de conformité.
-   L'appli pré-remplit à partir de la fiche, Seb relit et corrige dans la fenêtre, puis crée le Word lui-même
-   (bouton « Créer le Word »). Aucune écriture spontanée : rien n'est déposé dans SharePoint par ce module.
-   Classement : dossier de l'année « X- AAAA » (année de la date du document), comme les dossiers d'accompagnement.
-   window.PROPOSITIONS = { ouvrir(r, genre, suivi) }   genre : 'cr' | 'cert' */
+/* Compte rendu de visite et certificat de conformité, en vue « document » dans les onglets de la fiche.
+   Circuit (décidé avec Seb, 31/12/26) :
+   1. Seb dépose dans le dossier SharePoint de la structure : photos, compte rendu Upmeet, notes de visite.
+   2. Sur sa demande (« CR/ » + structure), Claude rédige la proposition et la dépose dans ce dossier
+      sous le nom « proposition-cr.json » (ou « proposition-certificat.json ») — format : l'objet rendu par
+      proposerCR / proposerCert ci-dessous ; les photos sont désignées par leur nom de fichier dans le dossier.
+   3. L'onglet affiche la proposition (sinon un pré-remplissage depuis la fiche, avec les textes habituels de Seb),
+      Seb corrige directement dans le document, puis crée le Word (« Créer le Word » : téléchargement local).
+   Aucune écriture spontanée : ce module n'écrit rien dans SharePoint. Le modèle « 00- CR VIERGE » n'est pas touché.
+   Si le document existe déjà dans le dossier, l'onglet le montre et ne propose rien (bouton « Préparer une nouvelle version »).
+   Classement par année : dossier « 02 - ACCOMPAGNEMENTS/X- AAAA » (année de la date du document).
+   window.PROPOSITIONS = { panneau(el, r, genre, suivi, ctx), proposerCR, proposerCert, WORD } */
 (() => {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const auj = () => new Date().toISOString().slice(0, 10);
   const frL = d => d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : '';
-  const eur = n => n === '' || n == null || isNaN(+n) ? '' : (+n).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  const frC = d => d ? String(d).slice(8, 10) + '/' + String(d).slice(5, 7) + '/' + String(d).slice(2, 4) : '';
+  const eur = n => n === '' || n == null || isNaN(+String(n).replace(',', '.')) ? '' : (+String(n).replace(',', '.')).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
   const nomCourt = r => String(r.t || '').split(/\s+[–-]\s+/)[0];
   const tel = ct => (String(ct || '').match(/(?:\+33\s?|0)[1-9](?:[\s.]?\d\d){4}/) || [''])[0];
-  const contact = ct => String(ct || '').split(/\s+[–-]\s+|\n/)[0].trim();
-  const STATUTS = ['Conforme', 'À compléter', 'Non conforme', 'Travaux requis'];
+  const mail = ct => (String(ct || '').match(/[\w.+-]+@[\w-]+\.[\w.-]+/) || [''])[0];
+  const nbEcrans = r => r.ne || (r.lieux || []).reduce((a, l) => a + (+l.ne || 0), 0) || '';
 
-  /* ---------- contenu proposé ---------- */
-  const proposerCert = r => {
-    const L = (r.lieux || []).filter(l => l.actif !== false);
-    const ne = r.ne || L.reduce((a, l) => a + (+l.ne || 0), 0) || '';
+  /* ---------- Textes habituels de Seb (repris de ses comptes rendus) ---------- */
+  const RECO_DEFAUT = n => [
+    'Configuration ' + (n || '…'),
+    'L\'implantation de :',
+    '➢ ' + (n || '…') + ' écrans affichage dynamique ou Smart TV env. 43 pouces.',
+    'Impératif : planification allumage et extinction et BOOT sur supports amovibles. Gamme affichage dynamique LG ou Iiyama.',
+    '➢ ' + (n || '…') + ' supports muraux type VESA',
+    '➢ Pour pilotage centralisé : ' + (n || '…') + ' Strong Leap S3+ V2 sur raccordement RJ45'
+  ].join('\n');
+  const DEROULE_DEFAUT = [
+    'Faire réaliser un devis sur la base des recommandations ci-dessus',
+    'Faire réaliser les devis électriques si nécessaire',
+    'Co-validation du devis (financier et technique)',
+    'Transfert des éléments au chargé de territoire pour CPOM / Démarches simplifiées',
+    'Installation après versement des fonds, ou par anticipation sur trésorerie',
+    'Ouverture des accès, selon les choix organisationnels pour le pilotage'
+  ].join('\n');
+  const STATUTS = ['À installer', 'À confirmer', 'Existant', 'Travaux requis'];
+
+  const proposerCR = r => {
+    const L = (r.lieux || []).filter(l => l.actif !== false), ne = nbEcrans(r);
+    const ct = String(r.ct || '').split(/\s+[–-]\s+|\n/).map(x => x.trim()).filter(Boolean);
+    const date = (r.j && r.j.VisiteSite) || auj();
+    const salle = n => ({ local: n, prevu: '1 écran 43" + 1 box + support', statut: 'À installer', obs: '', photos: [] });
     return {
-      date: auj(), contact: contact(r.ct), commune: [r.c, r.cp && '(' + r.cp + ')'].filter(Boolean).join(' '),
+      date, intervenant: 'S. PREVOST', structure: nomCourt(r), finess: r.it === 'FINESS' || !r.it ? r.id || '' : '', ars: r.ars || '',
+      inter: ct[0] || '', interTel: tel(r.ct), interMail: mail(r.ct), leader: '', leaderTel: '', leaderMail: '',
+      maturite: '', adhesion: '', obs: '', service: 'Accompagnement Affichage dynamique', contexte: '', autres: '', dispo: '',
+      descriptif: 'Attendu : mise en place d\'écrans d\'affichage dynamique à destination des patients au sein de la ' + nomCourt(r) + '.\nVisite de site réalisée le ' + frL(date) + ' pour état des lieux et recommandations techniques.',
+      locaux: L.length ? L.flatMap(l => Array.from({ length: Math.max(1, +l.ne || 1) }, (_, k) => salle((l.n || 'Salle') + (+l.ne > 1 ? ' – salle ' + (k + 1) : ''))))
+        : Array.from({ length: Math.max(1, +ne || 1) }, (_, k) => salle('Salle ' + (k + 1))),
+      vigilance: '', info: 'Cotisation SACEM à envisager pour la mise en œuvre.',
+      reco: RECO_DEFAUT(ne), deroule: DEROULE_DEFAUT,
+      suivi: 'Prévoir suivi devis et recommandation auprès des prestataires avec S. PREVOST'
+    };
+  };
+  const proposerCert = r => {
+    const L = (r.lieux || []).filter(l => l.actif !== false), ne = nbEcrans(r);
+    return {
+      date: auj(), contact: String(r.ct || '').split(/\s+[–-]\s+|\n/)[0].trim(), commune: [r.c, r.cp && '(' + r.cp + ')'].filter(Boolean).join(' '),
       structure: nomCourt(r), finess: r.it === 'FINESS' || !r.it ? r.id || '' : '', tel: tel(r.ct),
-      localisation: L.length ? L.map((l, k) => 'Site ' + (k + 1) + ' – ' + [l.n, l.a, l.c].filter(Boolean).join(', ') + (l.ne ? ' : ' + l.ne + ' écran' + (l.ne > 1 ? 's' : '') : '')).join(' – ') : '',
+      localisation: L.map((l, k) => 'Site ' + (k + 1) + ' – ' + [l.n, l.a, l.c].filter(Boolean).join(', ') + (l.ne ? ' : ' + l.ne + ' écran' + (l.ne > 1 ? 's' : '') : '')).join(' – '),
       affichage: 'Écran mural',
       fir: ne ? 'La structure sollicite la mobilisation du FIR pour ' + ne + ' forfait' + (ne > 1 ? 's' : '') + ' (1 500 € par écran, soit ' + eur(ne * 1500) + ').' : '',
-      prestataire: r.pr || '', devis: '', equipements: '', 
-      ht: r.dv ? (Math.round(r.dv / 1.2 * 100) / 100).toFixed(2) : '', ttc: r.dv !== '' && r.dv != null ? String(r.dv) : '',
+      prestataire: r.pr || '', devis: '', equipements: '',
+      ht: r.dv !== '' && r.dv != null ? (Math.round(r.dv / 1.2 * 100) / 100).toFixed(2) : '', ttc: r.dv !== '' && r.dv != null ? String(r.dv) : '',
       delai: 'Installation à programmer avec le prestataire après accord du financement FIR.',
-      appareils: ne ? ne + ' écran' + (ne > 1 ? 's' : '') + (L.length > 1 ? ' en multisite' : '') : '',
-      referent: 'PREVOST Sébastien'
-    };
-  };
-  const proposerCR = (r, suivi) => {
-    const L = (r.lieux || []).filter(l => l.actif !== false);
-    return {
-      date: (r.j && r.j.VisiteSite) || auj(), structure: nomCourt(r), finess: r.it === 'FINESS' || !r.it ? r.id || '' : '',
-      adresse: [r.cp, r.c].filter(Boolean).join(' '), contact: String(r.ct || ''), prestataire: r.pr || '', ars: r.ars || '',
-      contexte: [r.ty, r.y && r.y.length ? 'accompagnée depuis ' + r.y[0] : '', L.length > 1 ? L.length + ' sites' : ''].filter(Boolean).join(' · '),
-      locaux: (L.length ? L : [{ n: '' }]).map(l => ({ local: [l.n, l.c].filter(Boolean).join(' – '), existant: '', statut: 'À compléter', obs: l.ne ? l.ne + ' écran(s) prévu(s)' : '', reco: '' })),
-      vigilance: '', minimale: '', travaux: '',
-      plan: String(r.ao || '').split(/\r?\n/).filter(Boolean).join('\n'),
-      suivi: (suivi || []).slice(0, 8).join('\n')
+      appareils: ne ? ne + ' écran' + (ne > 1 ? 's' : '') + (L.length > 1 ? ' en multisite' : '') : '', referent: 'PREVOST Sébastien'
     };
   };
 
-  /* ---------- fenêtre ---------- */
-  let dlg;
-  const champ = (k, l, v, t) => '<label' + (t === 'area' ? ' class="lg"' : '') + '><span>' + l + '</span>' +
-    (t === 'area' ? '<textarea data-k="' + k + '" rows="3">' + esc(v) + '</textarea>' : '<input data-k="' + k + '" type="' + (t || 'text') + '" value="' + esc(v) + '">') + '</label>';
-  const ligneLocal = x => '<tr>' + ['local', 'existant'].map(k => '<td><input data-l="' + k + '" value="' + esc(x[k]) + '"></td>').join('') +
+  /* ---------- Vue document ---------- */
+  const E = (k, v, cls, ph) => '<div class="ed ' + (cls || '') + '" contenteditable="true" spellcheck="true" data-k="' + k + '" data-ph="' + esc(ph || '…') + '">' + esc(v) + '</div>';
+  const champ = (k, v, lib, ph) => '<div class="cf">' + E(k, v, '', ph) + '<span>' + lib + '</span></div>';
+  const barre = t => '<div class="bar">' + t + '</div>';
+  const vignette = n => '<span class="vg" data-ph="' + esc(n) + '" title="' + esc(n) + '"><img alt="" data-src="' + esc(n) + '"><button type="button" class="vg-x" title="Retirer">×</button></span>';
+  const ligne = x => '<tr><td>' + E('local', x.local, 'l') + '</td><td class="ph">' + (x.photos || []).map(vignette).join('') +
+    '<button type="button" class="ph-plus" title="Ajouter des photos du dossier">+ photo</button></td><td>' + E('prevu', x.prevu, 'l') + '</td>' +
     '<td><select data-l="statut">' + STATUTS.map(s => '<option' + (s === x.statut ? ' selected' : '') + '>' + s + '</option>').join('') + '</select></td>' +
-    ['obs', 'reco'].map(k => '<td><input data-l="' + k + '" value="' + esc(x[k]) + '"></td>').join('') + '<td><button type="button" class="pr-x" title="Retirer la ligne">×</button></td></tr>';
+    '<td>' + E('obs', x.obs, 'l', 'Observations') + '</td><td><button type="button" class="pr-x" title="Retirer la salle">×</button></td></tr>';
 
-  const formulaire = (genre, P) => genre === 'cert'
-    ? '<h3>I. Informations générales</h3><div class="pr-g">' + champ('date', 'Date', P.date, 'date') + champ('contact', 'Contact', P.contact) + champ('commune', 'Commune', P.commune) +
-      champ('structure', 'Structure', P.structure) + champ('finess', 'FINESS', P.finess) + champ('tel', 'Téléphone', P.tel) + '</div>' +
-      '<h3>II. Projet d\'affichage dynamique</h3>' + champ('localisation', 'Localisation prévue', P.localisation, 'area') +
-      '<div class="pr-g">' + champ('affichage', 'Type d\'affichage', P.affichage) + '</div>' + champ('fir', 'À noter (FIR)', P.fir, 'area') +
-      '<h3>III. Détails techniques du devis</h3><div class="pr-g">' + champ('prestataire', 'Prestataire', P.prestataire) + champ('devis', 'Devis (n° et date)', P.devis) + '</div>' +
-      champ('equipements', 'Équipements (écrans, boîtiers, installation)', P.equipements, 'area') +
-      '<div class="pr-g">' + champ('ht', 'Montant HT (€)', P.ht) + champ('ttc', 'Montant TTC (€)', P.ttc) + '</div>' + champ('delai', 'Délai estimé', P.delai, 'area') +
-      '<h3>IV. Validation</h3><div class="pr-g">' + champ('appareils', 'Nombre d\'appareils', P.appareils) + champ('referent', 'Référent technique FEMAS', P.referent) + '</div>'
-    : '<h3>1. Identité</h3><div class="pr-g">' + champ('structure', 'Structure', P.structure) + champ('finess', 'FINESS', P.finess) + champ('date', 'Date de visite', P.date, 'date') +
-      champ('adresse', 'Adresse', P.adresse) + champ('prestataire', 'Prestataire', P.prestataire) + champ('ars', 'Chargé(e) ARS', P.ars) + '</div>' + champ('contact', 'Contact principal', P.contact, 'area') +
-      '<h3>2. Contexte et équipe</h3>' + champ('contexte', 'Type, situation immobilière, sites, équipe', P.contexte, 'area') +
-      '<h3>3. Observations par local</h3><table class="pr-t"><thead><tr><th>Local / salle</th><th>Installation existante</th><th>Statut</th><th>Observations</th><th>Recommandation</th><th></th></tr></thead><tbody>' +
-      P.locaux.map(ligneLocal).join('') + '</tbody></table><button type="button" class="pr-plus">+ Ajouter un local</button>' +
-      '<h3>4. Points de vigilance</h3>' + champ('vigilance', 'Un point par ligne', P.vigilance, 'area') +
-      '<h3>5. Recommandations techniques</h3><div class="pr-g2">' + champ('minimale', 'Configuration minimale', P.minimale, 'area') + champ('travaux', 'Travaux obligatoires', P.travaux, 'area') + '</div>' +
-      '<h3>6. Plan d\'action</h3>' + champ('plan', 'Une étape par ligne', P.plan, 'area') +
-      '<h3>7. Suivi</h3>' + champ('suivi', 'Une ligne par événement (date : événement)', P.suivi, 'area');
+  const feuilleCR = P => '<div class="feuille cr">' +
+    '<div class="fx-t">FICHE ACCOMPAGNEMENT VPS</div>' +
+    '<div class="g2">' + champ('date', frL(P.date), 'Date', 'jj/mm/aaaa') + champ('intervenant', P.intervenant, 'Intervenant') + '</div>' +
+    '<div class="g2">' + champ('structure', P.structure, 'Structure') + champ('finess', P.finess, 'FINESS') + '</div>' +
+    '<div class="g2">' + champ('ars', P.ars, 'Chargé de territoire') + '<div></div></div>' +
+    '<div class="fx-s">Informations contact</div>' +
+    '<div class="g3">' + champ('inter', P.inter, 'Interlocuteur') + champ('interTel', P.interTel, 'Téléphone') + champ('interMail', P.interMail, '@') + '</div>' +
+    '<div class="g3">' + champ('leader', P.leader, 'Leader') + champ('leaderTel', P.leaderTel, 'Téléphone') + champ('leaderMail', P.leaderMail, '@') + '</div>' +
+    '<div class="g2">' + champ('maturite', P.maturite, 'Maturité / Compo') + '<div></div></div>' +
+    '<div class="g2">' + champ('adhesion', P.adhesion, 'Date adhésion') + champ('obs', P.obs, 'Obs') + '</div>' +
+    '<div class="g2">' + champ('service', P.service, 'Demandes de service') + champ('contexte', P.contexte, 'Contexte') + '</div>' +
+    '<div class="g2">' + champ('autres', P.autres, 'Demandes autres/spéciales') + champ('dispo', P.dispo, 'Disponibilité pour suivis') + '</div>' +
+    '<div class="fx-h">PROJET AFFICHAGE DYNAMIQUE</div>' +
+    barre('DESCRIPTIF PROJET') + E('descriptif', P.descriptif, 'bloc') +
+    barre('OBSERVATIONS SUR SITE') +
+    '<table class="obs"><thead><tr><th>Local / Salle</th><th>Photos</th><th>Installation prévue</th><th>Statut</th><th>Observations</th><th></th></tr></thead><tbody>' +
+    P.locaux.map(ligne).join('') + '</tbody></table><button type="button" class="pr-plus">+ Ajouter une salle</button>' +
+    barre('POINTS DE VIGILANCE') + E('vigilance', P.vigilance, 'bloc', 'Un point par ligne') +
+    '<div class="info"><b>Info complémentaire</b> ' + E('info', P.info, 'in') + '</div>' +
+    barre('RECOMMANDATIONS TECHNIQUES POUR DEVIS') + E('reco', P.reco, 'bloc') +
+    barre('PROPOSITION DÉROULÉ') + E('deroule', P.deroule, 'bloc puces') +
+    barre('SUIVI') + E('suivi', P.suivi, 'bloc puces') + '</div>';
 
-  const lire = genre => {
+  const feuilleCert = P => '<div class="feuille cert">' +
+    '<div class="ct-t">Attestation conformité</div><div class="ct-s">Écrans de prévention</div>' +
+    '<p class="ct-i">Attestation garantissant la conformité technique des installations d\'affichage dynamique soumises par voie de devis. Dans le cadre de l\'« Aide au fonctionnement : information des usagers », les installations techniques doivent être compatibles avec l\'utilisation de la plateforme VidéoPrev Santé.</p>' +
+    barre('I. INFORMATIONS GÉNÉRALES') +
+    '<div class="g3">' + champ('date', frL(P.date), 'Date') + champ('contact', P.contact, 'Contacts') + champ('commune', P.commune, 'Commune') + '</div>' +
+    '<div class="g3">' + champ('structure', P.structure, 'Structure') + champ('finess', P.finess, 'FINESS') + champ('tel', P.tel, 'Téléphone') + '</div>' +
+    barre('II. PROJET D\'AFFICHAGE DYNAMIQUE') +
+    '<div class="lb">2. Localisation prévue</div>' + E('localisation', P.localisation, 'bloc') +
+    '<div class="lb">3. Type d\'affichage dynamique envisagé</div>' + E('affichage', P.affichage, 'bloc') +
+    '<div class="lb">À noter</div>' + E('fir', P.fir, 'bloc') +
+    barre('III. DÉTAILS TECHNIQUES DES DEVIS') +
+    '<div class="g2">' + champ('prestataire', P.prestataire, '4. Entreprise prestataire') + champ('devis', P.devis, 'Devis (n° et date)') + '</div>' +
+    '<div class="lb">5. Équipements et services fournis</div>' + E('equipements', P.equipements, 'bloc', 'Écrans (taille, résolution), boîtier de diffusion, installation') +
+    '<div class="g2">' + champ('ht', P.ht, '6. Montant HT (€)') + champ('ttc', P.ttc, 'Montant TTC (€)') + '</div>' +
+    '<div class="lb">8. Délai estimé de réalisation</div>' + E('delai', P.delai, 'bloc') +
+    barre('IV. VALIDATION DE LA CONFORMITÉ TECHNIQUE') +
+    '<div class="g2">' + champ('appareils', P.appareils, 'Nombre d\'appareils envisagé') + champ('referent', P.referent, 'Référent technique FEMAS') + '</div></div>';
+
+  /* ---------- État par fiche et par document (gardé pendant la session) ---------- */
+  const ETAT = {};   // « fiche|genre » → { P, source, nouvelle }
+  const PHOTOS = {}; // fiche → { liste, urls, blobs }
+
+  async function chargerProposition(r, genre) {
+    // Proposition rédigée par Claude et déposée dans le dossier de la structure (si elle existe)
+    if (VPSDATA.demo || !r.dos || !VPSDATA.lireTexte) return null;
+    try { const t = await VPSDATA.lireTexte(r.dos, genre === 'cr' ? 'proposition-cr.json' : 'proposition-certificat.json'); return t ? JSON.parse(t) : null } catch (_) { return null }
+  }
+
+  function panneau(el, r, genre, suivi, ctx) {
+    const cle = r.i + '|' + genre, ex = (ctx.existants || [])[0];
+    const titre = genre === 'cr' ? 'Compte rendu de visite' : 'Certificat de conformité';
+    const env = r.j && r.j[genre === 'cr' ? 'CREnvoye' : 'AttestationEnvoyee'];
+    let st = ETAT[cle];
+    // Déjà dans le dossier : on montre le document, on ne propose rien
+    if (ex && !(st && st.nouvelle)) {
+      const pdf = f => /\.pdf$/i.test(f.n);
+      el.innerHTML = '<div class="dstat ok"><div><b>' + titre + '</b><span>déjà dans le dossier' + (env ? ' · envoyé le ' + frC(env) : '') + '</span></div>' +
+        '<div class="dact">' + ex.v.map(f => '<a class="btn" href="' + esc(f.url || '#') + '" target="_blank" rel="noopener">Ouvrir le ' + (pdf(f) ? 'PDF' : 'Word') + '</a>').join('') +
+        '<button type="button" class="btn" data-nv>Préparer une nouvelle version</button></div></div>' +
+        '<div class="dfic"><b class="x ' + (pdf(ex.v[0]) ? 'pdf' : 'docx') + '">' + (pdf(ex.v[0]) ? 'PDF' : 'DOCX') + '</b><span>' + esc(ex.n) + '</span><span class="mute">' + frC(ex.d) + '</span></div>';
+      el.querySelector('[data-nv]').onclick = () => { ETAT[cle] = Object.assign(ETAT[cle] || {}, { nouvelle: true }); panneau(el, r, genre, suivi, ctx) };
+      return;
+    }
+    if (!st || !st.P) {
+      st = ETAT[cle] = Object.assign(st || {}, { P: genre === 'cr' ? proposerCR(r) : proposerCert(r), source: 'fiche' });
+      chargerProposition(r, genre).then(p => { if (p && ETAT[cle].source === 'fiche') { ETAT[cle].P = Object.assign(ETAT[cle].P, p); ETAT[cle].source = 'claude'; if (el.isConnected) panneau(el, r, genre, suivi, ctx) } });
+    }
+    el.innerHTML = '<div class="dstat' + (env ? ' env' : '') + '"><div><b>' + titre + '</b><span>' +
+      (st.source === 'claude' ? 'proposition rédigée à partir de tes notes et du compte rendu Upmeet' : ex ? 'nouvelle version (« ' + esc(ex.n) + ' » est déjà dans le dossier) · pré-rempli depuis la fiche' : ctx.charge || VPSDATA.demo ? 'pas encore dans le dossier · pré-rempli depuis la fiche' : 'lecture du dossier…') +
+      (env ? ' · envoi noté le ' + frC(env) : '') + '</span></div>' +
+      '<div class="dact"><span class="pr-ok"></span><button type="button" class="btn" data-raz title="Revenir au pré-remplissage depuis la fiche">Réinitialiser</button><button type="button" class="btn go" data-creer>Créer le Word</button></div></div>' +
+      (genre === 'cr' ? feuilleCR(st.P) : feuilleCert(st.P));
+    brancher(el, r, genre, suivi, ctx, cle);
+  }
+
+  function lire(el, genre) {
     const o = {};
-    dlg.querySelectorAll('[data-k]').forEach(x => o[x.dataset.k] = x.value.trim());
-    if (genre === 'cr') o.locaux = [...dlg.querySelectorAll('.pr-t tbody tr')].map(tr => { const l = {}; tr.querySelectorAll('[data-l]').forEach(x => l[x.dataset.l] = x.value.trim()); return l }).filter(l => Object.values(l).some(v => v && v !== 'À compléter'));
+    el.querySelectorAll('.feuille > [data-k], .feuille .cf [data-k], .feuille .info [data-k]').forEach(x => o[x.dataset.k] = x.innerText.replace(/\u00a0/g, ' ').replace(/\n{3,}/g, '\n\n').trim());
+    if (o.date && /^\d\d\/\d\d\/\d{4}$/.test(o.date)) o.date = o.date.slice(6) + '-' + o.date.slice(3, 5) + '-' + o.date.slice(0, 2);
+    if (genre === 'cr') o.locaux = [...el.querySelectorAll('table.obs tbody tr')].map(tr => ({
+      local: tr.querySelector('[data-k=local]').innerText.trim(), prevu: tr.querySelector('[data-k=prevu]').innerText.trim(),
+      statut: tr.querySelector('select').value, obs: tr.querySelector('[data-k=obs]').innerText.trim(),
+      photos: [...tr.querySelectorAll('.vg')].map(v => v.dataset.ph)
+    }));
     return o;
-  };
+  }
+
+  function brancher(el, r, genre, suivi, ctx, cle) {
+    const garder = () => { ETAT[cle].P = Object.assign(ETAT[cle].P, lire(el, genre)) };
+    el.oninput = garder; el.onchange = garder;
+    el.querySelector('[data-raz]').onclick = () => { delete ETAT[cle].P; ETAT[cle].source = 'fiche'; panneau(el, r, genre, suivi, ctx) };
+    el.querySelector('[data-creer]').onclick = async e => {
+      garder();
+      const o = ETAT[cle].P, b = e.currentTarget, ok = el.querySelector('.pr-ok');
+      b.disabled = true; ok.textContent = 'Fabrication…';
+      try {
+        const imgs = genre === 'cr' ? await imagesPour(r, o.locaux) : {};
+        const n = nomFichier(genre, o), url = URL.createObjectURL(genre === 'cr' ? WORD.cr(o, imgs) : WORD.cert(o));
+        Object.assign(document.createElement('a'), { href: url, download: n }).click();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        ok.textContent = 'Word créé : ' + n + ' · à déposer dans le dossier (X- ' + (o.date || auj()).slice(0, 4) + ')';
+      } catch (err) { ok.textContent = 'Échec : ' + (err.message || err) }
+      b.disabled = false;
+    };
+    if (genre !== 'cr') return;
+    el.onclick = ev => {
+      if (ev.target.closest('.pr-x')) { ev.target.closest('tr').remove(); garder() }
+      if (ev.target.closest('.pr-plus')) { el.querySelector('table.obs tbody').insertAdjacentHTML('beforeend', ligne({ local: 'Salle', prevu: '1 écran 43" + 1 box + support', statut: 'À installer', obs: '', photos: [] })); garder() }
+      if (ev.target.closest('.vg-x')) { ev.target.closest('.vg').remove(); garder() }
+      const p = ev.target.closest('.ph-plus');
+      if (p) choisirPhotos(r, p.closest('td'), () => { garder(); afficherVignettes(el, r) });
+    };
+    afficherVignettes(el, r);
+  }
+
+  /* ---------- Photos du dossier (lecture seule) ---------- */
+  async function listePhotos(r) {
+    const c = PHOTOS[r.i] || (PHOTOS[r.i] = { liste: null, urls: {}, blobs: {} });
+    if (!c.liste) c.liste = VPSDATA.demo ? await demoPhotos(c) : await VPSDATA.photos(r.dos);
+    return c;
+  }
+  async function demoPhotos(c) {
+    const teintes = ['#C9A27E', '#7FA6C9', '#9CC97F', '#C97F9C', '#B0B0B0'], L = [];
+    for (let k = 0; k < teintes.length; k++) {
+      const n = 'Photo visite ' + (k + 1) + '.jpg', cv = document.createElement('canvas'); cv.width = 400; cv.height = 300;
+      const g = cv.getContext('2d'); g.fillStyle = teintes[k]; g.fillRect(0, 0, 400, 300); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(40, 60, 140, 180); g.fillRect(230, 90, 130, 80);
+      g.fillStyle = '#fff'; g.font = '22px sans-serif'; g.fillText('Salle (démo) ' + (k + 1), 20, 34);
+      const b = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', .85));
+      c.blobs[n] = b; c.urls[n] = URL.createObjectURL(b); L.push({ n, sous: 'Photos (démo)' });
+    }
+    return L;
+  }
+  async function blobPhoto(r, n) {
+    const c = await listePhotos(r);
+    if (c.blobs[n]) return c.blobs[n];
+    const p = c.liste.find(x => x.n === n);
+    if (!p) throw new Error('photo introuvable dans le dossier : ' + n);
+    const b = await reduire(await VPSDATA.image(p.drive, p.id));
+    c.blobs[n] = b; c.urls[n] = URL.createObjectURL(b);
+    return b;
+  }
+  // Réduit une photo à 1400 px (JPEG) pour garder un Word léger
+  async function reduire(b) {
+    try {
+      const im = await createImageBitmap(b), k = Math.min(1, 1400 / Math.max(im.width, im.height));
+      const cv = document.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k);
+      cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+      return await new Promise(ok => cv.toBlob(ok, 'image/jpeg', .85));
+    } catch (_) { return b }
+  }
+  function afficherVignettes(el, r) {
+    el.querySelectorAll('img[data-src]').forEach(async i => {
+      try { await blobPhoto(r, i.dataset.src); i.src = PHOTOS[r.i].urls[i.dataset.src] } catch (_) { const v = i.closest('.vg'); if (v) v.classList.add('err') }
+    });
+  }
+  async function choisirPhotos(r, td, fini) {
+    let d = document.querySelector('dialog.phd');
+    if (!d) d = document.body.appendChild(Object.assign(document.createElement('dialog'), { className: 'nv phd' }));
+    d.innerHTML = '<h2>Photos du dossier</h2><p>Choisis les photos de cette salle.</p><div class="phg">Lecture du dossier…</div><div class="act"><button type="button" data-x>Annuler</button><button type="button" class="btn go" data-ok>Ajouter</button></div>';
+    d.showModal();
+    d.querySelector('[data-x]').onclick = () => d.close();
+    try {
+      const c = await listePhotos(r), g = d.querySelector('.phg');
+      if (!c.liste.length) { g.textContent = 'Aucune photo dans le dossier de la structure.'; return }
+      const deja = new Set([...td.querySelectorAll('.vg')].map(v => v.dataset.ph));
+      g.innerHTML = c.liste.map(p => '<label class="pc"><input type="checkbox" value="' + esc(p.n) + '"' + (deja.has(p.n) ? ' checked disabled' : '') + '><img alt="" data-src="' + esc(p.n) + '"><span>' + esc(p.n) + (p.sous ? '<em>' + esc(p.sous) + '</em>' : '') + '</span></label>').join('');
+      g.querySelectorAll('img[data-src]').forEach(async i => { try { await blobPhoto(r, i.dataset.src); i.src = PHOTOS[r.i].urls[i.dataset.src] } catch (_) { } });
+      d.querySelector('[data-ok]').onclick = () => {
+        const add = [...g.querySelectorAll('input:checked:not(:disabled)')].map(x => x.value);
+        td.querySelector('.ph-plus').insertAdjacentHTML('beforebegin', add.map(vignette).join(''));
+        d.close(); fini();
+      };
+    } catch (err) { d.querySelector('.phg').textContent = 'Dossier illisible : ' + (err.message || err) }
+  }
+  async function imagesPour(r, locaux) {
+    const out = {};
+    for (const n of new Set(locaux.flatMap(l => l.photos || []))) {
+      const b = await blobPhoto(r, n), im = await createImageBitmap(b);
+      out[n] = { data: new Uint8Array(await b.arrayBuffer()), w: im.width, h: im.height };
+    }
+    return out;
+  }
 
   const nomFichier = (genre, o) => {
     const s = (o.structure || 'structure').toUpperCase().replace(/[\\/:*?"<>|#%&]/g, '').trim();
     return genre === 'cert' ? 'Attestation conformité ' + s + '.docx' : (o.date || auj()).slice(2).replace(/-/g, '') + '-CR ' + s + '.docx';
   };
-  const dossierAnnee = o => 'X- ' + (o.date || auj()).slice(0, 4);
 
-  const ouvrir = (r, genre, suivi) => {
-    if (!dlg) {
-      dlg = document.body.appendChild(Object.assign(document.createElement('dialog'), { className: 'nv pr' }));
-      dlg.addEventListener('click', e => {
-        if (e.target.closest('.pr-x')) e.target.closest('tr').remove();
-        if (e.target.closest('.pr-plus')) dlg.querySelector('.pr-t tbody').insertAdjacentHTML('beforeend', ligneLocal({ statut: 'À compléter' }));
-        if (e.target.closest('[data-pr-fermer]')) dlg.close();
-        const b = e.target.closest('[data-pr-creer]');
-        if (b) {
-          const g = b.dataset.prCreer, o = lire(g), n = nomFichier(g, o);
-          const url = URL.createObjectURL(g === 'cert' ? WORD.cert(o) : WORD.cr(o));
-          Object.assign(document.createElement('a'), { href: url, download: n }).click();
-          setTimeout(() => URL.revokeObjectURL(url), 4000);
-          dlg.querySelector('.pr-ok').textContent = 'Word créé : ' + n + '. À relire puis à déposer dans le dossier de la structure (' + dossierAnnee(o) + ').';
-        }
-      });
-    }
-    const P = genre === 'cert' ? proposerCert(r) : proposerCR(r, suivi);
-    dlg.innerHTML = '<h2>Proposition de ' + (genre === 'cert' ? 'certificat de conformité' : 'compte rendu de visite') + '</h2>' +
-      '<p>Pré-rempli à partir de la fiche « ' + esc(r.t) + ' ». Relis et corrige : le Word n\'est créé que quand tu cliques, et rien n\'est déposé dans SharePoint.</p>' +
-      '<div class="pr-f">' + formulaire(genre, P) + '</div>' +
-      '<div class="act"><span class="pr-ok"></span><button type="button" data-pr-fermer>Fermer</button><button type="button" class="btn go" data-pr-creer="' + genre + '">Créer le Word</button></div>';
-    dlg.showModal();
-  };
-
-  /* ---------- Word ---------- */
+  /* ---------- Word (fabriqué dans la page, sans bibliothèque) ---------- */
   const zip = fichiers => {
     const T = new TextEncoder(), crcT = [...Array(256)].map((_, n) => { let c = n; for (let k = 8; k--;) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0 });
-    const crc = b => { let c = -1; for (const x of b) c = crcT[(c ^ x) & 255] ^ (c >>> 8); return ~c >>> 0 };
+    const crc = b => { let c = -1; for (let i = 0; i < b.length; i++) c = crcT[(c ^ b[i]) & 255] ^ (c >>> 8); return ~c >>> 0 };
     const n = (v, l) => Array.from({ length: l }, (_, i) => (v >>> (8 * i)) & 255);
     const P = [], C = []; let o = 0, cl = 0;
     for (const [k, t] of fichiers) {
-      const N = T.encode(k), B = T.encode(t), h = [...n(20, 2), ...n(2048, 2), ...n(0, 2), ...n(0, 2), ...n(33, 2), ...n(crc(B), 4), ...n(B.length, 4), ...n(B.length, 4), ...n(N.length, 2), ...n(0, 2)];
+      const N = T.encode(k), B = typeof t === 'string' ? T.encode(t) : t;
+      const h = [...n(20, 2), ...n(2048, 2), ...n(0, 2), ...n(0, 2), ...n(33, 2), ...n(crc(B), 4), ...n(B.length, 4), ...n(B.length, 4), ...n(N.length, 2), ...n(0, 2)];
       const L = new Uint8Array([80, 75, 3, 4, ...h, ...N]), D = new Uint8Array([80, 75, 1, 2, ...n(20, 2), ...h, ...n(0, 2), ...n(0, 2), ...n(0, 2), ...n(0, 4), ...n(o, 4), ...N]);
       P.push(L, B); C.push(D); o += L.length + B.length; cl += D.length;
     }
@@ -123,61 +289,86 @@
       { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
   };
   const X = t => String(t ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const R = (t, o = {}) => '<w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/>' + (o.b ? '<w:b/>' : '') + '<w:color w:val="' + (o.c || '1F2933') + '"/><w:sz w:val="' + (o.z || 21) + '"/></w:rPr>' +
+  const NAVY = '1F2A44';
+  const R = (t, o = {}) => '<w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/>' + (o.b ? '<w:b/>' : '') + '<w:color w:val="' + (o.c || '1F2933') + '"/><w:sz w:val="' + (o.z || 19) + '"/></w:rPr>' +
     String(t ?? '').split('\n').map(l => '<w:t xml:space="preserve">' + X(l) + '</w:t>').join('<w:br/>') + '</w:r>';
-  const Pg = (x, a = 100, b = 0) => '<w:p><w:pPr><w:spacing w:before="' + b + '" w:after="' + a + '"/></w:pPr>' + x + '</w:p>';
-  const titre = t => Pg(R(t, { z: 36, c: '1F5E3B' }), 60);
-  const sous = t => Pg(R(t, { z: 20, c: '6B7785' }), 240);
-  const H = t => Pg(R(t, { z: 25, b: true, c: '1F5E3B' }), 80, 220);
-  const lib = (l, v) => Pg(R(l + ' : ', { b: true }) + R(v || '—'), 60);
-  const puces = t => String(t || '').split(/\r?\n/).filter(Boolean).map((l, k, a) => Pg(R((a.numeros ? (k + 1) + '. ' : '• ') + l), 50)).join('') || Pg(R('—', { c: '6B7785' }));
-  const num = t => String(t || '').split(/\r?\n/).filter(Boolean).map((l, k) => Pg(R((k + 1) + '. ' + l), 50)).join('') || Pg(R('—', { c: '6B7785' }));
-  const table = (tete, lignes, larg) => {
-    const bd = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(k => '<w:' + k + ' w:val="single" w:sz="4" w:space="0" w:color="C9D1DA"/>').join('');
-    const cel = (t, w, g) => '<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/>' + (g ? '<w:shd w:val="clear" w:color="auto" w:fill="EAF4EC"/>' : '') + '</w:tcPr>' + Pg(R(t, { b: g, z: 19 }), 0) + '</w:tc>';
-    return '<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders>' + bd + '</w:tblBorders><w:tblCellMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>' +
+  const Pg = (x, o = {}) => '<w:p><w:pPr>' +
+    (o.bd ? '<w:pBdr><w:top w:val="single" w:sz="6" w:space="2" w:color="' + o.bd + '"/><w:bottom w:val="single" w:sz="6" w:space="2" w:color="' + o.bd + '"/></w:pBdr>' : '') +
+    (o.fill ? '<w:shd w:val="clear" w:color="auto" w:fill="' + o.fill + '"/>' : '') +
+    '<w:spacing w:before="' + (o.b || 0) + '" w:after="' + (o.a ?? 80) + '"/>' + (o.ind ? '<w:ind w:left="' + o.ind + '"/>' : '') + (o.jc ? '<w:jc w:val="' + o.jc + '"/>' : '') + '</w:pPr>' + x + '</w:p>';
+  const barreW = t => Pg(R(t, { c: 'FFFFFF', z: 19 }), { fill: NAVY, b: 240, a: 100 });
+  const lignes = (t, puce) => String(t || '').split(/\r?\n/).filter(x => x.trim()).map(l => Pg(R((puce && !/^[•➢\-\d]/.test(l.trim()) ? '• ' : '') + l), { a: 50, ind: puce ? 280 : 0 })).join('') || Pg(R(''), { a: 40 });
+  const tab = (rows, larg, opts = {}) => {
+    const bd = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(k => '<w:' + k + ' w:val="' + (opts.sans ? 'nil' : 'single') + '" w:sz="4" w:space="0" w:color="9AA5B1"/>').join('');
+    return '<w:tbl><w:tblPr><w:tblW w:w="' + larg.reduce((a, b) => a + b, 0) + '" w:type="dxa"/><w:tblBorders>' + bd + '</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:left w:w="80" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>' +
       larg.map(w => '<w:gridCol w:w="' + w + '"/>').join('') + '</w:tblGrid>' +
-      '<w:tr>' + tete.map((t, i) => cel(t, larg[i], true)).join('') + '</w:tr>' +
-      lignes.map(l => '<w:tr>' + l.map((t, i) => cel(t, larg[i])).join('') + '</w:tr>').join('') + '</w:tbl>' + Pg('', 60);
+      rows.map((r, ri) => '<w:tr>' + r.map((c, i) => '<w:tc><w:tcPr><w:tcW w:w="' + larg[i] + '" w:type="dxa"/>' + (opts.tete && ri === 0 ? '<w:shd w:val="clear" w:color="auto" w:fill="E6E9EF"/>' : '') + '</w:tcPr>' + (String(c).startsWith('<w:p') ? c : Pg(R(c, { b: opts.tete && ri === 0 }), { a: 0 })) + '</w:tc>').join('') + '</w:tr>').join('') + '</w:tbl>' + Pg('', { a: 60 });
   };
-  const doc = corps => {
-    const W = 'http://schemas.openxmlformats.org/', O = 'xmlns="' + W + 'package/2006/', E = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  // Champ façon fiche : valeur en gras, libellé gris en dessous
+  const cf = (v, l) => Pg(R(v || ' ', { b: true }), { a: 0 }) + Pg(R(l, { c: '8A94A3', z: 15 }), { a: 60 });
+  const image = (id, im, largCm) => {
+    const cx = Math.round(largCm * 360000), cy = Math.round(cx * im.h / im.w);
+    return '<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="' + cx + '" cy="' + cy + '"/><wp:docPr id="' + id + '" name="Photo ' + id + '"/>' +
+      '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic>' +
+      '<pic:nvPicPr><pic:cNvPr id="' + id + '" name="photo' + id + '.jpg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rImg' + id + '"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>' +
+      '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + cx + '" cy="' + cy + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>';
+  };
+  const doc = (corps, imgs) => {
+    const W = 'http://schemas.openxmlformats.org/', O = 'xmlns="' + W + 'package/2006/', H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+    const ns = 'xmlns:w="' + W + 'wordprocessingml/2006/main" xmlns:r="' + W + 'officeDocument/2006/relationships" xmlns:wp="' + W + 'drawingml/2006/wordprocessingDrawing" xmlns:a="' + W + 'drawingml/2006/main" xmlns:pic="' + W + 'drawingml/2006/picture"';
     return zip([
-      ['[Content_Types].xml', E + '<Types ' + O + 'content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'],
-      ['_rels/.rels', E + '<Relationships ' + O + 'relationships"><Relationship Id="rId1" Type="' + W + 'officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
-      ['word/document.xml', E + '<w:document xmlns:w="' + W + 'wordprocessingml/2006/main"><w:body>' + corps +
-        '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="700" w:footer="700" w:gutter="0"/></w:sectPr></w:body></w:document>']
+      ['[Content_Types].xml', H + '<Types ' + O + 'content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'],
+      ['_rels/.rels', H + '<Relationships ' + O + 'relationships"><Relationship Id="rId1" Type="' + W + 'officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
+      ['word/_rels/document.xml.rels', H + '<Relationships ' + O + 'relationships">' + imgs.map(i => '<Relationship Id="rImg' + i.id + '" Type="' + W + 'officeDocument/2006/relationships/image" Target="media/photo' + i.id + '.jpg"/>').join('') + '</Relationships>'],
+      ['word/document.xml', H + '<w:document ' + ns + '><w:body>' + corps + '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1000" w:right="1000" w:bottom="1000" w:left="1000" w:header="600" w:footer="600" w:gutter="0"/></w:sectPr></w:body></w:document>'],
+      ...imgs.map(i => ['word/media/photo' + i.id + '.jpg', i.data])
     ]);
   };
   const WORD = {
+    cr: (o, photos = {}) => {
+      const imgs = []; let id = 1;
+      const cellPhotos = l => (l.photos || []).filter(n => photos[n]).map(n => { const i = Object.assign({ id: id++ }, photos[n]); imgs.push(i); return Pg(image(i.id, i, 4.2), { a: 60, jc: 'center' }) }).join('') || Pg(R(''), { a: 0 });
+      const corps =
+        Pg(R('FICHE ACCOMPAGNEMENT VPS', { c: 'FFFFFF', z: 20 }), { fill: '7A8599', jc: 'right', a: 160 }) +
+        tab([[cf(frL(o.date), 'Date'), cf(o.intervenant, 'Intervenant')], [cf(o.structure, 'Structure'), cf(o.finess, 'FINESS')], [cf(o.ars, 'Chargé de territoire'), cf('', '')]], [4950, 4950], { sans: true }) +
+        Pg(R('Informations contact', { b: true }), { jc: 'center', bd: '1F2933', a: 80 }) +
+        tab([[cf(o.inter, 'Interlocuteur'), cf(o.interTel, 'Téléphone'), cf(o.interMail, '@')], [cf(o.leader, 'Leader'), cf(o.leaderTel, 'Téléphone'), cf(o.leaderMail, '@')]], [3300, 2600, 4000], { sans: true }) +
+        tab([[cf(o.maturite, 'Maturité / Compo'), cf('', '')], [cf(o.adhesion, 'Date adhésion'), cf(o.obs, 'Obs')], [cf(o.service, 'Demandes de service'), cf(o.contexte, 'Contexte')], [cf(o.autres, 'Demandes autres/spéciales'), cf(o.dispo, 'Disponibilité pour suivis')]], [4950, 4950], { sans: true }) +
+        Pg(R('PROJET AFFICHAGE DYNAMIQUE', { b: true, z: 24 }), { jc: 'center', bd: '1F2933', b: 200, a: 120 }) +
+        barreW('DESCRIPTIF PROJET') + lignes(o.descriptif) +
+        barreW('OBSERVATIONS SUR SITE') +
+        tab([['Local / Salle', 'Photos', 'Installation prévue', 'Statut', 'Observations'], ...o.locaux.map(l => [l.local, cellPhotos(l), l.prevu, l.statut, l.obs])], [1500, 2600, 2100, 1200, 2500], { tete: true }) +
+        barreW('POINTS DE VIGILANCE') + lignes(o.vigilance) + (o.info ? Pg(R('Info complémentaire ', { b: true }) + R(o.info), { b: 80 }) : '') +
+        barreW('RECOMMANDATIONS TECHNIQUES POUR DEVIS') + lignes(o.reco) +
+        barreW('PROPOSITION DÉROULÉ') + lignes(o.deroule, true) +
+        barreW('SUIVI') + lignes(o.suivi, true);
+      return doc(corps, imgs);
+    },
     cert: o => doc(
-      titre('Attestation conformité') + sous('Écrans de prévention – VidéoPrev Santé') +
-      Pg(R('Attestation garantissant la conformité technique des installations d\'affichage dynamique soumises par voie de devis. Dans le cadre de l\'« Aide au fonctionnement : information des usagers », les installations techniques doivent être compatibles avec l\'utilisation de la plateforme VidéoPrev Santé. Cette attestation sera demandée par votre chargé(e) de territoire pour constitution de la demande.', { z: 19, c: '4A5563' }), 160) +
-      H('I. Informations générales') + table(['Date', 'Contact', 'Commune'], [[frL(o.date), o.contact, o.commune]], [2000, 3800, 3800]) +
-      table(['Structure', 'FINESS', 'Téléphone'], [[o.structure, o.finess, o.tel]], [4400, 2600, 2600]) +
-      H('II. Informations sur le projet d\'affichage dynamique') +
-      lib('1. Objectif principal', 'Amélioration de l\'information des usagers, campagnes de santé publique et promotion de la santé.') +
-      lib('2. Localisation prévue', o.localisation) + lib('3. Type d\'affichage dynamique envisagé', o.affichage) + (o.fir ? Pg(R('À NOTER : ', { b: true }) + R(o.fir), 60) : '') +
-      H('III. Détails techniques des devis') + lib('4. Entreprise prestataire', [o.prestataire, o.devis && '(devis ' + o.devis + ')'].filter(Boolean).join(' ')) +
-      lib('5. Équipements et services fournis', o.equipements) +
-      lib('6. Montant total du devis', [o.ht && eur(o.ht) + ' HT', o.ttc && eur(o.ttc) + ' TTC'].filter(Boolean).join(' / ')) +
-      lib('7. Conformité avec l\'utilisation de VPS', 'Le prestataire certifie que l\'ensemble des équipements respecte les recommandations.') + lib('8. Délai estimé de réalisation', o.delai) +
-      H('IV. Validation de la conformité technique') + lib('Éléments vérifiés avant la signature du devis', 'Respect du cahier des charges initial / compatibilité technique avec les infrastructures existantes.') +
-      lib('Nombre d\'appareils envisagé', o.appareils) + lib('Signature de validation par le référent technique FEMAS', 'Nom : ' + o.referent + '          Signature :') +
-      H('V. Engagement de la structure') + Pg(R('Je soussigné(e), représentant(e) légal(e) de la structure, certifie que l\'ensemble des informations fournies dans ce document sont exactes et conformes aux exigences de l\'ARS pour le forfait « Aide au fonctionnement : information des usagers ».', { z: 19 }), 80) +
-      Pg(R('Nom :') + '<w:r><w:br/></w:r>' + R('Signature :') + '<w:r><w:br/></w:r>' + R('Date :'), 120) +
-      H('VI. Suivi et historique') + table(['Étape', 'Date', 'Responsable', 'Commentaires'], [['Validation du devis technique', frL(o.date), 'S.PREVOST', ''], ['Transmission à l\'ARS', '', '', ''], ['Signature charte engagement', '', '', ''], ['Signature CPOM', '', '', ''], ['Installation réalisée', '', '', '']], [3400, 1600, 1800, 2800]) +
-      Pg(R('Ce document doit être conservé dans les archives de la structure pour toute vérification ultérieure par l\'ARS ou un autre organisme de contrôle.', { z: 17, c: '6B7785' }), 0)),
-    cr: o => doc(
-      titre('Compte rendu de visite') + sous([o.structure, o.finess && 'FINESS ' + o.finess, o.adresse, o.date && 'visite du ' + frL(o.date)].filter(Boolean).join(' · ')) +
-      lib('Contact principal', o.contact.replace(/\n/g, ' – ')) + lib('Prestataire', o.prestataire) + lib('Chargé(e) ARS', o.ars) +
-      H('1. Contexte et équipe') + Pg(R(o.contexte || '—'), 80) +
-      H('2. Observations par local / salle') + (o.locaux.length ? table(['Local / salle', 'Installation existante', 'Statut', 'Observations', 'Recommandation'], o.locaux.map(l => [l.local, l.existant, l.statut, l.obs, l.reco]), [1900, 2000, 1300, 2300, 2100]) : Pg(R('—'))) +
-      H('3. Points de vigilance') + puces(o.vigilance) +
-      H('4. Recommandations techniques') + table(['Configuration minimale', 'Travaux obligatoires'], [[o.minimale || '—', o.travaux || '—']], [4800, 4800]) +
-      H('5. Plan d\'action') + num(o.plan) +
-      H('6. Suivi') + (String(o.suivi || '').trim() ? table(['Date', 'Événement'], o.suivi.split(/\r?\n/).filter(Boolean).map(l => { const m = l.match(/^\s*(\d\d\/\d\d\/\d\d(?:\d\d)?)\s*[:–-]?\s*(.*)$/); return m ? [m[1], m[2]] : ['', l] }), [1500, 8100]) : Pg(R('—'))))
+      Pg(R('Attestation conformité', { z: 36, c: NAVY }), { a: 40 }) + Pg(R('Écrans de prévention', { z: 22, c: '6B7785' }), { a: 160 }) +
+      Pg(R('Attestation garantissant la conformité technique des installations d\'affichage dynamique soumises par voie de devis. Dans le cadre de l\'« Aide au fonctionnement : information des usagers », les installations techniques doivent être compatibles avec l\'utilisation de la plateforme VidéoPrev Santé. Cette attestation sera demandée par votre chargé(e) de territoire pour constitution de la demande.', { z: 18, c: '4A5563' }), { a: 160 }) +
+      barreW('I. INFORMATIONS GÉNÉRALES') + tab([[cf(frL(o.date), 'Date'), cf(o.contact, 'Contacts'), cf(o.commune, 'Commune')], [cf(o.structure, 'Structure'), cf(o.finess, 'FINESS'), cf(o.tel, 'Téléphone')]], [2600, 3900, 3400], { sans: true }) +
+      barreW('II. INFORMATIONS SUR LE PROJET D\'AFFICHAGE DYNAMIQUE') +
+      Pg(R('1. Objectif principal : ', { b: true }) + R('Amélioration de l\'information des usagers, campagnes de santé publique et promotion de la santé.')) +
+      Pg(R('2. Localisation prévue : ', { b: true }) + R(o.localisation)) + Pg(R('3. Type d\'affichage dynamique envisagé : ', { b: true }) + R(o.affichage)) +
+      (o.fir ? Pg(R('À NOTER ', { b: true }) + R(o.fir)) : '') +
+      barreW('III. DÉTAILS TECHNIQUES DES DEVIS') +
+      Pg(R('4. Nom de l\'entreprise prestataire : ', { b: true }) + R([o.prestataire, o.devis && '(devis ' + o.devis + ')'].filter(Boolean).join(' '))) +
+      Pg(R('5. Description des équipements et services fournis :', { b: true })) + lignes(o.equipements, true) +
+      Pg(R('6. Montant total du devis (HT et TTC) : ', { b: true }) + R([o.ht && eur(o.ht) + ' HT', o.ttc && eur(o.ttc) + ' TTC'].filter(Boolean).join(' / '))) +
+      Pg(R('7. Conformité avec l\'utilisation de VPS : ', { b: true }) + R('Le prestataire certifie que l\'ensemble des équipements respecte les recommandations.')) +
+      Pg(R('8. Délai estimé de réalisation : ', { b: true }) + R(o.delai)) +
+      barreW('IV. VALIDATION DE LA CONFORMITÉ TECHNIQUE') +
+      Pg(R('1. Éléments vérifiés avant la signature du devis : ', { b: true }) + R('respect du cahier des charges initial / compatibilité technique avec les infrastructures existantes.')) +
+      Pg(R('2. Nombre d\'appareils envisagé : ', { b: true }) + R(o.appareils)) +
+      Pg(R('Signature de validation par le référent technique FEMAS : ', { b: true }) + R('Nom : ' + o.referent + '          Signature :')) +
+      barreW('VI. ENGAGEMENT DE LA STRUCTURE') +
+      Pg(R('Je soussigné(e), représentant(e) légal(e) de la structure, certifie que l\'ensemble des informations fournies dans ce document sont exactes et conformes aux exigences de l\'ARS pour le forfait « Aide au fonctionnement : information des usagers ».', { z: 18 })) +
+      Pg(R('Nom :\nSignature :\nDate :'), { a: 120 }) +
+      barreW('VII. SUIVI ET HISTORIQUE') +
+      tab([['Étape', 'Date', 'Responsable', 'Commentaires'], ['Validation du devis technique', frL(o.date), 'S.PREVOST', ''], ['Transmission à l\'ARS', '', '', ''], ['Signature charte engagement', '', '', ''], ['Signature CPOM', '', '', ''], ['Installation réalisée', '', '', '']], [3400, 1600, 1800, 3100], { tete: true }) +
+      Pg(R('Ce document doit être conservé dans les archives de la structure pour toute vérification ultérieure par l\'ARS ou un autre organisme de contrôle.', { z: 16, c: '6B7785' }), { a: 0 }), [])
   };
 
-  window.PROPOSITIONS = { ouvrir, proposerCert, proposerCR, WORD, nomFichier, dossierAnnee };
+  window.PROPOSITIONS = { panneau, proposerCR, proposerCert, WORD, nomFichier };
 })();

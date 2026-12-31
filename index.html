@@ -673,12 +673,13 @@ tr.closed td{color:var(--mute)}
 }
 </style>
 
-<link rel="stylesheet" href="entete.css?v=20261231102438">
-<link rel="stylesheet" href="carte.css?v=20261231102438">
-<link rel="stylesheet" href="docs-cles.css?v=20261231102438">
-<link rel="stylesheet" href="colonnes.css?v=20261231102438">
-<link rel="stylesheet" href="responsive.css?v=20261231102438">
-<script>window.BUILD='20261231102438';
+<link rel="stylesheet" href="entete.css?v=20261231104215">
+<link rel="stylesheet" href="carte.css?v=20261231104215">
+<link rel="stylesheet" href="docs-cles.css?v=20261231104215">
+<link rel="stylesheet" href="fiche-onglets.css?v=20261231104215">
+<link rel="stylesheet" href="colonnes.css?v=20261231104215">
+<link rel="stylesheet" href="responsive.css?v=20261231104215">
+<script>window.BUILD='20261231104215';
 // Mises à jour : on vérifie au chargement, puis toutes les minutes et à chaque retour sur la fenêtre.
 // Nouvelle version : rechargement automatique, sauf si une saisie est en cours (un bandeau propose alors de recharger).
 (function(){let vu='';
@@ -692,15 +693,16 @@ tr.closed td{color:var(--mute)}
 })();
 </script>
 <script src="lib/msal-browser.min.js"></script>
-<script src="config.js?v=20261231102438"></script>
-<script src="donnees.js?v=20261231102438"></script>
-<script src="prestataires.js?v=20261231102438"></script>
-<script src="editorial.js?v=20261231102438"></script>
-<script src="alertes.js?v=20261231102438"></script>
-<script src="carte-fond.js?v=20261231102438"></script>
-<script src="docs-cles.js?v=20261231102438"></script>
-<script src="propositions.js?v=20261231102438"></script>
-<script src="colonnes.js?v=20261231102438"></script>
+<script src="config.js?v=20261231104215"></script>
+<script src="donnees.js?v=20261231104215"></script>
+<script src="prestataires.js?v=20261231104215"></script>
+<script src="editorial.js?v=20261231104215"></script>
+<script src="alertes.js?v=20261231104215"></script>
+<script src="carte-fond.js?v=20261231104215"></script>
+<script src="docs-cles.js?v=20261231104215"></script>
+<script src="propositions.js?v=20261231104215"></script>
+<script src="fiche-onglets.js?v=20261231104215"></script>
+<script src="colonnes.js?v=20261231104215"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -1082,7 +1084,7 @@ function drawTerr(){const el=$('#terr');if(!el)return;const ins=MM==='ins';const
  el.innerHTML='<h3>Hauts-de-France</h3><p class="tsum">'+v.length+(ins?' installation':' fiche')+(v.length>1?'s':'')+(ins?(car.length?', <span style="color:var(--red)">'+car.length+' en carence d\'usage</span>':''):(late.length||on?', <button class="tlate" aria-pressed="'+on+'" title="'+(on?'Retirer le filtre':'Ne montrer que les fiches à relancer')+'">'+late.length+' à relancer</button>':'')+((nal||ALF)?', <button class="tal" aria-pressed="'+ALF+'" title="'+(ALF?'Retirer le filtre':'Devis sans attestation, installation sans prise en main, Terminé sans activité, point de vigilance')+'">'+nal+' en alerte</button>':'')+(CARTE.pret()?', '+CARTE.sansFiche(SUIVIES()).length+' éligibles sans fiche':''))+'</p>'+
   '<table><thead><tr><th>Département</th><th>'+(ins?'Install.':'Fiches')+'</th><th>Écrans</th><th>'+(ins?'Carence':'Relance')+'</th></tr></thead><tbody>'+ds.map(d=>ln(d,DN[d],pool.filter(r=>DEP(r)===d))).join('')+(hr.length?ln('HR','Hors région',hr):'')+'</tbody></table>'}
 BLOCS.surveiller('#mapgrid','vps-colonnes',1101);
-document.addEventListener('click',e=>{const b=e.target.closest('[data-prop]');if(!b)return;const r=D.find(x=>x.i===SEL);if(!r)return;const L=JR[r.i]?VPSDATA.suivi(JR[r.i]).lignes:r.sv;PROPOSITIONS.ouvrir(r,b.dataset.prop,L&&L.length?L:r.sv||[])});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-prop]');if(!b)return;const t=document.querySelector('#fiche [data-fo="'+b.dataset.prop+'"]');if(t){t.click();t.scrollIntoView({block:'nearest'})}});
 CARTE.reserverLegende('#mapbox');
 $('#mleg').addEventListener('change',e=>{if(e.target.id==='lgfond'){CARTE.basculer(e.target.checked);drawPins();drawTerr()}if(e.target.id==='lginst'){CARTE.basculerInstallations(e.target.checked);drawPins()}});
 $('#terr').addEventListener('click',e=>{if(e.target.closest('.tal')){ALF=!ALF;render();return}if(e.target.closest('.tlate')){const on=F.rl.size===1&&F.rl.has('late');F.rl=on?new Set():new Set(['late']);render();return}
@@ -1261,10 +1263,10 @@ function drawFiche(){let r=D.find(x=>x.i===SEL);if(!r){r=D.filter(x=>x.act).sort
   '<span>Actions ouvertes</span><span class="ao">'+(r.ao?String(r.ao).split(/\r?\n/).filter(Boolean).map(a=>'<div>'+esc(a)+'</div>').join(''):'<span class="mute">Aucune</span>')+'</span></div></div></div>'+
  '<div class="pan blk"><h3 class="pa">Pièces jointes<span class="mute">dossier SharePoint de la structure</span>'+(/^https:\/\//i.test(r.dos||'')?'<a class="fold" href="'+esc(r.dos)+'" target="_blank" rel="noopener" title="Ouvrir le dossier SharePoint de la structure">'+TI('folder')+'Dossier ↗</a>':'')+'</h3><div id="dcl">'+(VPSDATA.demo?DOCSCLES.bloc(r,pjs(r).map(f=>({...f,n:/\.\w+$/.test(f.n)?f.n:f.n+'.'+f.x}))):'')+'</div><div class="pjl" id="pjl">'+(VPSDATA.demo?(()=>{const F=pjs(r);return F.length?F.map(f=>'<a href="#" onclick="return false" class="pf"><b class="x '+f.x+'">'+f.x.toUpperCase()+'</b><span class="n">'+esc(f.n)+'</span><span class="d">'+fr(f.d)+'</span></a>').join(''):'<div class="mute" style="padding:8px 14px">Aucun fichier</div>'})():'<div class="mute" style="padding:8px 14px">'+(r.dos?'Chargement…':'Pas de dossier SharePoint renseigné')+'</div>')+'</div></div>'+
  '</div></div>';
-preview();recap();if(!VPSDATA.demo&&/^https:\/\//i.test(r.dos||''))chargePJ(r)}
+preview();recap();FONGLETS.monter($('#fiche'),r,{suivi:JR[r.i]?VPSDATA.suivi(JR[r.i]).lignes:(r.sv||[])});if(VPSDATA.demo)FONGLETS.fichiers(r,pjs(r).map(f=>({...f,n:/\.\w+$/.test(f.n)?f.n:f.n+'.'+f.x})));if(!VPSDATA.demo&&/^https:\/\//i.test(r.dos||''))chargePJ(r)}
 const PJ={};
 async function chargePJ(r){const el=()=>SEL===r.i?$('#pjl'):null;
- try{const F=PJ[r.i]||(PJ[r.i]=await VPSDATA.fichiers(r.dos));const e=el();if(!e)return;{const c=$('#dcl');if(c)c.innerHTML=DOCSCLES.bloc(r,F)}
+ try{const F=PJ[r.i]||(PJ[r.i]=await VPSDATA.fichiers(r.dos));const e=el();if(!e)return;{const c=$('#dcl');if(c)c.innerHTML=DOCSCLES.bloc(r,F)}FONGLETS.fichiers(r,F);
   e.innerHTML=F.length?F.map(f=>{const x=f.dossier?'dossier':(f.n.split('.').pop()||'').toLowerCase().slice(0,4);return '<a href="'+esc(f.url)+'" target="_blank" rel="noopener" class="pf" title="Ouvrir '+esc(f.n)+'"><b class="x '+esc(x)+'">'+(f.dossier?TI('folder'):esc(x.toUpperCase()))+'</b><span class="n">'+esc(f.n)+'</span><span class="d">'+fr(f.d)+'</span></a>'}).join(''):'<div class="mute" style="padding:8px 14px">Dossier vide</div>'}
  catch(err){delete PJ[r.i];const e=el();if(e)e.innerHTML='<div class="mute" style="padding:8px 14px">Dossier inaccessible ('+esc(err.message)+'). Le bouton « Dossier ↗ » l\'ouvre dans SharePoint.</div>'}}
 function preview(){const pv=$('#pv');if(!pv)return;const t=TYPES.find(x=>x.k===NT),d=$('#nd').value,x=$('#nx').value.trim();pv.innerHTML='<span>'+(d?fr(d):'')+'</span> '+TI(t.ic)+' '+esc(x||'…')}

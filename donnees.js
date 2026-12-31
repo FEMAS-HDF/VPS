@@ -289,6 +289,40 @@
       return (j.value || []).map(f => ({ n: f.name, url: f.webUrl, d: jour(f.lastModifiedDateTime), dossier: !!f.folder }))
         .sort((a, b) => (b.dossier - a.dossier) || String(b.d).localeCompare(String(a.d)));
     },
+    // Photos du dossier SharePoint d'une structure (dossier et sous-dossiers sur deux niveaux), LECTURE SEULE.
+    // → [{ n, id, drive, sous, d }] ; le contenu se lit à la demande par image(drive, id).
+    async photos(url) {
+      const b64 = btoa(unescape(encodeURIComponent(url))).replace(/=+$/, '').replace(/\//g, '_').replace(/\+/g, '-');
+      const sel = '?$select=id,name,file,folder,lastModifiedDateTime,parentReference&$top=200';
+      const out = [], img = f => f.file && /^image\/(jpeg|png|gif|webp|heic|heif)$/i.test(f.file.mimeType || '') || /\.(jpe?g|png|webp|heic)$/i.test(f.name);
+      const tour = async (items, sous, niveau) => {
+        for (const f of items) {
+          if (img(f)) out.push({ n: f.name, id: f.id, drive: f.parentReference && f.parentReference.driveId, sous, d: jour(f.lastModifiedDateTime) });
+          else if (f.folder && niveau < 2 && out.length < 120) {
+            const j = await appel('https://graph.microsoft.com/v1.0/drives/' + f.parentReference.driveId + '/items/' + f.id + '/children' + sel);
+            await tour(j.value || [], (sous ? sous + ' / ' : '') + f.name, niveau + 1);
+          }
+        }
+      };
+      const j = await appel('https://graph.microsoft.com/v1.0/shares/u!' + b64 + '/driveItem/children' + sel);
+      await tour(j.value || [], '', 0);
+      return out;
+    },
+    // Texte d'un fichier du dossier d'une structure (ex. proposition-cr.json déposée par Claude), LECTURE SEULE ; '' s'il n'existe pas
+    async lireTexte(url, nom) {
+      const b64 = btoa(unescape(encodeURIComponent(url))).replace(/=+$/, '').replace(/\//g, '_').replace(/\+/g, '-');
+      const j = await appel('https://graph.microsoft.com/v1.0/shares/u!' + b64 + '/driveItem/children?$select=id,name,parentReference&$top=200');
+      const f = (j.value || []).find(x => x.name.toLowerCase() === nom.toLowerCase());
+      if (!f) return '';
+      return (await this.image(f.parentReference.driveId, f.id)).text();
+    },
+    async image(drive, id) {
+      const jeton = await jetonFrais();
+      if (!jeton) throw new Error('reconnexion Microsoft nécessaire');
+      const rep = await fetch('https://graph.microsoft.com/v1.0/drives/' + drive + '/items/' + id + '/content', { headers: { Authorization: 'Bearer ' + jeton } });
+      if (!rep.ok) throw new Error('photo illisible (' + rep.status + ')');
+      return rep.blob();
+    },
     // Remplace tout le Suivi, seulement s'il n'a pas changé depuis son chargement dans l'appli
     async remplacerSuivi(id, ancien, nouveau) {
       const avant = await appel(ITEMS() + id + '/fields?$select=HistoriquePlanner');
