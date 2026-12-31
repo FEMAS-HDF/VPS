@@ -46,14 +46,16 @@
     const date = (r.j && r.j.VisiteSite) || auj();
     const salle = n => ({ local: n, prevu: '1 écran 43" + 1 box + support', statut: 'À installer', obs: '', photos: [] });
     return {
+      etape: r.s || '', type: r.ty || '', commune: [r.cp, r.c].filter(Boolean).join(' '), prestataire: r.pr || '',
       date, intervenant: 'S. PREVOST', structure: nomCourt(r), finess: r.it === 'FINESS' || !r.it ? r.id || '' : '', ars: r.ars || '',
-      inter: ct[0] || '', interTel: tel(r.ct), interMail: mail(r.ct), leader: '', leaderTel: '', leaderMail: '',
-      maturite: '', adhesion: '', obs: '', service: 'Accompagnement Affichage dynamique', contexte: '', autres: '', dispo: '',
+      inter: (ct[0] || '').replace(/\s*\([^)]*\)/, ''), interRole: ((ct[0] || '').match(/\(([^)]+)\)/) || ['', ''])[1], interTel: tel(r.ct), interMail: mail(r.ct),
+      leader: '', leaderRole: '', leaderTel: '', leaderMail: '',
+      adhesion: '', obs: '', service: 'Accompagnement affichage dynamique', contexte: '', autres: '', dispo: '',
       descriptif: 'Attendu : mise en place d\'écrans d\'affichage dynamique à destination des patients au sein de la ' + nomCourt(r) + '.\nVisite de site réalisée le ' + frL(date) + ' pour état des lieux et recommandations techniques.',
       locaux: L.length ? L.flatMap(l => Array.from({ length: Math.max(1, +l.ne || 1) }, (_, k) => salle((l.n || 'Salle') + (+l.ne > 1 ? ' – salle ' + (k + 1) : ''))))
         : Array.from({ length: Math.max(1, +ne || 1) }, (_, k) => salle('Salle ' + (k + 1))),
-      vigilance: '', info: 'Cotisation SACEM à envisager pour la mise en œuvre.',
-      config: String(ne || ''), nb: String(ne || ''), taille: '43', option: '', box: (ne ? ne + ' ' : '') + 'Strong Leap S3+ V2', recoCompl: '(Évaluer variable sur la duplication de signal avec splitter)',
+      materiel: [{ k: 'ecran', n: +ne || 1, taille: '43' }, { k: 'vesa', n: +ne || 1 }, { k: 'leap', n: +ne || 1 }],
+      vigil: ['sacem'], vigilance: '', travaux: [], recoCompl: '',
       deroule: DEROULE_DEFAUT,
       suivi: 'Prévoir suivi devis et recommandation auprès des prestataires avec S. PREVOST'
     };
@@ -83,33 +85,55 @@
     '<td><select data-l="statut">' + STATUTS.map(s => '<option' + (s === x.statut ? ' selected' : '') + '>' + s + '</option>').join('') + '</select></td>' +
     '<td>' + E('obs', x.obs, 'l', 'Observations') + '</td><td><button type="button" class="pr-x" title="Retirer la salle">×</button></td></tr>';
 
-  const feuilleCR = P => '<div class="feuille cr">' +
-    '<div class="fx-t">FICHE ACCOMPAGNEMENT VPS</div>' +
-    '<div class="g2">' + champ('date', frL(P.date), 'Date', 'jj/mm/aaaa') + champ('intervenant', P.intervenant, 'Intervenant') + '</div>' +
-    '<div class="g2">' + champ('structure', P.structure, 'Structure') + champ('finess', P.finess, 'FINESS') + '</div>' +
-    '<div class="g2">' + champ('ars', P.ars, 'Chargé de territoire') + '<div></div></div>' +
-    '<div class="fx-s">Informations contact</div>' +
-    '<div class="g3">' + champ('inter', P.inter, 'Interlocuteur') + champ('interTel', P.interTel, 'Téléphone') + champ('interMail', P.interMail, '@') + '</div>' +
-    '<div class="g3">' + champ('leader', P.leader, 'Leader') + champ('leaderTel', P.leaderTel, 'Téléphone') + champ('leaderMail', P.leaderMail, '@') + '</div>' +
-    '<div class="g2">' + champ('maturite', P.maturite, 'Maturité / Compo') + '<div></div></div>' +
-    '<div class="g2">' + champ('adhesion', P.adhesion, 'Date adhésion') + champ('obs', P.obs, 'Obs') + '</div>' +
-    '<div class="g2">' + champ('service', P.service, 'Demandes de service') + champ('contexte', P.contexte, 'Contexte') + '</div>' +
-    '<div class="g2">' + champ('autres', P.autres, 'Demandes autres/spéciales') + champ('dispo', P.dispo, 'Disponibilité pour suivis') + '</div>' +
-    '<div class="fx-h">PROJET AFFICHAGE DYNAMIQUE</div>' +
-    barre('DESCRIPTIF PROJET') + E('descriptif', P.descriptif, 'bloc') +
-    barre('OBSERVATIONS SUR SITE') +
-    '<table class="obs"><thead><tr><th>Local / Salle</th><th>Photos</th><th>Installation prévue</th><th>Statut</th><th>Observations</th><th></th></tr></thead><tbody>' +
-    P.locaux.map(ligne).join('') + '</tbody></table><button type="button" class="pr-plus">+ Ajouter une salle</button>' +
-    barre('POINTS DE VIGILANCE') + E('vigilance', P.vigilance, 'bloc', 'Un point par ligne') +
-    '<div class="info"><b>Info complémentaire</b> ' + E('info', P.info, 'in') + '</div>' +
-    barre('RECOMMANDATIONS TECHNIQUES POUR DEVIS') +
-    '<div class="reco"><p><b>Configuration</b> ' + E('config', P.config, 'in c') + '<span class="ill">illustrations du modèle (solutions sans fil à éviter, option boîtier, support, boîtiers)</span></p>' +
-    '<p>L\'implantation de</p><p class="pu">• ' + E('nb', P.nb, 'in c') + ' écrans affichage dynamique ou Smart TV env. ' + E('taille', P.taille, 'in c') + ' pouces.<br><b>Impératif : planification allumage et extinction et BOOT sur supports amovibles</b></p>' +
-    '<p>Gamme affichage dynamique LG ou Iiyama. ' + E('option', P.option, 'in', 'option') + '</p>' +
-    '<p>Pour pilotage centralisé : ' + E('box', P.box, 'in') + ' sur raccordement sur RJ45</p>' + E('recoCompl', P.recoCompl, 'bloc', 'Compléments (travaux, options…)') + '</div>' +
-    barre('PROPOSITION DÉROULÉ') + E('deroule', P.deroule, 'bloc puces') +
-    barre('SUIVI') + E('suivi', P.suivi, 'bloc puces') + '</div>';
-
+  const ETAPES_CR = ['Projet', 'Accompagnement', 'Avis technique', 'Financement', 'Mise en œuvre', 'Terminé'];
+  const vignetteVisuel = k => '<img class="vis" alt="" data-vis="' + k + '">';
+  const feuilleCR = P => {
+    const C = window.CRWORD || { CATALOGUE: [], VIGILANCES: [], TRAVAUX: [] };
+    const iE = (parseInt(P.etape, 10) || 0) - 1;
+    const M = (P.materiel || []).map(m => Object.assign({}, C.CATALOGUE.find(c => c.k === m.k), m)).filter(m => m.t);
+    const nbE = (M.find(m => m.k === 'ecran') || {}).n || '';
+    const vigCo = C.VIGILANCES.filter(v => (P.vigil || []).includes(v.k) && v.k !== 'sacem');
+    const carte = (role, k, kr, kt, km) => '<div class="c2 ct"><span class="mi">' + role + '</span>' + E(k, P[k], 'nm', 'Nom') + E(kr, P[kr], 'ro', 'Fonction') +
+      '<div class="tl"><span>Tél.</span>' + E(kt, P[kt], 'in', '—') + '</div><div class="tl"><span>Mail</span>' + E(km, P[km], 'in', '—') + '</div></div>';
+    return '<div class="feuille cr v27">' +
+      '<div class="v-tete"><img src="logo-clair.png" alt="VidéoPrev Santé"><span>COMPTE RENDU DE VISITE</span></div>' +
+      '<div class="v-lib">PROJET AFFICHAGE DYNAMIQUE</div>' +
+      '<div class="v-r1"><div class="c2 id">' + E('structure', P.structure, 'big', 'Structure') + '<div class="sous">' + E('type', P.type, 'in', 'type') + ' · FINESS ' + E('finess', P.finess, 'in', '—') + ' · ' + E('commune', P.commune, 'in', 'commune') + '</div></div>' +
+      '<div class="c2 vis-b"><span class="mi">Visite sur site</span>' + E('date', frL(P.date), 'dt', 'jj/mm/aaaa') + E('intervenant', P.intervenant, 'iv') + '</div></div>' +
+      '<div class="v-r2">' + carte('Interlocuteur', 'inter', 'interRole', 'interTel', 'interMail') + carte('Leader', 'leader', 'leaderRole', 'leaderTel', 'leaderMail') +
+      '<div class="c2 pa"><span class="mi">Chargé(e) de territoire</span>' + E('ars', P.ars, 'nm2', '—') + '<span class="mi">Prestataire</span>' + E('prestataire', P.prestataire, 'nm2', '—') + '<span class="mi">Demande</span>' + E('service', P.service, 'nm2', '—') + '</div></div>' +
+      '<div class="c2 ctx"><div><span class="mi">Contexte</span>' + E('contexte', P.contexte, 'in w', '—') + '</div><div><span class="mi">Adhésion</span>' + E('adhesion', P.adhesion, 'in', '—') + '</div><div><span class="mi">Observations</span>' + E('obs', P.obs, 'in w', '—') + '</div>' +
+      '<div><span class="mi">Demandes particulières</span>' + E('autres', P.autres, 'in w', '—') + '</div><div><span class="mi">Disponibilités pour le suivi</span>' + E('dispo', P.dispo, 'in w', '—') + '</div><p class="nb">Les rubriques vides ne s\'impriment pas.</p></div>' +
+      (iE >= 0 ? '<div class="v-frise">' + ETAPES_CR.map((e, k) => '<span class="' + (k === iE ? 'on' : k < iE ? 'av' : '') + '">' + e + '</span>').join('') + '</div>' : '') +
+      '<div class="v-t">Descriptif du projet</div>' + E('descriptif', P.descriptif, 'bloc') +
+      '<div class="v-t">Observations sur site</div>' +
+      '<table class="obs"><thead><tr><th>Salle</th><th>Photos</th><th>Installation prévue</th><th>Statut</th><th>Observations</th><th></th></tr></thead><tbody>' +
+      P.locaux.map(ligne).join('') + '</tbody></table><button type="button" class="pr-plus">+ Ajouter une salle</button>' +
+      '<div class="v-t">Points de vigilance</div><div class="c2 vig">' + vigCo.map(v => '<div class="vl"><b>!</b>' + esc(v.t) + '</div>').join('') +
+      E('vigilance', P.vigilance, 'bloc', 'Autre point, un par ligne (les points fréquents se cochent à gauche)') +
+      ((P.vigil || []).includes('sacem') ? '<div class="vl sac"><b>Info complémentaire :</b> cotisation SACEM à envisager pour la mise en œuvre.</div>' : '') +
+      ((P.vigil || []).includes('sansfil') ? '<div class="vl">' + vignetteVisuel('sansfil') + '</div>' : '') + '</div>' +
+      '<div class="v-t">Recommandations techniques pour devis</div>' +
+      '<p class="cfg">Configuration <b>' + (nbE ? nbE + ' écran' + (nbE > 1 ? 's' : '') : '…') + '</b></p>' +
+      '<div class="v-mat">' + (M.length ? M.map(m => '<div class="c2 mat">' + (m.img ? vignetteVisuel(m.img) : '<span class="ph0"></span>') + '<b>' + esc(m.t + (m.taille ? ' ' + m.taille + '"' : '')) + '</b><span class="q">× ' + esc(m.n || 1) + '</span><small>' + esc(m.d || '') + '</small></div>').join('') : '<p class="nb">Coche le matériel à gauche.</p>') + '</div>' +
+      '<p><b class="bl">Impératif :</b> planification allumage et extinction, et BOOT sur supports amovibles.</p>' +
+      (C.TRAVAUX.some(t => (P.travaux || []).includes(t.k)) ? '<p><b>Travaux préalables</b></p><ul>' + C.TRAVAUX.filter(t => (P.travaux || []).includes(t.k)).map(t => '<li>' + esc(t.t) + '</li>').join('') + '</ul>' : '') +
+      E('recoCompl', P.recoCompl, 'bloc', 'Compléments (options, précisions…)') +
+      '<div class="v-t">Proposition de déroulé</div>' + E('deroule', P.deroule, 'bloc num') +
+      '<div class="v-t">Suivi</div>' + E('suivi', P.suivi, 'bloc puces') + '</div>';
+  };
+  // Colonne « Ajouter au compte rendu » (cases à cocher, comme dans Facilitation)
+  const ajouts = P => {
+    const C = window.CRWORD; if (!C) return '';
+    const has = (L, k) => (L || []).some(x => (x.k || x) === k);
+    const mat = k => (P.materiel || []).find(m => m.k === k) || {};
+    return '<aside class="cr-aj"><h4>Matériel</h4>' + C.CATALOGUE.map(c => '<label class="aj m"><input type="checkbox" data-mat="' + c.k + '"' + (has(P.materiel, c.k) ? ' checked' : '') + '>' +
+      (c.img ? vignetteVisuel(c.img) : '<span class="ph0"></span>') + '<span class="t">' + esc(c.t) + '</span>' +
+      '<span class="o">' + (c.tailles ? '<select data-taille="' + c.k + '">' + c.tailles.map(t => '<option' + ((mat(c.k).taille || '43') === t ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>"' : '') +
+      '× <input type="number" min="1" max="40" data-qte="' + c.k + '" value="' + esc(mat(c.k).n || 1) + '"></span></label>').join('') +
+      '<h4>Points de vigilance</h4>' + C.VIGILANCES.map(v => '<label class="aj"><input type="checkbox" data-vig="' + v.k + '"' + ((P.vigil || []).includes(v.k) ? ' checked' : '') + '><span class="t">' + esc(v.t) + '</span></label>').join('') +
+      '<h4>Travaux préalables</h4>' + C.TRAVAUX.map(t => '<label class="aj"><input type="checkbox" data-trav="' + t.k + '"' + ((P.travaux || []).includes(t.k) ? ' checked' : '') + '><span class="t">' + esc(t.t) + '</span></label>').join('') + '</aside>';
+  };
   const feuilleCert = P => '<div class="feuille cert">' +
     '<div class="ct-t">Attestation conformité</div><div class="ct-s">Écrans de prévention</div>' +
     '<p class="ct-i">Attestation garantissant la conformité technique des installations d\'affichage dynamique soumises par voie de devis. Dans le cadre de l\'« Aide au fonctionnement : information des usagers », les installations techniques doivent être compatibles avec l\'utilisation de la plateforme VidéoPrev Santé.</p>' +
@@ -161,13 +185,14 @@
       (st.source === 'claude' ? 'proposition rédigée à partir de tes notes et du compte rendu Upmeet' : ex ? 'nouvelle version (« ' + esc(ex.n) + ' » est déjà dans le dossier) · pré-rempli depuis la fiche' : ctx.charge || VPSDATA.demo ? 'pas encore dans le dossier · pré-rempli depuis la fiche' : 'lecture du dossier…') +
       (env ? ' · envoi noté le ' + frC(env) : '') + '</span></div>' +
       '<div class="dact"><span class="pr-ok"></span><button type="button" class="btn" data-raz title="Revenir au pré-remplissage depuis la fiche">Réinitialiser</button><button type="button" class="btn go" data-creer>Créer le Word</button></div></div>' +
-      (genre === 'cr' ? feuilleCR(st.P) : feuilleCert(st.P));
+      (genre === 'cr' ? '<div class="crw">' + ajouts(st.P) + feuilleCR(st.P) + '</div>' : feuilleCert(st.P));
     brancher(el, r, genre, suivi, ctx, cle);
+    afficherVisuels(el);
   }
 
   function lire(el, genre) {
     const o = {};
-    el.querySelectorAll('.feuille > [data-k], .feuille .cf [data-k], .feuille .info [data-k], .feuille .reco [data-k]').forEach(x => o[x.dataset.k] = x.innerText.replace(/\u00a0/g, ' ').replace(/\n{3,}/g, '\n\n').trim());
+    [...el.querySelectorAll('.feuille [data-k]')].filter(x => !x.closest('table.obs')).forEach(x => o[x.dataset.k] = x.innerText.replace(/\u00a0/g, ' ').replace(/\n{3,}/g, '\n\n').trim());
     if (o.date && /^\d\d\/\d\d\/\d{4}$/.test(o.date)) o.date = o.date.slice(6) + '-' + o.date.slice(3, 5) + '-' + o.date.slice(0, 2);
     if (genre === 'cr') o.locaux = [...el.querySelectorAll('table.obs tbody tr')].map(tr => ({
       local: tr.querySelector('[data-k=local]').innerText.trim(), prevu: tr.querySelector('[data-k=prevu]').innerText.trim(),
@@ -187,14 +212,24 @@
       b.disabled = true; ok.textContent = 'Fabrication…';
       try {
         const imgs = genre === 'cr' ? await imagesPour(r, o.locaux) : {};
-        const n = nomFichier(genre, o), url = URL.createObjectURL(genre === 'cr' ? await crDepuisModele(o, imgs).catch(err => { console.warn('Modèle CR indisponible, Word simplifié', err); ok.dataset.simple = '1'; return WORD.cr(o, imgs) }) : WORD.cert(o));
+        const n = nomFichier(genre, o), url = URL.createObjectURL(genre === 'cr' ? CRWORD.fabriquer(o, imgs, await chargerVisuels(), await logoVPS()) : WORD.cert(o));
         Object.assign(document.createElement('a'), { href: url, download: n }).click();
         setTimeout(() => URL.revokeObjectURL(url), 5000);
-        ok.textContent = (ok.dataset.simple ? (VPSDATA.demo ? 'Démo : Word simplifié (en vrai, ton modèle 2027) : ' : 'Modèle introuvable, Word simplifié créé : ') : 'Word créé sur ton modèle : ') + n + ' · à déposer dans le dossier (X- ' + (o.date || auj()).slice(0, 4) + ')'; delete ok.dataset.simple;
+        ok.textContent = 'Word créé : ' + n + ' · à déposer dans le dossier (X- ' + (o.date || auj()).slice(0, 4) + ')' + (VPSDATA.demo ? ' · démo : seul le visuel écran est disponible' : '');
       } catch (err) { ok.textContent = 'Échec : ' + (err.message || err) }
       b.disabled = false;
     };
     if (genre !== 'cr') return;
+    el.onchange = ev => {
+      const t = ev.target, P = ETAT[cle].P, d = t.dataset;
+      if (!(d.mat || d.qte || d.taille || d.vig || d.trav)) { garder(); return }
+      const k = d.mat || d.qte || d.taille, M = P.materiel = P.materiel || [];
+      if (d.mat) { if (t.checked) { const lab = t.closest('label'); M.push({ k, n: +(lab.querySelector('[data-qte]') || {}).value || 1, taille: (lab.querySelector('[data-taille]') || {}).value }) } else P.materiel = M.filter(m => m.k !== k) }
+      if (d.qte || d.taille) { let m = M.find(x => x.k === k); if (!m) { m = { k }; M.push(m); t.closest('label').querySelector('[data-mat]').checked = true } if (d.qte) m.n = +t.value || 1; else m.taille = t.value }
+      if (d.vig) P.vigil = t.checked ? [...new Set([...(P.vigil || []), d.vig])] : (P.vigil || []).filter(x => x !== d.vig);
+      if (d.trav) P.travaux = t.checked ? [...new Set([...(P.travaux || []), d.trav])] : (P.travaux || []).filter(x => x !== d.trav);
+      garder(); panneau(el, r, genre, suivi, ctx);
+    };
     el.onclick = ev => {
       if (ev.target.closest('.pr-x')) { ev.target.closest('tr').remove(); garder() }
       if (ev.target.closest('.pr-plus')) { el.querySelector('table.obs tbody').insertAdjacentHTML('beforeend', ligne({ local: 'Salle', prevu: '1 écran 43" + 1 box + support', statut: 'À installer', obs: '', photos: [] })); garder() }
@@ -268,24 +303,31 @@
     const out = {};
     for (const n of new Set(locaux.flatMap(l => l.photos || []))) {
       const b = await blobPhoto(r, n), im = await createImageBitmap(b);
-      out[n] = { data: new Uint8Array(await b.arrayBuffer()), w: im.width, h: im.height };
+      out[n] = { data: new Uint8Array(await b.arrayBuffer()), w: im.width, h: im.height, type: 'jpg' };
     }
     return out;
   }
 
-  // Compte rendu sur le modèle Word de Seb (« 00- CR VIERGE 2027.docx », repères «CLE»), lu dans SharePoint ; pas de copie dans le dépôt (public)
-  let MODELE = null;
-  async function crDepuisModele(o, imgs) {
-    if (VPSDATA.demo) throw new Error('démo : le modèle Word reste dans SharePoint (dépôt public)');
-    if (!MODELE) MODELE = await VPSDATA.modele((window.VPSCONFIG || {}).modeleCR);
-    const v = { DATE: frL(o.date), INTERVENANT: o.intervenant, STRUCTURE: o.structure, FINESS: o.finess, ARS: o.ars, ARS2: '',
-      INTER: o.inter, INTER_TEL: o.interTel, INTER_MAIL: o.interMail, LEADER: o.leader, LEADER_TEL: o.leaderTel, LEADER_MAIL: o.leaderMail,
-      MATURITE: o.maturite, ADHESION: o.adhesion, OBS: o.obs, SERVICE: o.service, CONTEXTE: o.contexte, AUTRES: o.autres, DISPO: o.dispo,
-      DESCRIPTIF: o.descriptif, VIGILANCE: o.vigilance, INFO: o.info ? 'Info Complémentaire ' + o.info : '',
-      CONFIG: o.config, NB: o.nb, TAILLE: o.taille, OPTION: o.option, BOX: o.box, RECO_COMPL: o.recoCompl, DEROULE: o.deroule, SUIVI: o.suivi };
-    const salles = (o.locaux || []).map(l => ({ nom: l.local, texte: [l.prevu, l.statut, l.obs].filter(Boolean).join('\n'), photos: l.photos || [] }));
-    return MODELEWORD.remplir(MODELE, v, salles, imgs);
+  /* Visuels du matériel : l'écran est un dessin de l'appli (visuels/ecran.png) ; support VESA, box et « sans fil à éviter »
+     sont repris du modèle de Seb et lus dans SharePoint (config.js visuelsCR), jamais copiés dans le dépôt public. */
+  const FICHIERS_VISUELS = { vesa: 'vesa.png', leap: 'box-leap.png', thomson: 'box-thomson.png', sansfil: 'sans-fil.png' };
+  const VIS = {};
+  const versImage = async u8 => { const b = new Blob([u8]); const im = await createImageBitmap(b); return { data: u8, w: im.width, h: im.height, type: 'png', url: URL.createObjectURL(b) } };
+  async function unVisuel(k) {
+    if (k in VIS) return VIS[k];
+    VIS[k] = (async () => {
+      try {
+        if (k === 'ecran') return await versImage(new Uint8Array(await (await fetch('visuels/ecran.png')).arrayBuffer()));
+        if (VPSDATA.demo || !FICHIERS_VISUELS[k]) return null;
+        return await versImage(await VPSDATA.modele(((window.VPSCONFIG || {}).visuelsCR || '') + FICHIERS_VISUELS[k]));
+      } catch (e) { console.warn('Visuel indisponible', k, e); return null }
+    })();
+    return VIS[k];
   }
+  async function chargerVisuels() { const o = {}; for (const k of ['ecran', ...Object.keys(FICHIERS_VISUELS)]) { const v = await unVisuel(k); if (v) o[k] = v } return o }
+  function afficherVisuels(el) { el.querySelectorAll('img[data-vis]').forEach(async i => { const v = await unVisuel(i.dataset.vis); if (v) i.src = v.url; else i.classList.add('absent') }) }
+  let LOGO = null;
+  async function logoVPS() { if (!LOGO) try { LOGO = await versImage(new Uint8Array(await (await fetch('logo-clair.png')).arrayBuffer())) } catch (_) { } return LOGO }
 
   const nomFichier = (genre, o) => {
     const s = (o.structure || 'structure').toUpperCase().replace(/[\\/:*?"<>|#%&]/g, '').trim();
@@ -332,36 +374,83 @@
       '<pic:nvPicPr><pic:cNvPr id="' + id + '" name="photo' + id + '.jpg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rImg' + id + '"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>' +
       '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + cx + '" cy="' + cy + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>';
   };
-  const doc = (corps, imgs) => {
+  // Document Word : corps, images (photos), en-tête facultatif { logo: {data,w,h}, titre, sous } et pied de page
+  const doc = (corps, imgs, tete) => {
     const W = 'http://schemas.openxmlformats.org/', O = 'xmlns="' + W + 'package/2006/', H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
     const ns = 'xmlns:w="' + W + 'wordprocessingml/2006/main" xmlns:r="' + W + 'officeDocument/2006/relationships" xmlns:wp="' + W + 'drawingml/2006/wordprocessingDrawing" xmlns:a="' + W + 'drawingml/2006/main" xmlns:pic="' + W + 'drawingml/2006/picture"';
+    const avecTete = !!(tete && tete.logo);
+    const entete = avecTete ? H + '<w:hdr ' + ns + '>' +
+      '<w:tbl><w:tblPr><w:tblW w:w="9900" w:type="dxa"/><w:tblBorders><w:bottom w:val="single" w:sz="12" w:space="0" w:color="' + VERT + '"/></w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="2000"/><w:gridCol w:w="7900"/></w:tblGrid><w:tr>' +
+      '<w:tc><w:tcPr><w:tcW w:w="2000" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>' + Pg(image(900, Object.assign({}, tete.logo), 2.6).replace('rImg900', 'rLogo'), { a: 60 }) + '</w:tc>' +
+      '<w:tc><w:tcPr><w:tcW w:w="7900" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>' + Pg(R(tete.titre, { z: 30, c: BLEU }), { jc: 'right', a: 0 }) + Pg(R(tete.sous, { z: 17, c: '6B7785' }), { jc: 'right', a: 60 }) + '</w:tc></w:tr></w:tbl>' +
+      Pg('', { a: 0 }) + '</w:hdr>' : '';
+    const pied = H + '<w:ftr ' + ns + '>' + Pg(R('VidéoPrev Santé · FEMAS Hauts-de-France · page ', { z: 15, c: '8A94A3' }) +
+      '<w:r><w:rPr><w:sz w:val="15"/><w:color w:val="8A94A3"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:sz w:val="15"/><w:color w:val="8A94A3"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:rPr><w:sz w:val="15"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>', { jc: 'right', a: 0 }) + '</w:ftr>';
+    const relsDoc = imgs.map(i => '<Relationship Id="rImg' + i.id + '" Type="' + W + 'officeDocument/2006/relationships/image" Target="media/photo' + i.id + '.jpg"/>').join('') +
+      (avecTete ? '<Relationship Id="rHdr" Type="' + W + 'officeDocument/2006/relationships/header" Target="header1.xml"/>' : '') +
+      '<Relationship Id="rFtr" Type="' + W + 'officeDocument/2006/relationships/footer" Target="footer1.xml"/>';
     return zip([
-      ['[Content_Types].xml', H + '<Types ' + O + 'content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'],
+      ['[Content_Types].xml', H + '<Types ' + O + 'content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+        (avecTete ? '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>' : '') + '<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>'],
       ['_rels/.rels', H + '<Relationships ' + O + 'relationships"><Relationship Id="rId1" Type="' + W + 'officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
-      ['word/_rels/document.xml.rels', H + '<Relationships ' + O + 'relationships">' + imgs.map(i => '<Relationship Id="rImg' + i.id + '" Type="' + W + 'officeDocument/2006/relationships/image" Target="media/photo' + i.id + '.jpg"/>').join('') + '</Relationships>'],
-      ['word/document.xml', H + '<w:document ' + ns + '><w:body>' + corps + '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1000" w:right="1000" w:bottom="1000" w:left="1000" w:header="600" w:footer="600" w:gutter="0"/></w:sectPr></w:body></w:document>'],
+      ['word/_rels/document.xml.rels', H + '<Relationships ' + O + 'relationships">' + relsDoc + '</Relationships>'],
+      ...(avecTete ? [['word/_rels/header1.xml.rels', H + '<Relationships ' + O + 'relationships"><Relationship Id="rLogo" Type="' + W + 'officeDocument/2006/relationships/image" Target="media/logo.png"/></Relationships>'], ['word/header1.xml', entete], ['word/media/logo.png', tete.logo.data]] : []),
+      ['word/footer1.xml', pied],
+      ['word/document.xml', H + '<w:document ' + ns + '><w:body>' + corps + '<w:sectPr>' + (avecTete ? '<w:headerReference w:type="default" r:id="rHdr"/>' : '') + '<w:footerReference w:type="default" r:id="rFtr"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1900" w:right="1000" w:bottom="1000" w:left="1000" w:header="500" w:footer="500" w:gutter="0"/></w:sectPr></w:body></w:document>'],
       ...imgs.map(i => ['word/media/photo' + i.id + '.jpg', i.data])
     ]);
   };
+  // Charte VPS (logo) : bleu et vert
+  const BLEU = '22489B', VERT = '7DB928', GRIS = 'F2F4F7';
+  const ETAPES = [['1- Projet', 'Projet'], ['2- Accompagnement', 'Accompagnement'], ['3- Avis technique', 'Avis technique'], ['4- Financement', 'Financement'], ['5- Mise en œuvre', 'Mise en œuvre'], ['6- Terminé', 'Terminé']];
+  // Cellule de tableau (fond, bordures, largeur) contenant des paragraphes déjà faits
+  const tc = (contenu, w, o = {}) => '<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/>' + (o.span ? '<w:gridSpan w:val="' + o.span + '"/>' : '') +
+    (o.fill ? '<w:shd w:val="clear" w:color="auto" w:fill="' + o.fill + '"/>' : '') + (o.bd ? '<w:tcBorders>' + o.bd + '</w:tcBorders>' : '') +
+    '<w:tcMar><w:top w:w="' + (o.mh ?? 80) + '" w:type="dxa"/><w:left w:w="140" w:type="dxa"/><w:bottom w:w="' + (o.mh ?? 80) + '" w:type="dxa"/><w:right w:w="140" w:type="dxa"/></w:tcMar><w:vAlign w:val="' + (o.v || 'top') + '"/></w:tcPr>' + (contenu || Pg('', { a: 0 })) + '</w:tc>';
+  const tbl = (lignes, larg, o = {}) => '<w:tbl><w:tblPr><w:tblW w:w="' + larg.reduce((a, b) => a + b, 0) + '" w:type="dxa"/><w:tblBorders>' +
+    ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(k => '<w:' + k + ' w:val="' + (o.bord ? 'single' : 'nil') + '" w:sz="4" w:space="0" w:color="' + (o.bord || 'FFFFFF') + '"/>').join('') +
+    '</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>' + larg.map(w => '<w:gridCol w:w="' + w + '"/>').join('') + '</w:tblGrid>' +
+    lignes.map(l => '<w:tr>' + l + '</w:tr>').join('') + '</w:tbl>';
+  const titreSection = t => Pg(R(t.toUpperCase(), { b: true, z: 20, c: BLEU }), { b: 280, a: 100, bd: undefined }).replace('<w:pPr>', '<w:pPr><w:pBdr><w:bottom w:val="single" w:sz="8" w:space="3" w:color="' + VERT + '"/></w:pBdr>');
+  const petit = (t, c) => R(t, { z: 15, c: c || '8A94A3' });
+  // Carte contact : rôle en petit, nom en gras, téléphone et courriel
+  const carte = (role, nom, fonction, tel, mail) => Pg(petit(role.toUpperCase(), BLEU), { a: 20 }) + Pg(R(nom || '—', { b: true, z: 21 }), { a: 10 }) +
+    (fonction ? Pg(R(fonction, { z: 17, c: '4A5563' }), { a: 10 }) : '') + Pg(R([tel, mail].filter(Boolean).join('   ·   ') || ' ', { z: 17, c: '4A5563' }), { a: 0 });
+
   const WORD = {
-    cr: (o, photos = {}) => {
+    cr: (o, photos = {}, logo) => {
       const imgs = []; let id = 1;
-      const cellPhotos = l => (l.photos || []).filter(n => photos[n]).map(n => { const i = Object.assign({ id: id++ }, photos[n]); imgs.push(i); return Pg(image(i.id, i, 4.2), { a: 60, jc: 'center' }) }).join('') || Pg(R(''), { a: 0 });
-      const corps =
-        Pg(R('FICHE ACCOMPAGNEMENT VPS', { c: 'FFFFFF', z: 20 }), { fill: '7A8599', jc: 'right', a: 160 }) +
-        tab([[cf(frL(o.date), 'Date'), cf(o.intervenant, 'Intervenant')], [cf(o.structure, 'Structure'), cf(o.finess, 'FINESS')], [cf(o.ars, 'Chargé de territoire'), cf('', '')]], [4950, 4950], { sans: true }) +
-        Pg(R('Informations contact', { b: true }), { jc: 'center', bd: '1F2933', a: 80 }) +
-        tab([[cf(o.inter, 'Interlocuteur'), cf(o.interTel, 'Téléphone'), cf(o.interMail, '@')], [cf(o.leader, 'Leader'), cf(o.leaderTel, 'Téléphone'), cf(o.leaderMail, '@')]], [3300, 2600, 4000], { sans: true }) +
-        tab([[cf(o.maturite, 'Maturité / Compo'), cf('', '')], [cf(o.adhesion, 'Date adhésion'), cf(o.obs, 'Obs')], [cf(o.service, 'Demandes de service'), cf(o.contexte, 'Contexte')], [cf(o.autres, 'Demandes autres/spéciales'), cf(o.dispo, 'Disponibilité pour suivis')]], [4950, 4950], { sans: true }) +
-        Pg(R('PROJET AFFICHAGE DYNAMIQUE', { b: true, z: 24 }), { jc: 'center', bd: '1F2933', b: 200, a: 120 }) +
-        barreW('DESCRIPTIF PROJET') + lignes(o.descriptif) +
-        barreW('OBSERVATIONS SUR SITE') +
-        tab([['Local / Salle', 'Photos', 'Installation prévue', 'Statut', 'Observations'], ...o.locaux.map(l => [l.local, cellPhotos(l), l.prevu, l.statut, l.obs])], [1500, 2600, 2100, 1200, 2500], { tete: true }) +
-        barreW('POINTS DE VIGILANCE') + lignes(o.vigilance) + (o.info ? Pg(R('Info complémentaire ', { b: true }) + R(o.info), { b: 80 }) : '') +
-        barreW('RECOMMANDATIONS TECHNIQUES POUR DEVIS') + lignes(o.reco) +
-        barreW('PROPOSITION DÉROULÉ') + lignes(o.deroule, true) +
-        barreW('SUIVI') + lignes(o.suivi, true);
-      return doc(corps, imgs);
+      const cellPhotos = l => (l.photos || []).filter(n => photos[n]).map(n => { const i = Object.assign({ id: id++ }, photos[n]); imgs.push(i); return Pg(image(i.id, i, 3.9), { a: 60, jc: 'center' }) }).join('') || Pg(R(''), { a: 0 });
+      const bdCarte = ['top', 'left', 'bottom', 'right'].map(k => '<w:' + k + ' w:val="single" w:sz="4" w:space="0" w:color="D5DBE3"/>').join('');
+      // Cartouche : la structure en titre, deux cartes contact, une ligne partenaires ; les rubriques vides ne s'impriment pas
+      const ligneInfos = [['Chargé(e) de territoire', o.ars], ['Prestataire', o.prestataire], ['Demande', o.service]].filter(x => x[1]);
+      const contexte = [['Maturité / composition', o.maturite], ['Adhésion', o.adhesion], ['Contexte', o.contexte], ['Observations', o.obs], ['Demandes particulières', o.autres], ['Disponibilités pour le suivi', o.dispo]].filter(x => x[1]);
+      const cart = tbl([
+        tc(Pg(R(o.structure || 'Structure', { b: true, z: 34, c: '1F2933' }), { a: 20 }) + Pg(R([o.type, o.finess && 'FINESS ' + o.finess, o.commune].filter(Boolean).join('   ·   '), { z: 18, c: '4A5563' }), { a: 0 }), 6600, { span: 2, fill: GRIS, mh: 160 }) +
+        tc(Pg(petit('VISITE SUR SITE', BLEU), { jc: 'right', a: 20 }) + Pg(R(frL(o.date), { b: true, z: 24 }), { jc: 'right', a: 10 }) + Pg(R(o.intervenant, { z: 17, c: '4A5563' }), { jc: 'right', a: 0 }), 3300, { fill: GRIS, mh: 160, v: 'center' }),
+        tc(carte('Interlocuteur', o.inter, o.interRole, o.interTel, o.interMail), 4950, { bd: bdCarte }) + tc(carte('Leader', o.leader, o.leaderRole, o.leaderTel, o.leaderMail), 4950, { span: 2, bd: bdCarte })
+      ], [4950, 1650, 3300]);
+      const infos = ligneInfos.length ? Pg(ligneInfos.map((x, k) => (k ? R('      ') : '') + petit(x[0] + ' ') + R(x[1], { z: 18, b: true })).join(''), { b: 120, a: 40 }) : '';
+      const ctx = contexte.length ? tbl(contexte.map(x => tc(Pg(petit(x[0]), { a: 0 }), 2600) + tc(Pg(R(x[1], { z: 18 }), { a: 0 }), 7300)), [2600, 7300]) : '';
+      // Frise des étapes : l'étape en cours en vert, les précédentes en bleu clair
+      const iE = ETAPES.findIndex(e => e[0].slice(0, 2) === String(o.etape || '').slice(0, 2));
+      const frise = iE < 0 ? '' : Pg('', { a: 60 }) + tbl([ETAPES.map((e, k) => tc(Pg(R(e[1], { z: 15, b: k === iE, c: k === iE ? 'FFFFFF' : k < iE ? BLEU : '8A94A3' }), { jc: 'center', a: 0 }), 1650, { fill: k === iE ? VERT : k < iE ? 'DCE6F5' : GRIS, mh: 50, v: 'center' })).join('')], [1650, 1650, 1650, 1650, 1650, 1650], { bord: 'FFFFFF' });
+      const corps = cart + infos + ctx + frise +
+        titreSection('Descriptif du projet') + lignes(o.descriptif) +
+        titreSection('Observations sur site') +
+        tab([['Salle', 'Photos', 'Installation prévue', 'Statut', 'Observations'], ...o.locaux.map(l => [l.local, cellPhotos(l), l.prevu, l.statut, l.obs])], [1500, 2500, 2100, 1300, 2500], { tete: true }) +
+        (o.vigilance ? titreSection('Points de vigilance') + lignes(o.vigilance, true) : '') + (o.info ? Pg(R('Info complémentaire : ', { b: true }) + R(o.info), { b: 60 }) : '') +
+        titreSection('Recommandations techniques pour devis') +
+        Pg(R('Configuration ' + (o.config || '…'), { b: true, z: 21 }), { a: 60 }) +
+        Pg(R('• ' + (o.nb || '…') + ' écrans affichage dynamique ou Smart TV env. ' + (o.taille || '…') + ' pouces.'), { a: 30, ind: 280 }) +
+        Pg(R('Impératif : planification allumage et extinction et BOOT sur supports amovibles.', { b: true }), { a: 30, ind: 280 }) +
+        Pg(R('• Gamme affichage dynamique LG ou Iiyama.' + (o.option ? ' ' + o.option : '')), { a: 30, ind: 280 }) +
+        Pg(R('• Pour pilotage centralisé : ' + (o.box || '…') + ' sur raccordement RJ45.'), { a: 30, ind: 280 }) +
+        Pg(R('À éviter : les solutions sans fil (Wi-Fi, Bluetooth, clé 4G).', { z: 17, c: '9B2C2C' }), { a: 40, ind: 280 }) +
+        lignes(o.recoCompl) +
+        titreSection('Proposition de déroulé') + String(o.deroule || '').split(/\r?\n/).filter(x => x.trim()).map((l, k) => Pg(R((k + 1) + '.  ', { b: true, c: BLEU }) + R(l), { a: 40, ind: 280 })).join('') +
+        titreSection('Suivi') + lignes(o.suivi, true);
+      return doc(corps, imgs, logo ? { logo, titre: 'Compte rendu de visite', sous: 'Affichage dynamique · VidéoPrev Santé' } : null);
     },
     cert: o => doc(
       Pg(R('Attestation conformité', { z: 36, c: NAVY }), { a: 40 }) + Pg(R('Écrans de prévention', { z: 22, c: '6B7785' }), { a: 160 }) +
