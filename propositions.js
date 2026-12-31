@@ -88,7 +88,7 @@
     '<select data-l="statut" class="st-' + STATUTS.indexOf(x.statut) + '">' + STATUTS.map(s => '<option' + (s === x.statut ? ' selected' : '') + '>' + s + '</option>').join('') + '</select>' +
     '<button type="button" class="pr-x" title="Retirer la salle">×</button></div>' +
     '<div class="s-eq"><span class="mi">Installation prévue</span>' +
-      '<label class="eq"><input type="checkbox" data-eq="ecran"' + (e.ecran ? ' checked' : '') + '>Écran <select data-eqv="taille"' + (e.ecran ? '' : ' disabled') + '>' + (C ? C.CATALOGUE[0].tailles : ['43']).map(t => '<option' + ((e.taille || '43') === t ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>"</label>' +
+      '<label class="eq"><input type="checkbox" data-eq="ecran"' + (e.ecran ? ' checked' : '') + '><input type="number" inputmode="numeric" min="1" max="20" class="eqn" data-eqv="n" value="' + (+e.n || 1) + '"' + (e.ecran ? '' : ' disabled') + ' title="Nombre d’écrans dans cette salle">écran(s) <select data-eqv="taille"' + (e.ecran ? '' : ' disabled') + '>' + (C ? C.CATALOGUE[0].tailles : ['43']).map(t => '<option' + ((e.taille || '43') === t ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>"</label>' +
       '<label class="eq">Support <select data-eqv="support">' + [['', 'aucun'], ['articulé', 'articulé'], ['fixe', 'fixe']].map(([v, t]) => '<option value="' + v + '"' + ((e.support || '') === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>' +
       ch('box', 'Box') + ch('pc', 'Prise secteur') + ch('rj45', 'Prise RJ45') + '</div>' +
     '<div class="ph n' + Math.min(3, (x.photos || []).length) + '">' + (x.photos || []).map(vignette).join('') + '<details class="ph-aj"><summary title="Ajouter des photos">📷</summary><div class="ph-menu"><label class="ph-tel">Prendre une photo<input type="file" accept="image/*" capture="environment" data-tel hidden></label><label class="ph-tel">Choisir dans la galerie<input type="file" accept="image/*" multiple data-tel hidden></label><button type="button" class="ph-plus">Photos du dossier</button></div></details></div>' +
@@ -118,7 +118,7 @@
       '<div class="c2 pa"><span class="mi">Chargé(e) de territoire</span>' + E('ars', P.ars, 'nm2', '—') + '<span class="mi">Prestataire</span>' + E('prestataire', P.prestataire, 'nm2', '—') + '<span class="mi">Demande</span>' + E('service', P.service, 'nm2', '—') + '</div></div>' +
       '<div class="c2 ctx"><div><span class="mi">Contexte</span>' + E('contexte', P.contexte, 'in w', '—') + '</div><div><span class="mi">Adhésion</span>' + E('adhesion', P.adhesion, 'in', '—') + '</div><div><span class="mi">Observations</span>' + E('obs', P.obs, 'in w', '—') + '</div>' +
       '<div><span class="mi">Demandes particulières</span>' + E('autres', P.autres, 'in w', '—') + '</div><div><span class="mi">Disponibilités pour le suivi</span>' + E('dispo', P.dispo, 'in w', '—') + '</div><p class="nb">Les rubriques vides ne s\'impriment pas.</p></div>' +
-      (iE >= 0 ? '<div class="v-frise">' + ETAPES_CR.map((e, k) => '<span class="' + (k === iE ? 'on' : k < iE ? 'av' : '') + '">' + e + '</span>').join('') + '</div>' : '') +
+      ('<div class="v-frise">' + ETAPES_CR.map((e, k) => '<span role="button" tabindex="0" title="Choisir cette étape pour le compte rendu" data-etp="' + (k + 1) + '" class="' + (k === iE ? 'on' : k < iE ? 'av' : '') + '">' + e + '</span>').join('') + '</div>') +
       '<div class="v-t">Descriptif du projet</div>' + E('descriptif', P.descriptif, 'bloc') +
       '<div class="v-t">Observations sur site</div>' +
       '<div class="salles">' + P.locaux.map(ligne).join('') + '</div><button type="button" class="pr-plus">+ Ajouter une salle</button>' +
@@ -217,6 +217,7 @@
       el.querySelector('[data-nv]').onclick = () => { ETAT[cle] = Object.assign(ETAT[cle] || {}, { nouvelle: true }); panneau(el, r, genre, suivi, ctx) };
       return;
     }
+    if (st && st.P && genre === 'cr' && !st.P.etapeChoisie && r.s) st.P.etape = r.s;
     if (!st || !st.P) {
       st = ETAT[cle] = Object.assign(st || {}, { P: genre === 'cr' ? proposerCR(r) : proposerCert(r), source: 'fiche' });
       chargerProposition(r, genre).then(p => { if (p && ETAT[cle].source === 'fiche') { ETAT[cle].P = Object.assign(ETAT[cle].P, p); ETAT[cle].source = 'claude'; if (el.isConnected) panneau(el, r, genre, suivi, ctx) } });
@@ -236,7 +237,7 @@
     if (o.date && /^\d\d\/\d\d\/\d{4}$/.test(o.date)) o.date = o.date.slice(6) + '-' + o.date.slice(3, 5) + '-' + o.date.slice(0, 2);
     if (genre === 'cr') o.locaux = [...el.querySelectorAll('.salles .salle')].map(tr => ({
       local: tr.querySelector('[data-k=local]').innerText.trim(),
-      equip: { ecran: tr.querySelector('[data-eq=ecran]').checked, taille: tr.querySelector('[data-eqv=taille]').value, support: tr.querySelector('[data-eqv=support]').value,
+      equip: { ecran: tr.querySelector('[data-eq=ecran]').checked, n: Math.max(1, +tr.querySelector('[data-eqv=n]').value || 1), taille: tr.querySelector('[data-eqv=taille]').value, support: tr.querySelector('[data-eqv=support]').value,
         box: tr.querySelector('[data-eq=box]').checked, pc: tr.querySelector('[data-eq=pc]').checked, rj45: tr.querySelector('[data-eq=rj45]').checked },
       statut: tr.querySelector('select').value, obs: tr.querySelector('[data-k=obs]').innerText.trim(),
       photos: [...tr.querySelectorAll('.vg')].map(v => v.dataset.ph)
@@ -255,11 +256,19 @@
       try {
         const n = nomFichier(genre, o);
         if (genre === 'cr') {
-          // Compte rendu : Word seul, téléchargé (Seb le retouche avant l'envoi)
-          const url = URL.createObjectURL(CRWORD.fabriquer(o, await imagesPour(r, o.locaux), await chargerVisuels(), await logoVPS()));
-          Object.assign(document.createElement('a'), { href: url, download: n }).click();
-          setTimeout(() => URL.revokeObjectURL(url), 5000);
-          ok.textContent = 'Word créé : ' + n + ' · à déposer dans le dossier (X- ' + (o.date || auj()).slice(0, 4) + ')';
+          // Compte rendu : Word seul (Seb le retouche avant l'envoi), déposé dans le dossier de la structure ; en démo, téléchargé
+          const blob = CRWORD.fabriquer(o, await imagesPour(r, o.locaux), await chargerVisuels(), await logoVPS());
+          if (VPSDATA.demo) {
+            const url = URL.createObjectURL(blob);
+            Object.assign(document.createElement('a'), { href: url, download: n }).click();
+            setTimeout(() => URL.revokeObjectURL(url), 120000);
+            ok.textContent = 'Démo : Word téléchargé. En vrai, il est déposé dans le dossier de la structure.';
+          } else {
+            ok.textContent = 'Dépôt du Word dans le dossier…';
+            const d = await VPSDATA.deposerDocument(r.dos, r.t, n, blob, false, VPSDATA.anDossier(r));
+            ok.innerHTML = 'Déposé dans le dossier : <a href="' + esc(d.word.url) + '" target="_blank" rel="noopener">Ouvrir le Word ↗</a>';
+            rafraichirPJ(r);
+          }
         } else {
           // Certificat : signé, Word + PDF déposés dans le dossier de la structure (au clic, jamais d'écrasement)
           const blob = CRWORD.fabriquerCert(o, await chargerVisuels(), await logoVPS(), await signatureReferent());
@@ -270,10 +279,10 @@
             ok.textContent = 'Démo : Word téléchargé (signature fictive). En vrai, le Word et le PDF signé sont déposés dans le dossier de la structure.';
           } else {
             ok.textContent = 'Dépôt du Word dans le dossier…';
-            const d = await VPSDATA.deposerDocument(r.dos, r.t, n, blob, true);
+            const d = await VPSDATA.deposerDocument(r.dos, r.t, n, blob, true, VPSDATA.anDossier(r));
             const lien = (x, t) => '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + t + ' ↗</a>';
             ok.innerHTML = 'Déposés dans le dossier : ' + lien(d.word, 'Word') + (d.pdf ? ' · ' + lien(d.pdf, 'PDF') : ' · <b>PDF non obtenu</b> (' + esc(d.erreurPdf || '') + ') : ouvre le Word et enregistre-le en PDF');
-            if (r.dos && window.FONGLETS && VPSDATA.fichiers) VPSDATA.fichiers(r.dos).then(L => FONGLETS.fichiers(r, L)).catch(() => {});
+            rafraichirPJ(r);
           }
         }
       } catch (err) { ok.textContent = 'Échec : ' + (err.message || err) }
@@ -301,6 +310,8 @@
     };
     if (genre !== 'cr') return;
     el.onclick = ev => {
+      const etp = ev.target.closest('[data-etp]');
+      if (etp) { const P = ETAT[cle].P; P.etape = etp.dataset.etp + '- ' + etp.textContent.trim(); P.etapeChoisie = true; garder(); panneau(el, r, genre, suivi, ctx); return }
       if (ev.target.closest('.pr-x')) { ev.target.closest('.salle').remove(); garder() }
       if (ev.target.closest('.pr-plus')) { el.querySelector('.salles').insertAdjacentHTML('beforeend', ligne({ local: 'Salle ' + (el.querySelectorAll('.salle').length + 1), equip: CRWORD.EQUIP_DEFAUT(), statut: 'À installer', obs: '', photos: [] })); garder(); panneau(el, r, genre, suivi, ctx) }
       if (ev.target.closest('.vg-x')) { ev.target.closest('.vg').remove(); garder(); panneau(el, r, genre, suivi, ctx) }
@@ -313,7 +324,7 @@
   /* ---------- Photos du dossier (lecture seule) ---------- */
   async function listePhotos(r) {
     const c = PHOTOS[r.i] || (PHOTOS[r.i] = { liste: null, urls: {}, blobs: {} });
-    if (!c.liste) c.liste = VPSDATA.demo ? await demoPhotos(c) : await VPSDATA.photos(r.dos, r.t);
+    if (!c.liste) c.liste = VPSDATA.demo ? await demoPhotos(c) : await VPSDATA.photos(r.dos, r.t, VPSDATA.anDossier(r));
     return c;
   }
   // Démo : photos fictives de salles d'attente (dessinées), pour voir la mise en page
@@ -390,7 +401,7 @@
     salle.querySelector('.ph-aj').insertAdjacentHTML('beforebegin', noms.map(([n]) => vignette(n)).join(''));
     fini();
     for (const [n, b] of noms) {
-      VPSDATA.deposerPhoto(r.dos, r.t, sous, n, b)
+      VPSDATA.deposerPhoto(r.dos, r.t, sous, n, b, VPSDATA.anDossier(r))
         .then(res => etatVg(n, res.demo ? 'demo' : res.attente ? 'attente' : null))
         .catch(err => { etatVg(n, 'err'); console.warn('Photo non déposée', n, err) });
     }
@@ -438,6 +449,8 @@
   async function chargerVisuels() { const o = {}; for (const k of NOMS_VISUELS) { const v = await unVisuel(k); if (v) o[k] = v } return o }
   function afficherVisuels(el) { el.querySelectorAll('img[data-vis]').forEach(async i => { const v = await unVisuel(i.dataset.vis); if (v) i.src = v.url; else i.classList.add('absent') }) }
   let LOGO = null;
+  // Après un dépôt : relit le dossier pour les pièces jointes et les pastilles des onglets
+  function rafraichirPJ(r) { if (typeof window.rechargerPJ === 'function') window.rechargerPJ(r); else if (window.FONGLETS && VPSDATA.fichiers) VPSDATA.fichiers(r.dos, r.t, VPSDATA.anDossier(r)).then(L => FONGLETS.fichiers(r, L)).catch(() => {}) }
   /* Signature du référent pour le certificat : image sur fond blanc lue dans SharePoint (config signaturePath), détourée ici
      (fond blanc rendu transparent, encre foncée, rognée). Jamais copiée dans le dépôt de code. En démo : signature fictive dessinée. */
   let SIGN = null;

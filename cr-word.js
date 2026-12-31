@@ -27,17 +27,18 @@
     { k: 'param', t: 'Temps de paramétrage', img: 'parametrage', u: 'h', ref: 'Box, compte écran et plateforme VidéoPrev Santé', d: 'Par le prestataire, à l’installation' }
   ];
   /* Équipement choisi salle par salle → totaux du matériel (calculés, jamais saisis).
-     salle.equip = { ecran: bool, taille: '43', support: 'articulé' | 'fixe' | '', box: bool, pc: bool, rj45: bool }
+     salle.equip = { ecran: bool, n: nombre d'écrans (1 par défaut ; support, box et prises suivent), taille: '43', support: 'articulé' | 'fixe' | '', box: bool, pc: bool, rj45: bool }
      Matériel saisi à part (non lié à une salle) : splitter, temps de paramétrage (o.materiel) ; références modifiées : o.refs[clé]. */
-  const EQUIP_DEFAUT = () => ({ ecran: true, taille: '43', support: 'articulé', box: true, pc: true, rj45: true });
-  const equipTexte = e => !e ? '' : [e.ecran && '1 écran ' + (e.taille || '43') + '"', e.support && 'support ' + e.support, e.box && 'box', e.pc && 'prise secteur', e.rj45 && 'prise RJ45'].filter(Boolean).join(' · ') || 'rien à installer';
+  const EQUIP_DEFAUT = () => ({ ecran: true, n: 1, taille: '43', support: 'articulé', box: true, pc: true, rj45: true });
+  const nb = e => Math.max(1, +e.n || 1);
+  const equipTexte = e => { if (!e) return ''; const n = nb(e), x = n > 1 ? n + ' × ' : ''; return [e.ecran && n + ' écran' + (n > 1 ? 's ' : ' ') + (e.taille || '43') + '"', e.support && x + 'support ' + e.support, e.box && x + 'box', e.pc && x + 'prise secteur', e.rj45 && x + 'prise RJ45'].filter(Boolean).join(' · ') || 'rien à installer' };
   function totaux(o) {
     const S = (o.locaux || []).map(l => l.equip).filter(Boolean), refs = o.refs || {}, out = [];
     const c = k => CATALOGUE.find(x => x.k === k);
-    const tailles = {}; S.filter(e => e.ecran).forEach(e => { tailles[e.taille || '43'] = (tailles[e.taille || '43'] || 0) + 1 });
+    const tailles = {}; S.filter(e => e.ecran).forEach(e => { tailles[e.taille || '43'] = (tailles[e.taille || '43'] || 0) + nb(e) });
     Object.keys(tailles).sort((a, b) => a - b).forEach(t => out.push(Object.assign({}, c('ecran'), { taille: t, n: tailles[t], ref: refs['ecran' + t] || c('ecran').refs[t] || '' })));
-    ['articulé', 'fixe'].forEach(v => { const n = S.filter(e => e.support === v).length; if (n) out.push(Object.assign({}, c('vesa'), { variante: v, n, ref: refs['vesa' + v] || c('vesa').refs[v] })) });
-    [['leap', 'box'], ['elec', 'pc'], ['brassage', 'rj45']].forEach(([k, f]) => { const n = S.filter(e => e[f]).length; if (n) out.push(Object.assign({}, c(k), { n, ref: refs[k] || c(k).ref })) });
+    ['articulé', 'fixe'].forEach(v => { const n = S.filter(e => e.support === v).reduce((a, e) => a + nb(e), 0); if (n) out.push(Object.assign({}, c('vesa'), { variante: v, n, ref: refs['vesa' + v] || c('vesa').refs[v] })) });
+    [['leap', 'box'], ['elec', 'pc'], ['brassage', 'rj45']].forEach(([k, f]) => { const n = S.filter(e => e[f]).reduce((a, e) => a + nb(e), 0); if (n) out.push(Object.assign({}, c(k), { n, ref: refs[k] || c(k).ref })) });
     (o.materiel || []).filter(m => m.k === 'splitter' || m.k === 'param').forEach(m => out.push(Object.assign({}, c(m.k), m, { ref: refs[m.k] || m.ref || c(m.k).ref })));
     return out;
   }

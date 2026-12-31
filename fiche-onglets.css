@@ -263,3 +263,5 @@ dialog.phd{width:min(760px,94vw)}
   .fong .ong button{padding:0 13px;white-space:nowrap}
   .fop>.tete{margin:-8px -8px 10px;padding:2px 8px 10px}
 }
+.v27 .s-eq .eqn{width:42px;height:24px;margin:0 4px 0 2px;border:1px solid #D9DFE8;border-radius:6px;text-align:center;font:600 12.5px "Source Sans 3",sans-serif;color:#1F2933;background:#fff}
+.v27 .v-frise span{cursor:pointer}.v27 .v-frise span:hover{outline:1px solid #C9D1DA}

@@ -282,14 +282,14 @@
   /* ---------- photos déposées depuis le téléphone ---------- */
   const nomDossier = n => String(n || 'Structure').replace(/["*:<>?\/\\|#%~&{}]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '') || 'Structure';
   const cheminURL = c => c.split('/').map(encodeURIComponent).join('/');
-  function baseDossier(url, nom) {
+  function baseDossier(url, nom, an) {
     if (url) return 'https://graph.microsoft.com/v1.0/shares/u!' + btoa(unescape(encodeURIComponent(url))).replace(/=+$/, '').replace(/\//g, '_').replace(/\+/g, '-') + '/driveItem';
-    return 'https://graph.microsoft.com/v1.0/sites/' + C.siteId + '/drive/root:/' + cheminURL(API.dossierParDefaut(nom)) + ':';
+    return 'https://graph.microsoft.com/v1.0/sites/' + C.siteId + '/drive/root:/' + cheminURL(API.dossierParDefaut(nom, an)) + ':';
   }
   async function envoyerPhoto(x) {
     let cible;
     if (x.url) { const d = await appel(baseDossier(x.url) + '?$select=id,parentReference'); cible = 'https://graph.microsoft.com/v1.0/drives/' + d.parentReference.driveId + '/items/' + d.id + ':/' + cheminURL(x.sous + '/' + x.fichier) }
-    else cible = 'https://graph.microsoft.com/v1.0/sites/' + C.siteId + '/drive/root:/' + cheminURL(API.dossierParDefaut(x.nom) + '/' + x.sous + '/' + x.fichier);
+    else cible = 'https://graph.microsoft.com/v1.0/sites/' + C.siteId + '/drive/root:/' + cheminURL(API.dossierParDefaut(x.nom, x.an) + '/' + x.sous + '/' + x.fichier);
     const j = await appel(cible + ':/content?@microsoft.graph.conflictBehavior=rename', { method: 'PUT', body: x.blob, headers: { 'Content-Type': x.blob.type || 'image/jpeg' } });
     return { n: j.name, id: j.id, drive: j.parentReference && j.parentReference.driveId };
   }
@@ -320,16 +320,18 @@
     versFiche, suivi, jour, insererSuivi,
     get demo() { return S.demo },
     // Fichiers du dossier SharePoint d'une structure (lien partagé → contenu du dossier)
-    async fichiers(url) {
-      const b64 = btoa(unescape(encodeURIComponent(url))).replace(/=+$/, '').replace(/\//g, '_').replace(/\+/g, '-');
-      const j = await appel('https://graph.microsoft.com/v1.0/shares/u!' + b64 + '/driveItem/children?$select=name,webUrl,lastModifiedDateTime,folder&$top=200');
+    // Sans lien sur la fiche : dossier par défaut 02 - ACCOMPAGNEMENTS/X- <année du primo contact>/<structure> (vide s'il n'existe pas)
+    async fichiers(url, nom, an) {
+      let j;
+      try { j = await appel(baseDossier(url, nom, an) + '/children?$select=name,webUrl,lastModifiedDateTime,folder&$top=200') }
+      catch (e) { if (!url && /not found|introuvable|404/i.test(e.message)) return []; throw e }
       return (j.value || []).map(f => ({ n: f.name, url: f.webUrl, d: jour(f.lastModifiedDateTime), dossier: !!f.folder }))
         .sort((a, b) => (b.dossier - a.dossier) || String(b.d).localeCompare(String(a.d)));
     },
     // Photos du dossier SharePoint d'une structure (dossier et sous-dossiers sur deux niveaux), LECTURE SEULE.
     // → [{ n, id, drive, sous, d }] ; le contenu se lit à la demande par image(drive, id).
     // Sans lien de dossier sur la fiche : dossier « 02 - ACCOMPAGNEMENTS/X- <année>/<structure> » du site VPS (vide s'il n'existe pas).
-    async photos(url, nom) {
+    async photos(url, nom, an) {
       const sel = '?$select=id,name,file,folder,lastModifiedDateTime,parentReference&$top=200';
       const out = [], img = f => f.file && /^image\/(jpeg|png|gif|webp|heic|heif)$/i.test(f.file.mimeType || '') || /\.(jpe?g|png|webp|heic)$/i.test(f.name);
       const tour = async (items, sous, niveau) => {
@@ -342,7 +344,7 @@
         }
       };
       let j;
-      try { j = await appel(baseDossier(url, nom) + '/children' + sel) } catch (e) { if (!url && /not found|introuvable|404/i.test(e.message)) return out; throw e }
+      try { j = await appel(baseDossier(url, nom, an) + '/children' + sel) } catch (e) { if (!url && /not found|introuvable|404/i.test(e.message)) return out; throw e }
       await tour(j.value || [], '', 0);
       return out;
     },
@@ -350,13 +352,14 @@
     // sous-dossier « Photos visite <date> » (créé au besoin, comme le dossier de la structure s'il n'existe pas).
     // Jamais d'écrasement (un nom déjà pris est renommé). Hors réseau : la photo attend dans le téléphone et part au retour du réseau.
     // → { n (nom final), id, drive } ou { attente: true }
-    async deposerPhoto(url, nom, sous, fichier, blob) {
+    async deposerPhoto(url, nom, sous, fichier, blob, an) {
       if (S.demo) return { n: fichier, demo: true };
-      try { return await envoyerPhoto({ url, nom, sous, fichier, blob }) }
-      catch (e) { if (!e.passagere) throw e; await photoEnAttente({ url, nom, sous, fichier, blob }); planifierPhotos(); return { n: fichier, attente: true } }
+      try { return await envoyerPhoto({ url, nom, sous, fichier, blob, an }) }
+      catch (e) { if (!e.passagere) throw e; await photoEnAttente({ url, nom, sous, fichier, blob, an }); planifierPhotos(); return { n: fichier, attente: true } }
     },
     photosEnAttente: () => nbPhotosAttente,
-    dossierParDefaut: nom => '02 - ACCOMPAGNEMENTS/X- ' + new Date().getFullYear() + '/' + nomDossier(nom),
+    anDossier: r => ((r && r.j && r.j.PrimoContact) || '').slice(0, 4),
+    dossierParDefaut: (nom, an) => '02 - ACCOMPAGNEMENTS/X- ' + (/^\d{4}$/.test(an || '') ? an : new Date().getFullYear()) + '/' + nomDossier(nom),
     // Texte d'un fichier du dossier d'une structure (ex. proposition-cr.json déposée par Claude), LECTURE SEULE ; '' s'il n'existe pas
     async lireTexte(url, nom) {
       const b64 = btoa(unescape(encodeURIComponent(url))).replace(/=+$/, '').replace(/\//g, '_').replace(/\+/g, '-');
@@ -377,9 +380,9 @@
     // ÉCRITURE, au geste de l'utilisateur seulement : dépose un document fabriqué par l'appli (certificat) dans le dossier
     // de la structure, sans jamais écraser (un nom pris est renommé) ; avec pdf, SharePoint en tire aussi le PDF, déposé à côté.
     // → { word: {n, url}, pdf: {n, url} | null, erreurPdf }
-    async deposerDocument(url, nom, fichier, blob, pdf) {
+    async deposerDocument(url, nom, fichier, blob, pdf, an) {
       const base = url ? await appel(baseDossier(url) + '?$select=id,parentReference').then(d => 'https://graph.microsoft.com/v1.0/drives/' + d.parentReference.driveId + '/items/' + d.id + ':/')
-        : 'https://graph.microsoft.com/v1.0/sites/' + C.siteId + '/drive/root:/' + cheminURL(API.dossierParDefaut(nom)) + '/';
+        : 'https://graph.microsoft.com/v1.0/sites/' + C.siteId + '/drive/root:/' + cheminURL(API.dossierParDefaut(nom, an)) + '/';
       const mettre = (n, b, type) => appel(base + encodeURIComponent(n) + ':/content?@microsoft.graph.conflictBehavior=rename', { method: 'PUT', body: b, headers: { 'Content-Type': type } });
       const w = await mettre(fichier, blob, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
       const out = { word: { n: w.name, url: w.webUrl }, pdf: null };
