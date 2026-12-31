@@ -66,3 +66,7 @@ Ce fichier suffit pour travailler sur l'appli sans autre contexte. Lire aussi `R
 - Les fichiers de démo peuvent être exclus par `.gitignore` : vérifier qu'ils sont bien en ligne (`git add -f`).
 - `light-dark()` ne fonctionne que pour les couleurs.
 - GitHub Pages met jusqu'à 10 minutes à servir une nouvelle version sans `?v=` : toujours publier par `publier.sh`.
+
+## Documents clés (docs-cles.js / docs-cles.css)
+- `DOCSCLES.bloc(r, fichiers)` : en tête des pièces jointes de la fiche, deux cases « Compte rendu de visite » et « Certificat de conformité », repérées par le nom des fichiers du dossier SharePoint (CR / compte rendu, sauf « vierge » ; attestation ou certificat + conformité). Word et PDF du même nom sur une ligne ; date d'envoi reprise des jalons CREnvoye / AttestationEnvoyee. Masqué pour le parcours Inscription.
+- Étapes prévues : produire le certificat depuis la fiche (modèle à champs), en tirer les infos (écrans, montant, prestataire, lieux) à valider avant écriture.
