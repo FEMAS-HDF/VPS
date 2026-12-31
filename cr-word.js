@@ -227,12 +227,17 @@
     const S = String(o.suivi || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
     if (S.length) corps += titre('Suivi') + puces(S);
 
-    /* ---------- assemblage ---------- */
+    return assembler(corps, rel, medias, logo, 'COMPTE RENDU DE VISITE');
+  }
+
+  /* ---------- assemblage commun (compte rendu, certificat) ---------- */
+  function assembler(corps, rel, medias, logo, titreTete) {
+    const dims = (im, wMax, hMax) => { const k = Math.min(wMax / im.w, hMax / im.h); return [im.w * k, im.h * k] };
     const W = 'http://schemas.openxmlformats.org/', O = 'xmlns="' + W + 'package/2006/', H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
     const ns = 'xmlns:w="' + W + 'wordprocessingml/2006/main" xmlns:r="' + W + 'officeDocument/2006/relationships" xmlns:wp="' + W + 'drawingml/2006/wordprocessingDrawing" xmlns:a="' + W + 'drawingml/2006/main" xmlns:pic="' + W + 'drawingml/2006/picture" xmlns:mc="' + W + 'markup-compatibility/2006" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"';
     const ext = logo ? (logo.type === 'jpg' ? 'jpg' : 'png') : '';
     const entete = H + '<w:hdr ' + ns + '>' + P((logo ? (() => { const [w, h] = dims(logo, 1.6, 1.15); return image('rLogo', w, h) })() : '') +
-      '<w:r><w:tab/></w:r>' + R('COMPTE RENDU DE VISITE', { b: true, z: 18, c: BLEU, esp: 20 }), { a: 0 }).replace('<w:pPr>', '<w:pPr><w:tabs><w:tab w:val="right" w:pos="9900"/></w:tabs><w:pBdr><w:bottom w:val="single" w:sz="4" w:space="6" w:color="D9DFE8"/></w:pBdr>') + '</w:hdr>';
+      '<w:r><w:tab/></w:r>' + R(titreTete, { b: true, z: 18, c: BLEU, esp: 20 }), { a: 0 }).replace('<w:pPr>', '<w:pPr><w:tabs><w:tab w:val="right" w:pos="9900"/></w:tabs><w:pBdr><w:bottom w:val="single" w:sz="4" w:space="6" w:color="D9DFE8"/></w:pBdr>') + '</w:hdr>';
     const pied = H + '<w:ftr ' + ns + '>' + P(R('VidéoPrev Santé · FEMAS Hauts-de-France', { z: 14, c: '9AA5B1' }) + '<w:r><w:tab/></w:r>' + R('page ', { z: 14, c: '9AA5B1' }) +
       '<w:r><w:rPr><w:sz w:val="14"/><w:color w:val="9AA5B1"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:sz w:val="14"/><w:color w:val="9AA5B1"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:rPr><w:sz w:val="14"/><w:color w:val="9AA5B1"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>', { a: 0 })
       .replace('<w:pPr>', '<w:pPr><w:tabs><w:tab w:val="right" w:pos="9900"/></w:tabs>') + '</w:ftr>';
@@ -249,5 +254,63 @@
     ]);
   }
 
-  window.CRWORD = { CATALOGUE, PETIT, VIGILANCES, TRAVAUX, EQUIP_DEFAUT, equipTexte, totaux, fabriquer, couleur(f, c) { BLEU = f; BLEU_CLAIR = c } };
+
+  /* ---------- Certificat de conformité, même charte que le compte rendu ----------
+     o : date, contact, tel, commune, structure, finess, type, localisation, affichage, fir, prestataire, devis, equipements,
+         ht, ttc, delai, appareils, referent, locaux (facultatif : équipement des salles du compte rendu → cartes matériel) */
+  function fabriquerCert(o, visuels = {}, logo) {
+    ID = 1;
+    const medias = [], rel = []; let nR = 1;
+    const ajout = (im, nom) => { const rid = 'rM' + (nR++); const ext = im.type === 'jpg' ? 'jpg' : 'png'; medias.push(['word/media/' + nom + '.' + ext, im.data]); rel.push('<Relationship Id="' + rid + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/' + nom + '.' + ext + '"/>'); return rid };
+    const ridVis = {}; const vis = k => visuels[k] ? (ridVis[k] = ridVis[k] || ajout(visuels[k], 'visuel_' + k.replace(/[^a-z]/g, ''))) : '';
+    const dims = (im, wMax, hMax) => { const k = Math.min(wMax / im.w, hMax / im.h); return [im.w * k, im.h * k] };
+    const eur = n => n === '' || n == null || isNaN(+String(n).replace(',', '.')) ? '' : (+String(n).replace(',', '.')).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+    const dateFr = d => d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : '';
+    let corps = rangee([encart(P(R('PROJET AFFICHAGE DYNAMIQUE', { b: true, z: 17, c: 'FFFFFF', esp: 20 }), { a: 0, jc: 'center' }), 6.4, 0.66, { fill: BLEU, rayon: 50000, v: 'ctr', margeH: 0.04 })], { a: 120 });
+    corps += P(R('Attestation garantissant la conformité technique des installations d’affichage dynamique soumises par voie de devis, dans le cadre de l’« Aide au fonctionnement : information des usagers ». Les installations doivent être compatibles avec la plateforme VidéoPrev Santé. Cette attestation est demandée par le chargé(e) de territoire pour constituer la demande.', { z: 17, c: GRIS_TXT }), { a: 140, l: 260 });
+    corps += rangee([
+      encart(P(R(o.structure || 'Structure', { b: true, z: 34 }), { a: 30 }) + P(R([o.type, o.finess && 'FINESS ' + o.finess, o.commune].filter(Boolean).join('   ·   '), { z: 18, c: GRIS_TXT }), { a: 0 }), 12.2, 2.0, { fill: GRIS, v: 'ctr', marge: 0.45 }),
+      encart(P(petit('Validation du devis', 'D6E0F2'), { a: 30 }) + P(R(dateFr(o.date), { b: true, z: 28, c: 'FFFFFF' }), { a: 10 }) + P(R('Référent technique FEMAS', { z: 15, c: 'D6E0F2' }), { a: 0 }), 4.95, 2.0, { fill: BLEU, v: 'ctr', marge: 0.4 })
+    ]);
+    const carteTxt = (role, l1, l2) => P(petit(role), { a: 30 }) + P(R(l1 || '—', { b: true, z: 21 }), { a: 10 }) + (l2 ? P(R(l2, { z: 17, c: GRIS_TXT }), { a: 0 }) : '');
+    corps += rangee([
+      encart(carteTxt('Contact de la structure', o.contact, o.tel && 'Tél.  ' + o.tel), 5.65, 2.4, { fill: 'FFFFFF', bord: 'D9DFE8' }),
+      encart(carteTxt('Prestataire', o.prestataire, o.devis && 'Devis ' + o.devis), 5.65, 2.4, { fill: 'FFFFFF', bord: 'D9DFE8' }),
+      encart(P(petit('Montant du devis'), { a: 30 }) + P(R(o.ttc ? eur(o.ttc) : '—', { b: true, z: 28, c: BLEU }), { a: 0 }) + P(R(o.ttc ? 'TTC' + (o.ht ? '   ·   ' + eur(o.ht) + ' HT' : '') : '', { z: 16, c: GRIS_TXT }), { a: 0 }), 5.65, 2.4, { fill: GRIS })
+    ]);
+    corps += titre('Le projet');
+    corps += P(petit('Objectif  ') + R('Amélioration de l’information des usagers, campagnes de santé publique et promotion de la santé.', { z: 19 }), { a: 60 });
+    if (o.affichage) corps += P(petit('Type d’affichage  ') + R(o.affichage, { z: 19 }), { a: 60 });
+    const sites = String(o.localisation || '').split(/\s+–\s+(?=Site \d)|\r?\n/).map(x => x.trim()).filter(Boolean);
+    if (sites.length) corps += P(petit('Localisation prévue'), { b: 40, a: 30 }) + puces(sites);
+    if (o.fir) corps += rangee([encart(P(R('Financement FIR  ', { b: true, z: 19, c: BLEU }) + R(o.fir, { z: 19 }), { a: 0 }), 17.4, 0.9 + lignesDe(o.fir, 95) * 0.45, { fill: BLEU_CLAIR, auto: true })], { b: 80 });
+    corps += titre('Détails techniques du devis');
+    const M = (o.locaux || []).some(l => l.equip) ? totaux(o) : [];
+    if (M.length) {
+      const imgDe = m => m.k === 'vesa' ? 'vesa-' + (m.variante === 'fixe' ? 'fixe' : 'articule') : m.img;
+      const carteM = (m, h) => { const im = imgDe(m) && visuels[imgDe(m)], [w, hh] = im ? dims(im, 3.4, 1.7) : [0, 0];
+        return encart((im ? P(image(vis(imgDe(m)), w, hh), { a: 40, jc: 'center' }) : '') + P(R((m.u === 'h' ? '≈ ' + m.n + ' h  ' : '× ' + m.n + '  ') + m.t + (m.taille ? ' ' + m.taille + '"' : '') + (m.variante ? ' ' + m.variante : ''), { b: true, z: 16 }), { a: 10, jc: 'center' }) +
+          P(R(m.ref || 'Référence à préciser', { z: 14, c: GRIS_TXT }), { a: 0, jc: 'center' }), 4.2, h, { fill: GRIS, v: 't', marge: 0.2 }) };
+      for (let i = 0; i < M.length; i += 4) corps += rangee(M.slice(i, i + 4).map(m => carteM(m, 4.1)), { a: 100 });
+    }
+    if (o.equipements) corps += P(petit('Équipements et services fournis'), { b: 40, a: 30 }) + puces(String(o.equipements).split(/\r?\n/).map(x => x.trim()).filter(Boolean));
+    corps += P(petit('Conformité  ') + R('le prestataire certifie que l’ensemble des équipements respecte les recommandations VidéoPrev Santé.', { z: 19 }), { b: 60, a: 60 });
+    if (o.delai) corps += P(petit('Délai estimé  ') + R(o.delai, { z: 19 }), { a: 60 });
+    corps += titre('Validation de la conformité technique');
+    corps += P(petit('Éléments vérifiés avant signature du devis  ') + R('respect du cahier des charges initial, compatibilité technique avec les infrastructures existantes.', { z: 19 }), { a: 60 });
+    if (o.appareils) corps += P(petit('Nombre d’appareils  ') + R(o.appareils, { b: true, z: 20, c: BLEU }), { a: 100 });
+    const sig = (role, nom, lignes) => P(petit(role), { a: 40 }) + P(R(nom || ' ', { b: true, z: 20 }), { a: 40 }) + lignes.map(l => P(R(l, { z: 16, c: GRIS_TXT }), { a: 260 })).join('');
+    corps += rangee([
+      encart(sig('Référent technique FEMAS', o.referent, ['Signature']), 8.6, 3.1, { fill: 'FFFFFF', bord: 'D9DFE8' }),
+      encart(sig('Engagement de la structure (représentant légal)', ' ', ['Nom', 'Signature et date']), 8.6, 3.1, { fill: 'FFFFFF', bord: 'D9DFE8' })
+    ], { a: 60 });
+    corps += P(R('Le représentant légal certifie que les informations fournies sont exactes et conformes aux exigences de l’ARS pour le forfait « Aide au fonctionnement : information des usagers ».', { z: 15, c: GRIS_TXT }), { a: 120 });
+    corps += titre('Suivi et historique');
+    const etapes = [['Validation du devis technique', dateFr(o.date), 'S. PREVOST'], ['Transmission à l’ARS', '', ''], ['Signature de la charte d’engagement', '', ''], ['Signature du CPOM', '', ''], ['Installation réalisée', '', '']];
+    corps += etapes.map((e, k) => rangee([encart(P(R(e[0], { b: k === 0, z: 18 }) + '<w:r><w:tab/></w:r>' + R(e[1] || '…', { z: 18, c: e[1] ? ENCRE : '9AA5B1' }) + '<w:r><w:tab/></w:r>' + R(e[2], { z: 16, c: GRIS_TXT }), { a: 0 }).replace('<w:pPr>', '<w:pPr><w:tabs><w:tab w:val="left" w:pos="5600"/><w:tab w:val="left" w:pos="7800"/></w:tabs>'), 17.4, 0.7, { fill: k === 0 ? BLEU_CLAIR : GRIS, v: 'ctr', rayon: 30000, margeH: 0.05 })], { a: 50 })).join('');
+    corps += P(R('Document à conserver dans les archives de la structure pour toute vérification ultérieure par l’ARS ou un autre organisme de contrôle.', { z: 14, c: '9AA5B1' }), { b: 120, a: 0 });
+    return assembler(corps, rel, medias, logo, 'CERTIFICAT DE CONFORMITÉ');
+  }
+
+  window.CRWORD = { CATALOGUE, PETIT, VIGILANCES, TRAVAUX, EQUIP_DEFAUT, equipTexte, totaux, fabriquer, fabriquerCert, couleur(f, c) { BLEU = f; BLEU_CLAIR = c } };
 })();

@@ -94,6 +94,10 @@
     '<div class="s-obs"><span class="mi">Observations</span>' + E('obs', x.obs, 'in w', 'à compléter') + '</div></div>';
   };
 
+  // Réglage dans le document : pastille à cocher (non imprimée) avec, si cochée, sa quantité
+  const puce = (type, k, t, on, titre, extra) => '<label class="pu' + (on ? ' on' : '') + '" title="' + esc(titre || t) + '"><input type="checkbox" data-' + type + '="' + k + '"' + (on ? ' checked' : '') + '>' + esc(t) + (extra || '') + '</label>';
+  const qte = (type, k, n, u) => '<span class="qt"><input type="number" inputmode="numeric" min="1" max="99" data-' + type + '="' + k + '" value="' + esc(n || 1) + '">' + (u ? ' ' + u : '') + '</span>';
+  const cleRef = m => m.k === 'ecran' ? 'ecran' + m.taille : m.k === 'vesa' ? 'vesa' + m.variante : m.k;
   const ETAPES_CR = ['Projet', 'Accompagnement', 'Avis technique', 'Financement', 'Mise en œuvre', 'Terminé'];
   const vignetteVisuel = k => '<img class="vis" alt="" data-vis="' + k + '">';
   const feuilleCR = P => {
@@ -117,16 +121,25 @@
       '<div class="v-t">Descriptif du projet</div>' + E('descriptif', P.descriptif, 'bloc') +
       '<div class="v-t">Observations sur site</div>' +
       '<div class="salles">' + P.locaux.map(ligne).join('') + '</div><button type="button" class="pr-plus">+ Ajouter une salle</button>' +
-      '<div class="v-t">Points de vigilance</div><div class="c2 vig">' + vigCo.map(v => '<div class="vl"><b>!</b>' + esc(v.t) + '</div>').join('') +
-      E('vigilance', P.vigilance, 'bloc', 'Autre point, un par ligne (les points fréquents se cochent à gauche)') +
+      // Points de vigilance : pastilles à cocher (réglage, non imprimé) puis l'encart tel qu'il sortira
+      '<div class="v-t">Points de vigilance</div>' +
+      '<div class="reg"><span class="reg-t">Points fréquents</span>' + C.VIGILANCES.map(v => puce('vig', v.k, v.t.split(' : ')[0].split(' (')[0], (P.vigil || []).includes(v.k), v.t)).join('') + '</div>' +
+      '<div class="c2 vig">' + vigCo.map(v => '<div class="vl"><b>!</b>' + esc(v.t) + '</div>').join('') +
+      E('vigilance', P.vigilance, 'bloc', 'Autre point, un par ligne') +
       ((P.vigil || []).includes('sansfil') ? '<div class="vl ctr">' + vignetteVisuel('sans-fil') + '</div>' : '') +
       ((P.vigil || []).includes('sacem') ? '<div class="vl sac ctr"><b>Info complémentaire :</b> cotisation SACEM à envisager pour la mise en œuvre.</div>' : '') + '</div>' +
+      // Recommandations : cartes calculées depuis les salles, référence modifiable sur la carte ; ajouts en pastilles dessous
       '<div class="v-t">Recommandations techniques pour devis</div>' +
-      '<p class="cfg">Configuration <b>' + (nbE ? nbE + ' écran' + (nbE > 1 ? 's' : '') : '…') + '</b></p>' +
-      '<div class="v-mat">' + (M.length ? M.map(m => '<div class="c2 mat">' + vignetteVisuel(imgMat(m, m)) + '<b>' + esc(m.t + (m.taille ? ' ' + m.taille + '"' : '') + (m.variante ? ' ' + m.variante : '')) + '</b><span class="q">' + (m.u === 'h' ? '≈ ' + esc(m.n || 1) + ' h' : '× ' + esc(m.n || 1)) + '</span><span class="rf">' + esc(m.ref || 'Référence à préciser') + '</span><small>' + esc(m.d || '') + '</small></div>').join('') : '<p class="nb">Coche le matériel à gauche.</p>') + '</div>' +
+      '<p class="cfg">Configuration <b>' + (nbE ? nbE + ' écran' + (nbE > 1 ? 's' : '') : '…') + '</b><span class="nb"> · calculée depuis l’équipement des salles</span></p>' +
+      '<div class="v-mat">' + (M.length ? M.map(m => '<div class="c2 mat">' + vignetteVisuel(imgMat(m, m)) + '<b>' + esc(m.t + (m.taille ? ' ' + m.taille + '"' : '') + (m.variante ? ' ' + m.variante : '')) + '</b><span class="q">' + (m.u === 'h' ? '≈ ' + esc(m.n || 1) + ' h' : '× ' + esc(m.n || 1)) + '</span>' +
+        '<textarea class="rf" rows="2" data-refk="' + cleRef(m) + '" placeholder="Référence à préciser" title="Référence transmise au prestataire">' + esc(m.ref || '') + '</textarea><small>' + esc(m.d || '') + '</small></div>').join('') : '<p class="nb">Coche l’équipement dans les salles.</p>') + '</div>' +
+      '<div class="reg"><span class="reg-t">Ajouter</span>' + C.CATALOGUE.filter(c => c.k === 'splitter' || c.k === 'param').map(c => { const m = (P.materiel || []).find(x => x.k === c.k);
+        return puce('mat', c.k, c.t, !!m, c.d, m ? qte('qte', c.k, m.n, c.u === 'h' ? 'h' : '') : '') }).join('') + '</div>' +
+      '<div class="reg"><span class="reg-t">Petit matériel</span>' + C.PETIT.map(c => { const m = (P.petit || []).find(x => x.k === c.k); return puce('pet', c.k, c.t.split(' (')[0], !!m, c.t, m ? qte('pqte', c.k, m.n) : '') }).join('') + '</div>' +
       ((P.petit || []).length ? '<div class="c2 pm"><span class="mi">Petit matériel</span>' + P.petit.map(x => { const c = C.PETIT.find(p => p.k === x.k) || {}; return '<div><b>×' + esc(x.n || 1) + '</b> ' + esc(c.t || x.k) + '</div>' }).join('') + '</div>' : '') +
       '<p><b class="bl">Impératif :</b> planification allumage et extinction, et BOOT sur supports amovibles.</p>' +
-      (C.TRAVAUX.some(t => (P.travaux || []).includes(t.k)) ? '<p><b>Travaux préalables</b></p><ul>' + C.TRAVAUX.filter(t => (P.travaux || []).includes(t.k)).map(t => '<li>' + esc(t.t) + '</li>').join('') + '</ul>' : '') +
+      '<div class="reg"><span class="reg-t">Travaux préalables</span>' + C.TRAVAUX.map(t => puce('trav', t.k, t.t.split(' (')[0], (P.travaux || []).includes(t.k), t.t)).join('') + '</div>' +
+      (C.TRAVAUX.some(t => (P.travaux || []).includes(t.k)) ? '<ul>' + C.TRAVAUX.filter(t => (P.travaux || []).includes(t.k)).map(t => '<li>' + esc(t.t) + '</li>').join('') + '</ul>' : '') +
       E('recoCompl', P.recoCompl, 'bloc', 'Compléments (options, précisions…)') +
       '<div class="v-t">Proposition de déroulé</div>' + E('deroule', P.deroule, 'bloc num') +
       '<div class="v-t">Suivi</div>' + E('suivi', P.suivi, 'bloc puces') + '</div>';
@@ -134,40 +147,32 @@
   // Colonne « Ajouter au compte rendu » (cases à cocher, comme dans Facilitation)
   const imgMat = (c, m) => c.k === 'vesa' ? 'vesa-' + ((m && m.variante) === 'fixe' ? 'fixe' : 'articule') : c.img;
   const refMat = (c, m) => (m && m.ref) || c.ref || (c.refs && c.refs[(m && (m.taille || m.variante)) || (c.tailles ? '43' : c.variantes ? c.variantes[0] : '')]) || '';
-  const ajouts = P => {
-    const C = window.CRWORD; if (!C) return '';
-    const mat = k => (P.materiel || []).find(m => m.k === k);
-    const pet = k => (P.petit || []).find(m => m.k === k);
-    const T = C.totaux(P).filter(m => m.k !== 'splitter' && m.k !== 'param');
-    const cle = m => m.k === 'ecran' ? 'ecran' + m.taille : m.k === 'vesa' ? 'vesa' + m.variante : m.k;
-    return '<aside class="cr-aj"><h4>Matériel</h4><p class="calc">Calculé depuis l’équipement coché dans chaque salle</p>' +
-      (T.length ? T.map(m => '<div class="aj m tot">' + vignetteVisuel(imgMat(m, m)) + '<span class="t"><b>× ' + m.n + '</b> ' + esc(m.t + (m.taille ? ' ' + m.taille + '"' : '') + (m.variante ? ' ' + m.variante : '')) + '</span>' +
-        '<input class="ref" data-refk="' + cle(m) + '" value="' + esc(m.ref || '') + '" placeholder="Référence à préciser" title="Référence transmise au prestataire"></div>').join('') : '<p class="calc">Aucun équipement coché dans les salles.</p>') +
-      C.CATALOGUE.filter(c => c.k === 'splitter' || c.k === 'param').map(c => { const m = mat(c.k);
-        return '<label class="aj m"><input type="checkbox" data-mat="' + c.k + '"' + (m ? ' checked' : '') + '>' + vignetteVisuel(imgMat(c, m)) + '<span class="t">' + esc(c.t) + '</span>' +
-          '<span class="o">' + (c.u === 'h' ? '≈' : '×') + ' <input type="number" min="1" max="99" data-qte="' + c.k + '" value="' + esc((m && m.n) || 1) + '">' + (c.u === 'h' ? ' h' : '') + '</span>' +
-          '<input class="ref" data-ref="' + c.k + '" value="' + esc(refMat(c, m)) + '" placeholder="Référence à préciser"></label>' }).join('') +
-      '<h4>Petit matériel</h4>' + C.PETIT.map(c => { const m = pet(c.k); return '<label class="aj p"><input type="checkbox" data-pet="' + c.k + '"' + (m ? ' checked' : '') + '><span class="t">' + esc(c.t) + '</span><input type="number" min="1" max="99" data-pqte="' + c.k + '" value="' + esc((m && m.n) || 1) + '"></label>' }).join('') +
-      '<h4>Points de vigilance</h4>' + C.VIGILANCES.map(v => '<label class="aj"><input type="checkbox" data-vig="' + v.k + '"' + ((P.vigil || []).includes(v.k) ? ' checked' : '') + '><span class="t">' + esc(v.t) + '</span></label>').join('') +
-      '<h4>Travaux préalables</h4>' + C.TRAVAUX.map(t => '<label class="aj"><input type="checkbox" data-trav="' + t.k + '"' + ((P.travaux || []).includes(t.k) ? ' checked' : '') + '><span class="t">' + esc(t.t) + '</span></label>').join('') + '</aside>';
+  // Certificat : même charte que le compte rendu ; le matériel vient de l'équipement des salles du compte rendu
+  const feuilleCert = P => {
+    const C = window.CRWORD || {}, M = C.totaux && (P.locaux || []).some(l => l.equip) ? C.totaux(P) : [];
+    const carte = (role, k1, ph1, k2, ph2, pre2) => '<div class="c2 ct"><span class="mi">' + role + '</span>' + E(k1, P[k1], 'nm', ph1) + '<div class="tl"><span>' + pre2 + '</span>' + E(k2, P[k2], 'in', ph2) + '</div></div>';
+    return '<div class="feuille cert v27">' +
+      '<div class="v-tete"><img src="logo-clair.png" alt="VidéoPrev Santé"><span>CERTIFICAT DE CONFORMITÉ</span></div>' +
+      '<div class="v-lib">PROJET AFFICHAGE DYNAMIQUE</div>' +
+      '<p class="nb intro">Attestation garantissant la conformité technique des installations d’affichage dynamique soumises par voie de devis (« Aide au fonctionnement : information des usagers »), demandée par le chargé(e) de territoire.</p>' +
+      '<div class="v-r1"><div class="c2 id">' + E('structure', P.structure, 'big', 'Structure') + '<div class="sous">FINESS ' + E('finess', P.finess, 'in', '—') + ' · ' + E('commune', P.commune, 'in', 'commune') + '</div></div>' +
+      '<div class="c2 vis-b"><span class="mi">Validation du devis</span>' + E('date', frL(P.date), 'dt', 'jj/mm/aaaa') + '<span class="iv">Référent technique FEMAS</span></div></div>' +
+      '<div class="v-r2">' + carte('Contact de la structure', 'contact', 'Nom', 'tel', '—', 'Tél.') + carte('Prestataire', 'prestataire', 'Prestataire', 'devis', 'n° et date', 'Devis') +
+      '<div class="c2 pa"><span class="mi">Montant du devis TTC</span>' + E('ttc', P.ttc, 'nm2 mt', '—') + '<span class="mi">HT</span>' + E('ht', P.ht, 'nm2', '—') + '</div></div>' +
+      '<div class="v-t">Le projet</div>' +
+      '<p class="lig"><span class="mi">Objectif</span> Amélioration de l’information des usagers, campagnes de santé publique et promotion de la santé.</p>' +
+      '<p class="lig"><span class="mi">Type d’affichage</span> ' + E('affichage', P.affichage, 'in w', '—') + '</p>' +
+      '<p class="lig"><span class="mi">Localisation prévue</span></p>' + E('localisation', P.localisation, 'bloc', 'Sites et nombre d’écrans') +
+      '<div class="c2 fir"><b class="bl">Financement FIR</b> ' + E('fir', P.fir, 'in w', '—') + '</div>' +
+      '<div class="v-t">Détails techniques du devis</div>' +
+      (M.length ? '<div class="v-mat q4">' + M.map(m => '<div class="c2 mat">' + vignetteVisuel(imgMat(m, m)) + '<b>' + (m.u === 'h' ? '≈ ' + m.n + ' h ' : '× ' + m.n + ' ') + esc(m.t + (m.taille ? ' ' + m.taille + '"' : '') + (m.variante ? ' ' + m.variante : '')) + '</b><span class="rf2">' + esc(m.ref || 'Référence à préciser') + '</span></div>').join('') + '</div><p class="nb">Matériel repris de l’équipement des salles (onglet Compte rendu).</p>' : '<p class="nb">Le matériel s’affichera ici dès que l’équipement des salles est renseigné dans l’onglet Compte rendu.</p>') +
+      '<p class="lig"><span class="mi">Équipements et services fournis</span></p>' + E('equipements', P.equipements, 'bloc', 'Installation, fixation, câblage, paramétrage…') +
+      '<p class="lig"><span class="mi">Délai estimé</span> ' + E('delai', P.delai, 'in w', '—') + '</p>' +
+      '<div class="v-t">Validation de la conformité technique</div>' +
+      '<p class="lig"><span class="mi">Nombre d’appareils</span> ' + E('appareils', P.appareils, 'in w', '—') + '</p>' +
+      '<div class="v-r2 deux"><div class="c2 ct sg"><span class="mi">Référent technique FEMAS</span>' + E('referent', P.referent, 'nm', 'Nom') + '<span class="sgl">Signature</span></div><div class="c2 ct sg"><span class="mi">Engagement de la structure</span><span class="sgl">Nom</span><span class="sgl">Signature et date</span></div></div>' +
+      '<div class="v-t">Suivi et historique</div><div class="suivi-c">' + ['Validation du devis technique', 'Transmission à l’ARS', 'Signature de la charte d’engagement', 'Signature du CPOM', 'Installation réalisée'].map((t, k) => '<div class="' + (k ? '' : 'on') + '"><span>' + t + '</span><span>' + (k ? '…' : esc(frL(P.date))) + '</span></div>').join('') + '</div></div>';
   };
-  const feuilleCert = P => '<div class="feuille cert">' +
-    '<div class="ct-t">Attestation conformité</div><div class="ct-s">Écrans de prévention</div>' +
-    '<p class="ct-i">Attestation garantissant la conformité technique des installations d\'affichage dynamique soumises par voie de devis. Dans le cadre de l\'« Aide au fonctionnement : information des usagers », les installations techniques doivent être compatibles avec l\'utilisation de la plateforme VidéoPrev Santé.</p>' +
-    barre('I. INFORMATIONS GÉNÉRALES') +
-    '<div class="g3">' + champ('date', frL(P.date), 'Date') + champ('contact', P.contact, 'Contacts') + champ('commune', P.commune, 'Commune') + '</div>' +
-    '<div class="g3">' + champ('structure', P.structure, 'Structure') + champ('finess', P.finess, 'FINESS') + champ('tel', P.tel, 'Téléphone') + '</div>' +
-    barre('II. PROJET D\'AFFICHAGE DYNAMIQUE') +
-    '<div class="lb">2. Localisation prévue</div>' + E('localisation', P.localisation, 'bloc') +
-    '<div class="lb">3. Type d\'affichage dynamique envisagé</div>' + E('affichage', P.affichage, 'bloc') +
-    '<div class="lb">À noter</div>' + E('fir', P.fir, 'bloc') +
-    barre('III. DÉTAILS TECHNIQUES DES DEVIS') +
-    '<div class="g2">' + champ('prestataire', P.prestataire, '4. Entreprise prestataire') + champ('devis', P.devis, 'Devis (n° et date)') + '</div>' +
-    '<div class="lb">5. Équipements et services fournis</div>' + E('equipements', P.equipements, 'bloc', 'Écrans (taille, résolution), boîtier de diffusion, installation') +
-    '<div class="g2">' + champ('ht', P.ht, '6. Montant HT (€)') + champ('ttc', P.ttc, 'Montant TTC (€)') + '</div>' +
-    '<div class="lb">8. Délai estimé de réalisation</div>' + E('delai', P.delai, 'bloc') +
-    barre('IV. VALIDATION DE LA CONFORMITÉ TECHNIQUE') +
-    '<div class="g2">' + champ('appareils', P.appareils, 'Nombre d\'appareils envisagé') + champ('referent', P.referent, 'Référent technique FEMAS') + '</div></div>';
 
   /* ---------- État par fiche et par document (gardé pendant la session) ---------- */
   const ETAT = {};   // « fiche|genre » → { P, source, nouvelle }
@@ -198,11 +203,12 @@
       st = ETAT[cle] = Object.assign(st || {}, { P: genre === 'cr' ? proposerCR(r) : proposerCert(r), source: 'fiche' });
       chargerProposition(r, genre).then(p => { if (p && ETAT[cle].source === 'fiche') { ETAT[cle].P = Object.assign(ETAT[cle].P, p); ETAT[cle].source = 'claude'; if (el.isConnected) panneau(el, r, genre, suivi, ctx) } });
     }
+    if (genre === 'cert') { const cr = ETAT[r.i + '|cr']; st.P.locaux = (cr && cr.P && cr.P.locaux) || proposerCR(r).locaux; st.P.refs = (cr && cr.P && cr.P.refs) || {}; st.P.materiel = ((cr && cr.P && cr.P.materiel) || []).filter(m => m.k === 'param' || m.k === 'splitter') }
     el.innerHTML = '<div class="dstat' + (env ? ' env' : '') + '"><div><b>' + titre + '</b><span>' +
       (st.source === 'claude' ? 'proposition rédigée à partir de tes notes et du compte rendu Upmeet' : ex ? 'nouvelle version (« ' + esc(ex.n) + ' » est déjà dans le dossier) · pré-rempli depuis la fiche' : ctx.charge || VPSDATA.demo ? 'pas encore dans le dossier · pré-rempli depuis la fiche' : 'lecture du dossier…') +
       (env ? ' · envoi noté le ' + frC(env) : '') + '</span></div>' +
       '<div class="dact"><span class="pr-ok"></span><button type="button" class="btn" data-raz title="Revenir au pré-remplissage depuis la fiche">Réinitialiser</button><button type="button" class="btn go" data-creer>Créer le Word</button></div></div>' +
-      (genre === 'cr' ? '<div class="crw">' + ajouts(st.P) + feuilleCR(st.P) + '</div>' : feuilleCert(st.P));
+      (genre === 'cr' ? feuilleCR(st.P) : feuilleCert(st.P));
     brancher(el, r, genre, suivi, ctx, cle);
     afficherVisuels(el);
   }
@@ -231,7 +237,7 @@
       b.disabled = true; ok.textContent = 'Fabrication…';
       try {
         const imgs = genre === 'cr' ? await imagesPour(r, o.locaux) : {};
-        const n = nomFichier(genre, o), url = URL.createObjectURL(genre === 'cr' ? CRWORD.fabriquer(o, imgs, await chargerVisuels(), await logoVPS()) : WORD.cert(o));
+        const n = nomFichier(genre, o), url = URL.createObjectURL(genre === 'cr' ? CRWORD.fabriquer(o, imgs, await chargerVisuels(), await logoVPS()) : CRWORD.fabriquerCert(o, await chargerVisuels(), await logoVPS()));
         Object.assign(document.createElement('a'), { href: url, download: n }).click();
         setTimeout(() => URL.revokeObjectURL(url), 5000);
         ok.textContent = 'Word créé : ' + n + ' · à déposer dans le dossier (X- ' + (o.date || auj()).slice(0, 4) + ')';
@@ -244,7 +250,7 @@
       if (d.eq || d.eqv || d.refk) { if (d.refk) { P.refs = P.refs || {}; P.refs[d.refk] = t.value.trim() } garder(); panneau(el, r, genre, suivi, ctx); return }
       if (!(d.mat || d.qte || d.taille || d.variante || d.ref || d.vig || d.trav || d.pet || d.pqte)) { garder(); return }
       if (d.pet || d.pqte) { const k = d.pet || d.pqte, L = P.petit = P.petit || []; let m = L.find(x => x.k === k);
-        if (d.pet && !t.checked) P.petit = L.filter(x => x.k !== k); else { if (!m) { m = { k }; L.push(m); t.closest('label').querySelector('[data-pet]').checked = true } m.n = +t.closest('label').querySelector('[data-pqte]').value || 1 } }
+        if (d.pet && !t.checked) P.petit = L.filter(x => x.k !== k); else { if (!m) { m = { k }; L.push(m); t.closest('label').querySelector('[data-pet]').checked = true } m.n = +((t.closest('label').querySelector('[data-pqte]') || {}).value) || m.n || 1 } }
       const k = d.mat || d.qte || d.taille || d.variante || d.ref, M = P.materiel = P.materiel || [];
       const lire1 = lab => ({ n: +(lab.querySelector('[data-qte]') || {}).value || 1, taille: (lab.querySelector('[data-taille]') || {}).value, variante: (lab.querySelector('[data-variante]') || {}).value })
       if (d.mat) { if (t.checked) M.push(Object.assign({ k }, lire1(t.closest('label')))); else P.materiel = M.filter(m => m.k !== k) }
