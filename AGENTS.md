@@ -97,3 +97,4 @@ Ce fichier suffit pour travailler sur l'appli sans autre contexte. Lire aussi `R
 
 ## Écritures SharePoint de l'appli (toutes au geste de l'utilisateur, jamais d'écrasement sauf le brouillon)
 Fiche (champs modifiés + ligne datée en tête du Suivi), photos de visite, brouillons, Word et PDF déposés. Rien d'autre.
+- Charte (01/01/27) : présentée comme un courrier sur toute la page 2 (titre centré, texte en grand, « Fait à …, le … », signature en bas) ; en-tête de la charte : **logo ARS à gauche, logo VidéoPrev Santé au centre** (PDF et Word). Logo ARS officiel déposé par Seb dans `00- MODELES APPLI/logo-ars.png`.

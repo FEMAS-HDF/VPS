@@ -549,16 +549,18 @@
     const ENG = ['Diffuser des messages de prévention et de promotion de la santé provenant de la plateforme VidéoPrev Santé (VPS) mise à disposition par l’ARS Hauts-de-France (https://videoprev.arshdf.fr).',
       'Autrement, ne diffuser que des informations relatives au fonctionnement de la structure ou à l’actualité sanitaire.',
       'Ne pas diffuser de messages à caractère publicitaire (industrie pharmaceutique, commerces locaux…), syndical ou politique.'];
+    // Présentation de courrier : en-tête ARS à gauche, VidéoPrev Santé au centre ; page entière, signature en bas
     return '<div class="page2">' +
-      '<div class="v-tete"><span class="logos"><img src="logo-clair.png" alt="">' + (ars ? '<img src="' + urlImage(ars) + '" alt="">' : '') + '</span><span>CHARTE D’ENGAGEMENT</span></div>' +
-      '<div class="v-r1"><div class="c2 id"><div class="ed big">' + esc(P.structure || '') + '</div><div class="sous">' + esc([P.type, P.finess && 'FINESS ' + P.finess, P.commune].filter(Boolean).join(' · ')) + '</div></div>' +
-      '<div class="c2 vis-b"><span class="mi">Charte</span><div class="ed dt">' + esc(frL(P.date)) + '</div></div></div>' +
-      '<div class="v-t">Charte d’utilisation des écrans de salle d’attente</div>' +
-      '<p class="ch-p">L’Agence Régionale de Santé des Hauts-de-France finance les écrans de salle d’attente des MSP des Hauts-de-France et met gratuitement à disposition sa plateforme VidéoPrev Santé (VPS) aux structures qui respectent la charte d’utilisation suivante.</p>' +
+      '<div class="v-tete ch-tete"><span class="g">' + (ars ? '<img src="' + urlImage(ars) + '" alt="ARS Hauts-de-France">' : '') + '</span><span class="m"><img src="logo-clair.png" alt="VidéoPrev Santé"></span><span class="d">CHARTE D’ENGAGEMENT</span></div>' +
+      '<div class="ch-corps">' +
+      '<h2 class="ch-titre">Charte d’utilisation des écrans de salle d’attente<small>et de la plateforme VidéoPrev Santé</small></h2>' +
       '<div class="c2 ch-id"><div><span class="mi">Structure</span><b>' + esc(P.structure || '…') + '</b></div><div><span class="mi">Adresse</span><b>' + esc(P.adresse || P.commune || '…') + '</b></div><div><span class="mi">FINESS</span><b>' + esc(P.finess || '…') + '</b></div></div>' +
-      '<p class="ch-p">Le représentant de la structure' + (P.representant ? ', ' + esc(P.representant) + ',' : '') + ' ainsi que ses collaborateurs s’engagent à respecter la charte d’utilisation des écrans de salle d’attente financés par l’Agence Régionale de Santé Hauts-de-France, à savoir :</p>' +
-      '<div class="c2 ch-eng">' + ENG.map((t, k) => '<div><b>' + (k + 1) + '</b><span>' + t + '</span></div>').join('') + '</div>' +
-      '<div class="ch-sig"><div class="c2 ct sg"><span class="mi">Pour la structure, le représentant légal</span><div class="sig-l"><span>Nom</span><span>Signature</span><span>Date</span></div></div></div>' +
+      '<p class="ch-p">L’Agence Régionale de Santé des Hauts-de-France finance les écrans de salle d’attente des MSP des Hauts-de-France et met gratuitement à disposition sa plateforme VidéoPrev Santé (VPS) aux structures qui respectent la charte d’utilisation suivante.</p>' +
+      '<p class="ch-p">Le représentant de la structure' + (P.representant ? ', <b>' + esc(P.representant) + '</b>,' : '') + ' ainsi que ses collaborateurs s’engagent à respecter la charte d’utilisation des écrans de salle d’attente financés par l’Agence Régionale de Santé Hauts-de-France, à savoir :</p>' +
+      '<div class="ch-eng">' + ENG.map((t, k) => '<div><b>' + (k + 1) + '</b><span>' + t + '</span></div>').join('') + '</div>' +
+      '</div>' +
+      '<div class="ch-bas"><p class="ch-fait">Fait à ………………………………………, le ……………………………</p>' +
+      '<div class="ch-sig"><div class="c2 ct sg"><span class="mi">Pour la structure, le représentant légal</span><div class="sig-l"><span>Nom</span><span>Signature</span><span>Date</span></div></div></div></div>' +
       '</div>';
   }
   async function logoVPS() { if (!LOGO) try { LOGO = await versImage(new Uint8Array(await (await fetch('logo-clair.png')).arrayBuffer())) } catch (_) { } return LOGO }
