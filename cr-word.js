@@ -8,7 +8,7 @@
 (() => {
   // Couleur principale (BLEU) et sa teinte claire : réglables par CRWORD.couleur(fonce, clair)
   let BLEU = '2F3B4C', BLEU_CLAIR = 'EDF0F4'; // ardoise (choix de Seb, 31/12/26)
-  const VERT = '93C01F', GRIS = 'F4F6F9', GRIS_TXT = '6B7785', ENCRE = '1F2933', AMBRE = 'FFF6E5', AMBRE_BORD = 'F0D9A8';
+  const GRIS = 'F4F6F9', GRIS_TXT = '6B7785', ENCRE = '1F2933';
 
   /* Matériel proposé à cocher dans l'appli (l'image est un des visuels) */
   /* Matériel proposé à cocher (références précises pour les prestataires ; la référence reste modifiable dans l'appli).

@@ -366,7 +366,6 @@
       try { return await envoyerPhoto({ url, nom, sous, fichier, blob, an }) }
       catch (e) { if (!e.passagere) throw e; await photoEnAttente({ url, nom, sous, fichier, blob, an }); planifierPhotos(); return { n: fichier, attente: true } }
     },
-    photosEnAttente: () => nbPhotosAttente,
     anDossier: r => ((r && r.j && r.j.PrimoContact) || '').slice(0, 4),
     dossierParDefaut: (nom, an) => '02 - ACCOMPAGNEMENTS/X- ' + (/^\d{4}$/.test(an || '') ? an : new Date().getFullYear()) + '/' + nomDossier(nom),
     // Texte d'un fichier du dossier d'une structure (ex. proposition-cr.json déposée par Claude), LECTURE SEULE ; '' s'il n'existe pas
@@ -386,9 +385,9 @@
       if (!rep.ok) throw new Error('fichier introuvable dans le site VPS (' + rep.status + ') : ' + chemin);
       return new Uint8Array(await rep.arrayBuffer());
     },
-    // ÉCRITURE, au geste de l'utilisateur seulement : dépose un document fabriqué par l'appli (certificat) dans le dossier
-    // de la structure, sans jamais écraser (un nom pris est renommé) ; avec pdf, SharePoint en tire aussi le PDF, déposé à côté.
-    // → { word: {n, url}, pdf: {n, url} | null, erreurPdf }
+    // ÉCRITURE, au geste de l'utilisateur seulement : dépose un document fabriqué par l'appli (compte rendu, certificat)
+    // dans le dossier de la structure, sans jamais écraser (un nom pris est renommé).
+    // pdf : le PDF fabriqué par l'appli (Blob), déposé à côté du Word → { word: {n, url, id, drive}, pdf: {…} | null, erreurPdf }
     async deposerDocument(url, nom, fichier, blob, pdf, an) {
       const base = url ? await appel(baseDossier(url) + '?$select=id,parentReference').then(d => 'https://graph.microsoft.com/v1.0/drives/' + d.parentReference.driveId + '/items/' + d.id + ':/')
         : 'https://graph.microsoft.com/v1.0/sites/' + C.siteId + '/drive/root:/' + cheminURL(API.dossierParDefaut(nom, an)) + '/';
@@ -398,14 +397,6 @@
       if (!pdf) return out;
       // PDF fourni par l'appli (tiré de l'écran) : déposé tel quel à côté du Word
       if (pdf instanceof Blob) { try { const p = await mettre(w.name.replace(/\.docx$/i, '') + '.pdf', pdf, 'application/pdf'); out.pdf = { n: p.name, url: p.webUrl, id: p.id, drive: p.parentReference && p.parentReference.driveId } } catch (e) { out.erreurPdf = e.message || String(e) } return out }
-      try {
-        const jeton = await jetonFrais();
-        let rep = null;
-        for (let k = 0; k < 4 && !(rep && rep.ok); k++) { if (k) await pause(2500); rep = await fetch('https://graph.microsoft.com/v1.0/drives/' + w.parentReference.driveId + '/items/' + w.id + '/content?format=pdf', { headers: { Authorization: 'Bearer ' + jeton } }) }
-        if (!rep.ok) throw new Error('conversion PDF refusée (' + rep.status + ')');
-        const p = await mettre(w.name.replace(/\.docx$/i, '') + '.pdf', await rep.blob(), 'application/pdf');
-        out.pdf = { n: p.name, url: p.webUrl, id: p.id, drive: p.parentReference && p.parentReference.driveId };
-      } catch (e) { out.erreurPdf = e.message || String(e) }
       return out;
     },
     // Ouvre un fichier du dossier avec le compte connecté à l'appli, sans passer par une appli du téléphone
@@ -432,13 +423,6 @@
     },
     async ecrireBrouillon(url, nom, an, genre, obj) {
       await appel((await baseFichiers(url, nom, an)) + encodeURIComponent(nomBrouillon(genre)) + ':/content?@microsoft.graph.conflictBehavior=replace', { method: 'PUT', body: JSON.stringify(obj), headers: { 'Content-Type': 'application/json' } });
-    },
-    // Aperçu PDF d'un document NON déposé : le Word est posé dans un dossier de travail du site (config apercuPath,
-    // hors du dossier de la structure, remplacé à chaque aperçu), SharePoint le convertit, le PDF est remis à l'écran.
-    async apercuPDF(blob, nomFichier) {
-      const chemin = (C.apercuPath || '02 - ACCOMPAGNEMENTS/00- MODELES APPLI/Apercus') + '/' + String(nomFichier).replace(/[\\/:*?"<>|#%]/g, ' ');
-      const w = await appel('https://graph.microsoft.com/v1.0/sites/' + C.siteId + '/drive/root:/' + cheminURL(chemin) + ':/content?@microsoft.graph.conflictBehavior=replace', { method: 'PUT', body: blob, headers: { 'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' } });
-      await this.ouvrirLocal(w.parentReference.driveId, w.id, w.name);
     },
     async image(drive, id) {
       const jeton = await jetonFrais();
