@@ -298,7 +298,7 @@ dialog.phd{width:min(760px,94vw)}
 .impr .ta-txt.vide{display:none}
 .impr .sel-txt{appearance:none;-webkit-appearance:none}
 .impr .s-eq{display:block;font-size:12.5px;color:#1F2933}
-.impr .sig-img{display:block;max-width:60%;max-height:44px;margin:4px 0}
+.impr .sig-img{display:block;max-width:60%;max-height:44px;margin:6px auto}
 .impr .ph{grid-template-columns:repeat(3,1fr)!important}
 /* Page 2 du certificat : charte d'engagement */
 .impr .page2{margin-top:30px;padding-top:6px}
