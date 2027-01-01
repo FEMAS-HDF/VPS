@@ -287,3 +287,28 @@ dialog.phd{width:min(760px,94vw)}
 .dmenu>div button{display:block;width:100%;min-height:40px;padding:0 12px;border:0;border-radius:8px;background:none;text-align:left;font:inherit;color:var(--ink);cursor:pointer}
 .dmenu>div button:hover{background:var(--soft)}
 .dact .dmenu{order:9}
+/* ---------- Impression (PDF tiré de l'écran, pdf-ecran.js) : la feuille sans réglages ni champs vides ---------- */
+.feuille.impr{max-width:none;width:820px;margin:0;box-shadow:none;border:0;border-radius:0;padding:26px 30px}
+.impr .ed:empty::before{content:none}
+.impr .ed{border:0!important;background:none!important;outline:0!important}
+.impr .tl:has(.ed:empty),.impr .ctx>div:has(.ed:empty),.impr .sous .ed:empty{display:none}
+.impr .ctx:not(:has(.ed:not(:empty))){display:none}
+.impr .ro:empty{display:none}
+.impr .ta-txt{border:0;background:none;resize:none;text-align:center;font:600 11px "Source Sans 3",sans-serif;color:#1F2933;white-space:pre-wrap}
+.impr .ta-txt.vide{display:none}
+.impr .sel-txt{appearance:none;-webkit-appearance:none}
+.impr .s-eq{display:block;font-size:12.5px;color:#1F2933}
+.impr .sig-img{display:block;max-width:60%;max-height:44px;margin:4px 0}
+.impr .ph{grid-template-columns:repeat(3,1fr)!important}
+/* Page 2 du certificat : charte d'engagement */
+.impr .page2{margin-top:30px;padding-top:6px}
+.impr .page2 .v-tete .logos{display:flex;align-items:center;gap:14px}
+.impr .page2 .v-tete .logos img{height:40px;width:auto}
+.impr .ch-p{font-size:13px;line-height:1.55;color:#1F2933;margin:10px 4px}
+.impr .ch-id{display:grid;gap:6px;padding:12px 16px;margin:8px 0}
+.impr .ch-id>div{display:flex;gap:10px;align-items:baseline;font-size:13px}.impr .ch-id .mi{min-width:80px}
+.impr .ch-eng{display:grid;gap:10px;padding:14px 16px;margin:8px 0;background:#F4F6F9}
+.impr .ch-eng>div{display:grid;grid-template-columns:22px 1fr;font-size:13px;line-height:1.5}.impr .ch-eng b{color:#2F3B4C}
+.impr .ch-sig{display:flex;justify-content:flex-end;margin-top:22px}
+.impr .ch-sig .sg{width:48%;min-height:96px;display:flex;flex-direction:column;justify-content:space-between}
+.impr .sig-l{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #C9D1DA;padding-top:4px;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:#6B7785}

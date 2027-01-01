@@ -396,6 +396,8 @@
       const w = await mettre(fichier, blob, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
       const out = { word: { n: w.name, url: w.webUrl, id: w.id, drive: w.parentReference && w.parentReference.driveId }, pdf: null };
       if (!pdf) return out;
+      // PDF fourni par l'appli (tiré de l'écran) : déposé tel quel à côté du Word
+      if (pdf instanceof Blob) { try { const p = await mettre(w.name.replace(/\.docx$/i, '') + '.pdf', pdf, 'application/pdf'); out.pdf = { n: p.name, url: p.webUrl, id: p.id, drive: p.parentReference && p.parentReference.driveId } } catch (e) { out.erreurPdf = e.message || String(e) } return out }
       try {
         const jeton = await jetonFrais();
         let rep = null;

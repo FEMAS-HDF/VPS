@@ -115,7 +115,7 @@
     return '<div class="salle"><div class="s-tete">' + E('local', x.local, 'nm', 'Salle') +
     '<select data-l="statut" class="st-' + STATUTS.indexOf(x.statut) + '">' + STATUTS.map(s => '<option' + (s === x.statut ? ' selected' : '') + '>' + s + '</option>').join('') + '</select>' +
     '<button type="button" class="pr-x" title="Retirer la salle">×</button></div>' +
-    '<div class="s-eq"><span class="mi">Installation prévue</span>' +
+    '<div class="s-eq" data-txt="' + esc(C && C.equipTexte ? C.equipTexte(e) : '') + '"><span class="mi">Installation prévue</span>' +
       '<label class="eq"><input type="checkbox" data-eq="ecran"' + (e.ecran ? ' checked' : '') + '><input type="number" inputmode="numeric" min="1" max="20" class="eqn" data-eqv="n" value="' + (+e.n || 1) + '"' + (e.ecran ? '' : ' disabled') + ' title="Nombre d’écrans dans cette salle">écran(s) <select data-eqv="taille"' + (e.ecran ? '' : ' disabled') + '>' + (C ? C.CATALOGUE[0].tailles : ['43']).map(t => '<option' + ((e.taille || '43') === t ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>"</label>' +
       '<label class="eq">Support <select data-eqv="support">' + [['', 'aucun'], ['articulé', 'articulé'], ['fixe', 'fixe']].map(([v, t]) => '<option value="' + v + '"' + ((e.support || '') === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>' +
       ch('box', 'Box') + ch('pc', 'Prise secteur') + ch('rj45', 'Prise RJ45') + '</div>' +
@@ -216,9 +216,9 @@
       '<div class="v-r2 deux"><div class="c2 ct sg"><span class="mi">Référent technique FEMAS</span>' + E('referent', P.referent, 'nm', 'Nom') + '<span class="sgl">Signature</span></div><div class="c2 ct sg"><span class="mi">Engagement de la structure</span><span class="sgl">Nom</span><span class="sgl">Signature et date</span></div></div>' +
       '<div class="v-t">Suivi et historique</div><div class="suivi-c">' + ['Validation du devis technique', 'Transmission à l’ARS', 'Signature de la charte d’engagement', 'Signature du CPOM', 'Installation réalisée'].map((t, k) => '<div class="' + (k ? '' : 'on') + '"><span>' + t + '</span><span>' + (k ? '…' : esc(frL(P.date))) + '</span></div>').join('') + '</div>' +
       // page 2 : charte d'engagement (logos VidéoPrev Santé et ARS)
-      '<div class="v-t">Page 2 · Charte d’utilisation des écrans de salle d’attente</div>' +
+      '<div class="no-impr"><div class="v-t">Page 2 · Charte d’utilisation des écrans de salle d’attente</div>' +
       '<div class="c2 ctx"><div><span class="mi">Adresse</span>' + E('adresse', P.adresse, 'in w', 'adresse de la structure') + '</div><div><span class="mi">Représentant légal</span>' + E('representant', P.representant, 'in w', 'nom et qualité (ex. Dr X, gérant de la SISA)') + '</div></div>' +
-      '<p class="mute" style="font-size:12px;margin:6px 2px">La charte reprend la structure, l’adresse, le FINESS et le représentant ; le texte des engagements est fixe.</p></div>';
+      '<p class="mute" style="font-size:12px;margin:6px 2px">La charte reprend la structure, l’adresse, le FINESS et le représentant ; le texte des engagements est fixe.</p></div></div>';
   };
 
   /* ---------- État par fiche et par document (gardé pendant la session) ---------- */
@@ -328,9 +328,16 @@
       if (!confirm('Repartir des informations de la fiche ? Ce que tu as rempli dans ce document sera remplacé.')) return;
       st.P = genre === 'cr' ? proposerCR(r) : proposerCert(r); st.source = 'fiche'; st.le = Date.now(); st.sauve = 'local'; garderLocal(cle); planifierDistant(r, genre, cle); panneau(el, r, genre, suivi, ctx);
     };
+    const pdfEcran = async () => {
+      if (!window.PDFECRAN) throw new Error('module PDF absent');
+      const f = el.querySelector('.feuille');
+      if (genre === 'cr') return PDFECRAN.fabriquer(f);
+      const sig = await signatureReferent().catch(() => null), ars = await logoARS();
+      return PDFECRAN.fabriquer(f, { ajout: charteHTML(st.P, ars), signature: sig ? urlImage(sig) : '', note: NOTE_CERT });
+    };
     el.querySelector('[data-apercu]').onclick = async () => {
       garder(); occupe(1, 'Préparation de l’aperçu…');
-      try { const n = nomFichier(genre, st.P), blob = await fabriquer(st.P); if (VPSDATA.demo) { telecharger(blob, n); occupe(0, 'Démo : Word téléchargé (en vrai, le PDF s’ouvre).') } else { await VPSDATA.apercuPDF(blob, (genre === 'cr' ? 'apercu-cr-' : 'apercu-certificat-') + r.i + '.docx'); occupe(0, '') } }
+      try { const pdf = await pdfEcran(); telecharger(pdf, nomFichier(genre, st.P).replace(/\.docx$/i, '.pdf')); occupe(0, '') }
       catch (err) { occupe(0, 'Aperçu impossible : ' + (err.message || err)) }
     };
     const der = el.querySelector('[data-derniere]');
@@ -338,12 +345,12 @@
     el.querySelector('[data-deposer]').onclick = async () => {
       garder(); occupe(1, 'Fabrication…');
       try {
-        const o = st.P, blob = await fabriquer(o);
+        const o = st.P, blob = await fabriquer(o), pdf = await pdfEcran();
         let n = nomFichier(genre, o);
-        if (VPSDATA.demo) { telecharger(blob, n); occupe(0, 'Démo : Word téléchargé. En vrai : Word + PDF déposés dans le dossier, et une ligne dans le Suivi.'); return }
+        if (VPSDATA.demo) { telecharger(pdf, n.replace(/\.docx$/i, '.pdf')); occupe(0, 'Démo : PDF téléchargé. En vrai : Word + PDF déposés dans le dossier, et une ligne dans le Suivi.'); return }
         n = await versionDansDossier(r, n);
         occupe(1, 'Dépôt du Word et du PDF…');
-        const d = await VPSDATA.deposerDocument(r.dos, r.t, n, blob, true, VPSDATA.anDossier(r));
+        const d = await VPSDATA.deposerDocument(r.dos, r.t, n, blob, pdf, VPSDATA.anDossier(r));
         const v = numVersion(d.word.n), nom = genre === 'cr' ? 'Compte rendu' : 'Certificat de conformité';
         st.sigDepot = sigDe(o); garderLocal(cle); planifierDistant(r, genre, cle);
         occupe(0, d.pdf ? 'Déposé : ' + d.word.n + ' et son PDF.' : 'Word déposé ; PDF non obtenu (' + (d.erreurPdf || '') + ').');
@@ -550,6 +557,24 @@
       else LOGO_ARS = await versImage(await VPSDATA.modele((window.VPSCONFIG || {}).logoArsPath));
     } catch (e) { console.warn('Logo ARS indisponible', e) }
     return LOGO_ARS;
+  }
+  const NOTE_CERT = 'Attestation garantissant la conformité technique des installations d’affichage dynamique soumises par voie de devis, dans le cadre de l’« Aide au fonctionnement : information des usagers ». Les installations doivent être compatibles avec la plateforme VidéoPrev Santé. Cette attestation est demandée par le chargé(e) de territoire pour constituer la demande. Document à conserver dans les archives de la structure pour toute vérification ultérieure par l’ARS ou un autre organisme de contrôle.';
+  const urlImage = im => im.url || URL.createObjectURL(new Blob([im.data], { type: 'image/' + (im.type === 'jpg' ? 'jpeg' : 'png') }));
+  function charteHTML(P, ars) {
+    const ENG = ['Diffuser des messages de prévention et de promotion de la santé provenant de la plateforme VidéoPrev Santé (VPS) mise à disposition par l’ARS Hauts-de-France (https://videoprev.arshdf.fr).',
+      'Autrement, ne diffuser que des informations relatives au fonctionnement de la structure ou à l’actualité sanitaire.',
+      'Ne pas diffuser de messages à caractère publicitaire (industrie pharmaceutique, commerces locaux…), syndical ou politique.'];
+    return '<div class="page2">' +
+      '<div class="v-tete"><span class="logos"><img src="logo-clair.png" alt="">' + (ars ? '<img src="' + urlImage(ars) + '" alt="">' : '') + '</span><span>CHARTE D’ENGAGEMENT</span></div>' +
+      '<div class="v-r1"><div class="c2 id"><div class="ed big">' + esc(P.structure || '') + '</div><div class="sous">' + esc([P.type, P.finess && 'FINESS ' + P.finess, P.commune].filter(Boolean).join(' · ')) + '</div></div>' +
+      '<div class="c2 vis-b"><span class="mi">Charte</span><div class="ed dt">' + esc(frL(P.date)) + '</div></div></div>' +
+      '<div class="v-t">Charte d’utilisation des écrans de salle d’attente</div>' +
+      '<p class="ch-p">L’Agence Régionale de Santé des Hauts-de-France finance les écrans de salle d’attente des MSP des Hauts-de-France et met gratuitement à disposition sa plateforme VidéoPrev Santé (VPS) aux structures qui respectent la charte d’utilisation suivante.</p>' +
+      '<div class="c2 ch-id"><div><span class="mi">Structure</span><b>' + esc(P.structure || '…') + '</b></div><div><span class="mi">Adresse</span><b>' + esc(P.adresse || P.commune || '…') + '</b></div><div><span class="mi">FINESS</span><b>' + esc(P.finess || '…') + '</b></div></div>' +
+      '<p class="ch-p">Le représentant de la structure' + (P.representant ? ', ' + esc(P.representant) + ',' : '') + ' ainsi que ses collaborateurs s’engagent à respecter la charte d’utilisation des écrans de salle d’attente financés par l’Agence Régionale de Santé Hauts-de-France, à savoir :</p>' +
+      '<div class="c2 ch-eng">' + ENG.map((t, k) => '<div><b>' + (k + 1) + '</b><span>' + t + '</span></div>').join('') + '</div>' +
+      '<div class="ch-sig"><div class="c2 ct sg"><span class="mi">Pour la structure, le représentant légal</span><div class="sig-l"><span>Nom</span><span>Signature</span><span>Date</span></div></div></div>' +
+      '</div>';
   }
   async function logoVPS() { if (!LOGO) try { LOGO = await versImage(new Uint8Array(await (await fetch('logo-clair.png')).arrayBuffer())) } catch (_) { } return LOGO }
 
