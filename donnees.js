@@ -399,6 +399,14 @@
       if (pdf instanceof Blob) { try { const p = await mettre(w.name.replace(/\.docx$/i, '') + '.pdf', pdf, 'application/pdf'); out.pdf = { n: p.name, url: p.webUrl, id: p.id, drive: p.parentReference && p.parentReference.driveId } } catch (e) { out.erreurPdf = e.message || String(e) } return out }
       return out;
     },
+    // ÉCRITURE, au geste de l'utilisateur seulement : copie un document fixe (Blob, ex. démarche de financement) dans le
+    // dossier de la structure, sous un nom fixe ; s'il y est déjà, rien n'est écrit → { n, url, id, drive, deja }
+    async joindreFixe(url, nom, an, fichier, blob) {
+      const base = url ? await appel(baseDossier(url) + '?$select=id,parentReference').then(d => 'https://graph.microsoft.com/v1.0/drives/' + d.parentReference.driveId + '/items/' + d.id + ':/')
+        : 'https://graph.microsoft.com/v1.0/sites/' + C.siteId + '/drive/root:/' + cheminURL(API.dossierParDefaut(nom, an)) + '/';
+      try { const p = await appel(base + encodeURIComponent(fichier) + ':/content?@microsoft.graph.conflictBehavior=fail', { method: 'PUT', body: blob, headers: { 'Content-Type': blob.type || 'application/octet-stream' } }); return { n: p.name, url: p.webUrl, id: p.id, drive: p.parentReference && p.parentReference.driveId, deja: false } }
+      catch (e) { if (/409|nameAlreadyExists|already exists/i.test(e.message || '')) return { n: fichier, deja: true }; throw e }
+    },
     // Ouvre un fichier du dossier avec le compte connecté à l'appli, sans passer par une appli du téléphone
     // (dont le compte peut être différent) : Word, Excel, PowerPoint convertis en PDF par SharePoint, le reste tel quel.
     // Le fichier est remis au téléphone, qui l'ouvre avec sa visionneuse. LECTURE SEULE.

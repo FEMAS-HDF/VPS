@@ -254,7 +254,10 @@
       '<button type="button" class="btn go" data-deposer title="Word et PDF dans le dossier de la structure, ligne dans le Suivi">Déposer' + (dep ? ' la v' + (dep.v + 1) : '') + '</button>' +
       (dep && (dep.pdf || dep.word) && (dep.pdf || dep.word).id ? '<button type="button" class="btn" data-derniere title="' + esc((dep.pdf || dep.word).n) + '">Dernière version (v' + dep.v + ')</button>' : '') +
       '<details class="dmenu"><summary title="Autres actions">⋯</summary><div><button type="button" data-raz>Repartir de la fiche</button></div></details>' +
-      '</div></div>' +
+      '</div>' +
+      '<div class="djoin"><label title="Voir : téléchargée avec le PDF. Déposer : copiée dans le dossier de la structure (une seule fois)"><input type="checkbox" data-demarche' + (st.P.demarche ? ' checked' : '') + '> Joindre la démarche de financement</label>' +
+      '<button type="button" class="btn" data-encart title="Copie un encart des 6 étapes, à coller dans le corps du mail"' + (st.P.demarche ? '' : ' hidden') + '>Copier l’encart pour le mail</button></div>' +
+      '</div>' +
       (genre === 'cr' ? feuilleCR(st.P) : feuilleCert(st.P));
     brancher(el, r, genre, suivi, ctx, cle, dep);
     afficherVisuels(el);
@@ -320,9 +323,23 @@
       const sig = await signatureReferent().catch(() => null), ars = await logoARS();
       return PDFECRAN.fabriquer(f, { ajout: charteHTML(st.P, ars), signature: sig ? urlImage(sig) : '', note: NOTE_CERT });
     };
+    // Démarche de financement (demarche.js) : case gardée dans le brouillon, encart à coller dans le mail
+    const caseD = el.querySelector('[data-demarche]'), btnE = el.querySelector('[data-encart]');
+    caseD.onchange = () => { st.P.demarche = caseD.checked; btnE.hidden = !caseD.checked };
+    btnE.onclick = async () => { try { await DEMARCHE.copierEncart(); ok.textContent = 'Encart copié : colle-le dans ton mail.' } catch (err) { ok.textContent = 'Copie impossible : ' + (err.message || err) } };
+    const demarche = async () => {
+      if (!st.P.demarche) return null;
+      if (VPSDATA.demo) return 'demo';
+      return DEMARCHE.fichier();
+    };
     el.querySelector('[data-apercu]').onclick = async () => {
       garder(); occupe(1, 'Préparation de l’aperçu…');
-      try { const pdf = await pdfEcran(); telecharger(pdf, nomFichier(genre, st.P).replace(/\.docx$/i, '.pdf')); occupe(0, '') }
+      try {
+        const pdf = await pdfEcran(); telecharger(pdf, nomFichier(genre, st.P).replace(/\.docx$/i, '.pdf'));
+        const d = await demarche().catch(err => { throw new Error('démarche de financement illisible (' + (err.message || err) + ')') });
+        if (d instanceof Blob) telecharger(d, DEMARCHE.NOM);
+        occupe(0, d === 'demo' ? 'Démo : la démarche de financement n’est pas lue.' : '');
+      }
       catch (err) { occupe(0, 'Aperçu impossible : ' + (err.message || err)) }
     };
     const der = el.querySelector('[data-derniere]');
@@ -332,15 +349,20 @@
       try {
         const o = st.P, blob = await fabriquer(o), pdf = await pdfEcran();
         let n = nomFichier(genre, o);
-        if (VPSDATA.demo) { telecharger(pdf, n.replace(/\.docx$/i, '.pdf')); occupe(0, 'Démo : PDF téléchargé. En vrai : Word + PDF déposés dans le dossier, et une ligne dans le Suivi.'); return }
+        if (VPSDATA.demo) { telecharger(pdf, n.replace(/\.docx$/i, '.pdf')); occupe(0, 'Démo : PDF téléchargé. En vrai : Word + PDF déposés dans le dossier' + (st.P.demarche ? ', démarche de financement copiée' : '') + ', et une ligne dans le Suivi.'); return }
         n = await versionDansDossier(r, n);
         occupe(1, 'Dépôt du Word et du PDF…');
         const d = await VPSDATA.deposerDocument(r.dos, r.t, n, blob, pdf, VPSDATA.anDossier(r));
         const v = numVersion(d.word.n), nom = genre === 'cr' ? 'Compte rendu' : 'Certificat de conformité';
         st.sigDepot = sigDe(o); garderLocal(cle); planifierDistant(r, genre, cle);
-        occupe(0, d.pdf ? 'Déposé : ' + d.word.n + ' et son PDF.' : 'Word déposé ; PDF non obtenu (' + (d.erreurPdf || '') + ').');
+        let msg = d.pdf ? 'Déposé : ' + d.word.n + ' et son PDF.' : 'Word déposé ; PDF non obtenu (' + (d.erreurPdf || '') + ').', jointe = false;
+        if (st.P.demarche) {
+          try { const j = await VPSDATA.joindreFixe(r.dos, r.t, VPSDATA.anDossier(r), DEMARCHE.NOM, await DEMARCHE.fichier()); jointe = !j.deja; msg += j.deja ? ' Démarche de financement déjà dans le dossier.' : ' Démarche de financement jointe.' }
+          catch (err) { msg += ' Démarche de financement non jointe (' + (err.message || err) + ').' }
+        }
+        occupe(0, msg);
         // trace datée en tête du Suivi
-        try { const res = await VPSDATA.ecrire(r.i, {}, frJ() + ' : ' + nom + ' déposé (v' + v + ')'); if (res && typeof VPSDATA.surEnregistre === 'function') VPSDATA.surEnregistre(res) } catch (_) { }
+        try { const res = await VPSDATA.ecrire(r.i, {}, frJ() + ' : ' + nom + ' déposé (v' + v + ')' + (jointe ? ', avec la démarche de financement' : '')); if (res && typeof VPSDATA.surEnregistre === 'function') VPSDATA.surEnregistre(res) } catch (_) { }
         rafraichirPJ(r);
       } catch (err) { occupe(0, 'Dépôt impossible : ' + (err.message || err)) }
     };

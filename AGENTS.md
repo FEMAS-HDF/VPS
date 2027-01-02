@@ -34,6 +34,7 @@ Ce fichier suffit pour travailler sur l'appli sans autre contexte. Lire aussi `R
 | `editorial.js` | Module de l'axe Contenus (`window.EDITO`) : trame commune des trois visions (Tous les médias, Vidéos, Affiches), kanban, listes au clic. |
 | `prestataires.js` | Volet Prestataires : carte, aires d'influence, installations, rapprochement par nom ou alias. |
 | `geo.json`, `france.json`, `proj.json` | Fonds de carte HDF et France, projection lat/long → carte. |
+| `demarche.js` | Démarche de financement (`window.DEMARCHE`) : encart mail des 6 étapes (HTML compatible Outlook, copié dans le presse-papiers) et PDF modèle lu dans SharePoint (`config.demarchePath`). |
 | `publier.sh` | Publication : version dans `version.json`, `?v=` sur les scripts et les feuilles de style, commit, push. |
 | `tests/verif.py` | Contrôle automatique (Playwright) du mode démo : erreurs JS, débordements, vues. |
 | `docs/` | Documentation de référence (données, modèle de CRM et charte). |
@@ -91,10 +92,14 @@ Ce fichier suffit pour travailler sur l'appli sans autre contexte. Lire aussi `R
 
 **Images lues dans SharePoint, jamais dans le dépôt** : signature du référent (`config.signaturePath`, détourée par `signatureReferent`), logo ARS (`config.logoArsPath`). En démo : signature dessinée, cadre « Logo ARS ». Visuels du matériel : `visuels/*.png`, dessinés pour l'appli (`outils-visuels.py`, ardoise, accent bleu ardoise).
 
+**Démarche de financement jointe** (`demarche.js`) : case « Joindre la démarche de financement » sous les boutons du compte rendu et du certificat (gardée dans le brouillon, `P.demarche`). Cochée : **Voir** télécharge aussi le PDF de la démarche ; **Déposer** le copie dans le dossier de la structure sous le nom fixe `VPS - Démarche de financement.pdf` (`VPSDATA.joindreFixe`, rien n'est écrit s'il y est déjà) et le note dans la ligne du Suivi ; le bouton « Copier l'encart pour le mail » met les 6 étapes dans le presse-papiers (HTML + texte). Le PDF modèle (2 pages, avec le contact du référent) est dans `00- MODELES APPLI/VPS-demarche-financement.pdf`, jamais dans le dépôt.
+
+**Logos** (02/01/27) : dans tout document portant les deux logos, ARS un peu plus bas que VidéoPrev Santé (40 px / 46 px à l'écran ; Word 0,95 cm / 1,1 cm de haut), pour un poids égal.
+
 ## Photos depuis le téléphone
 - Dans chaque salle, un bouton 📷 : « Prendre une photo » (`capture="environment"`), « Choisir dans la galerie » (`multiple`), « Photos du dossier » (lecture seule).
 - `VPSDATA.deposerPhoto` : photo réduite à 2 500 px, déposée dans « Photos visite AAAA-MM-JJ » du dossier de la structure, au geste de l'utilisateur, jamais d'écrasement. Hors réseau : file IndexedDB `vps-photos`, renvoi au retour du réseau.
 
 ## Écritures SharePoint de l'appli (toutes au geste de l'utilisateur, jamais d'écrasement sauf le brouillon)
-Fiche (champs modifiés + ligne datée en tête du Suivi), photos de visite, brouillons, Word et PDF déposés. Rien d'autre.
+Fiche (champs modifiés + ligne datée en tête du Suivi), photos de visite, brouillons, Word et PDF déposés, copie de la démarche de financement (si la case est cochée). Rien d'autre.
 - Charte (01/01/27) : présentée comme un courrier sur toute la page 2 (titre centré, texte en grand, « Fait à …, le … », signature en bas) ; en-tête de la charte : **logo ARS à gauche, logo VidéoPrev Santé au centre** (PDF et Word). Logo ARS officiel déposé par Seb dans `00- MODELES APPLI/logo-ars.png`.
